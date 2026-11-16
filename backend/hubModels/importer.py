@@ -11,6 +11,15 @@ from PIL import Image, ImageEnhance
 import pytesseract
 from django.conf import settings
 
+try:
+    import cv2
+    import numpy as np
+    HAS_OPENCV = True
+except ImportError:
+    cv2 = None
+    np = None
+    HAS_OPENCV = False
+
 logger = logging.getLogger(__name__)
 
 try:
@@ -236,6 +245,39 @@ def get_ocr_passes(image_path: str) -> List[str]:
                 results.append(t3)
         except Exception:
             pass
+
+        # Pass 4 & 5: OpenCV CLAHE + Bilateral Denoising + Adaptive Thresholding (phục hồi ảnh mờ / low-contrast)
+        if HAS_OPENCV and cv2 is not None:
+            try:
+                cv_img = cv2.imread(image_path)
+                if cv_img is not None:
+                    gray_cv = cv2.cvtColor(cv_img, cv2.COLOR_BGR2GRAY)
+
+                    # CLAHE tăng tương phản cục bộ
+                    clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
+                    enhanced_cv = clahe.apply(gray_cv)
+
+                    # Bilateral filter khử nhiễu
+                    denoised_cv = cv2.bilateralFilter(enhanced_cv, d=7, sigmaColor=75, sigmaSpace=75)
+                    try:
+                        t4 = pytesseract.image_to_string(denoised_cv, lang='vie+eng')
+                        if t4 and t4.strip():
+                            results.append(t4)
+                    except Exception:
+                        pass
+
+                    # Adaptive Gaussian Binarization
+                    thresh_cv = cv2.adaptiveThreshold(
+                        denoised_cv, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 17, 8
+                    )
+                    try:
+                        t5 = pytesseract.image_to_string(thresh_cv, lang='vie+eng')
+                        if t5 and t5.strip():
+                            results.append(t5)
+                    except Exception:
+                        pass
+            except Exception as cv_err:
+                logger.debug(f"OpenCV pass exception: {cv_err}")
 
     except Exception as e:
         logger.error(f"Failed to prepare OCR passes: {e}")
