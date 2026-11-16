@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework_simplejwt.token_blacklist',
     "corsheaders",
+    'drf_spectacular',
 ]
 
 REST_FRAMEWORK = {
@@ -61,6 +62,15 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'MoneyManagement API - Đồ Án Tốt Nghiệp',
+    'DESCRIPTION': 'Hệ thống Quản lý Chi tiêu Cá nhân, Dự báo Dòng tiền & Bóc tách Biên lai Ngân hàng',
+    'VERSION': '2.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'COMPONENT_SPLIT_REQUEST': True,
 }
 
 SIMPLE_JWT = {

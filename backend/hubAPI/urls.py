@@ -3,7 +3,13 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
 
-from .reports_views import ReportSummaryAPIView, ReportTransactionsAPIView, ReportExportCSVAPIView, ReportExportExcelAPIView
+from .reports_views import (
+    ReportSummaryAPIView,
+    ReportTransactionsAPIView,
+    ReportExportCSVAPIView,
+    ReportExportExcelAPIView,
+    ReportExportPDFAPIView,
+)
 from .transfer_views import TransferAPIView
 from .credit_card_views import CreditCardAPIView, CreditCardPayAPIView
 from .job_views import ScheduledJobsLogAPIView
@@ -61,6 +67,7 @@ urlpatterns = [
     path('reports/transactions/', ReportTransactionsAPIView.as_view(), name='reports_transactions'),
     path('reports/export/csv/', ReportExportCSVAPIView.as_view(), name='reports_export_csv'),
     path('reports/export/excel/', ReportExportExcelAPIView.as_view(), name='reports_export_excel'),
+    path('reports/export/pdf/', ReportExportPDFAPIView.as_view(), name='reports_export_pdf'),
     path('transactions/', get_transactions, name='transactions'),
     path('transaction/', TransactionAPIView.as_view(), name='transaction'),
     path('transaction/<int:transaction_pk>', TransactionAPIView.as_view(), name='transaction'),

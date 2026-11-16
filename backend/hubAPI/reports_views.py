@@ -3,11 +3,17 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from io import BytesIO, StringIO
 
+from django.db import models
 from django.db.models import Count, Q, Sum
 from django.http import HttpResponse
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from reportlab.lib.pagesizes import A4
+from reportlab.lib import colors
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.pdfgen import canvas
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -620,4 +626,281 @@ class ReportExportExcelAPIView(APIView):
         )
         response['Content-Disposition'] = f'attachment; filename="{filename}"'
         return response
+
+
+class NumberedCanvas(canvas.Canvas):
+    """Canvas hai lượt để đánh số trang dạng 'Trang X / Y'."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._saved_page_states = []
+
+    def showPage(self):
+        self._saved_page_states.append(dict(self.__dict__))
+        self._startPage()
+
+    def save(self):
+        num_pages = len(self._saved_page_states)
+        for state in self._saved_page_states:
+            self.__dict__.update(state)
+            self.draw_page_number(num_pages)
+            canvas.Canvas.showPage(self)
+        canvas.Canvas.save(self)
+
+    def draw_page_number(self, page_count):
+        self.saveState()
+        self.setFont("Helvetica", 9)
+        self.setFillColor(colors.HexColor("#64748B"))
+        # Header line
+        self.setStrokeColor(colors.HexColor("#CBD5E1"))
+        self.setLineWidth(0.5)
+        self.line(40, 810, 555, 810)
+        self.drawString(40, 815, "MoneyManagement - Báo cáo tài chính chuẩn hóa")
+
+        # Footer line & page number
+        self.line(40, 45, 555, 45)
+        page_text = f"Trang {self._pageNumber} / {page_count}"
+        self.drawRightString(555, 32, page_text)
+        self.drawString(40, 32, f"Hệ thống Quản lý Tài chính Cá nhân | Xuất lúc: {datetime.now().strftime('%d/%m/%Y %H:%M')}")
+        self.restoreState()
+
+
+class ReportExportPDFAPIView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        user: HubUser = request.user
+        wallet: Wallet = user.get_wallet()
+        if not wallet:
+            return custom_user_error_response("Wallet was not found.", 404)
+
+        start_date_str = request.query_params.get('start_date')
+        end_date_str = request.query_params.get('end_date')
+        tx_type = request.query_params.get('type')
+        label_id_param = request.query_params.get('label_id') or request.query_params.get('label')
+
+        today = date.today()
+        if not start_date_str and not end_date_str:
+            start_date = date(today.year, today.month, 1)
+            if today.month == 12:
+                end_date = date(today.year, 12, 31)
+            else:
+                end_date = date(today.year, today.month + 1, 1) - timedelta(days=1)
+        elif bool(start_date_str) != bool(end_date_str):
+            return custom_user_error_response("Both start_date and end_date are required.", 400)
+        else:
+            try:
+                start_date = date.fromisoformat(start_date_str)
+                end_date = date.fromisoformat(end_date_str)
+                if start_date > end_date:
+                    return custom_user_error_response("start_date must not be after end_date.", 400)
+            except ValueError:
+                return custom_user_error_response("Dates must use YYYY-MM-DD format.", 400)
+
+        tx_qs = wallet.transactions.filter(date__range=[start_date, end_date])
+        if tx_type and tx_type.upper() in ['EXPENSE', 'EARNING']:
+            tx_qs = tx_qs.filter(type=tx_type.upper())
+        if label_id_param:
+            try:
+                tx_qs = tx_qs.filter(label_id=int(label_id_param))
+            except ValueError:
+                return custom_user_error_response("Invalid label_id.", 400)
+
+        tx_qs = tx_qs.select_related('label').order_by('-date', '-id')
+
+        # KPI aggregations
+        total_income = wallet.transactions.filter(date__range=[start_date, end_date], type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        total_expense = wallet.transactions.filter(date__range=[start_date, end_date], type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        net_flow = total_income - total_expense
+        savings_rate = ((net_flow / total_income) * 100) if total_income > 0 else Decimal('0.00')
+
+        # Build PDF
+        buf = BytesIO()
+        doc = SimpleDocTemplate(
+            buf,
+            pagesize=A4,
+            leftMargin=40,
+            rightMargin=40,
+            topMargin=55,
+            bottomMargin=55,
+        )
+
+        styles = getSampleStyleSheet()
+        title_style = ParagraphStyle(
+            'ReportTitle',
+            parent=styles['Heading1'],
+            fontName='Helvetica-Bold',
+            fontSize=18,
+            leading=22,
+            textColor=colors.HexColor('#0F172A'),
+            alignment=1,  # Center
+            spaceAfter=4,
+        )
+        subtitle_style = ParagraphStyle(
+            'ReportSubtitle',
+            parent=styles['Normal'],
+            fontName='Helvetica',
+            fontSize=10,
+            leading=14,
+            textColor=colors.HexColor('#475569'),
+            alignment=1,
+            spaceAfter=15,
+        )
+        h2_style = ParagraphStyle(
+            'ReportH2',
+            parent=styles['Heading2'],
+            fontName='Helvetica-Bold',
+            fontSize=12,
+            leading=16,
+            textColor=colors.HexColor('#1E293B'),
+            spaceBefore=12,
+            spaceAfter=6,
+        )
+        cell_style = ParagraphStyle(
+            'CellText',
+            parent=styles['Normal'],
+            fontName='Helvetica',
+            fontSize=8.5,
+            leading=11,
+            textColor=colors.HexColor('#1E293B'),
+        )
+        cell_bold = ParagraphStyle(
+            'CellTextBold',
+            parent=cell_style,
+            fontName='Helvetica-Bold',
+        )
+
+        elements = []
+
+        # Title & Subtitle
+        elements.append(Paragraph("BAO CAO TAI CHINH CA NHAN (FINANCIAL STATEMENT)", title_style))
+        sub_text = (
+            f"Ky bao cao: {start_date.strftime('%d/%m/%Y')} - {end_date.strftime('%d/%m/%Y')} | "
+            f"Nguoi dung: {user.first_name} {user.last_name} ({user.email}) | "
+            f"Vi: {wallet.name}"
+        )
+        elements.append(Paragraph(sub_text, subtitle_style))
+
+        # KPI Summary Table (4 Cards)
+        kpi_data = [
+            [
+                Paragraph("<b>Tong Thu Nhap (Income)</b>", cell_style),
+                Paragraph("<b>Tong Chi Tieu (Expense)</b>", cell_style),
+                Paragraph("<b>Dong Tien Rong (Net Flow)</b>", cell_style),
+                Paragraph("<b>Ty Le Tiet Kiem (Savings Rate)</b>", cell_style),
+            ],
+            [
+                Paragraph(f"<font size=12 color='#15803D'><b>+{total_income:,.0f} d</b></font>".replace(',', '.'), cell_style),
+                Paragraph(f"<font size=12 color='#DC2626'><b>-{total_expense:,.0f} d</b></font>".replace(',', '.'), cell_style),
+                Paragraph(f"<font size=12 color='{'#15803D' if net_flow >= 0 else '#DC2626'}'><b>{net_flow:,.0f} d</b></font>".replace(',', '.'), cell_style),
+                Paragraph(f"<font size=12 color='#2563EB'><b>{savings_rate:.1f}%</b></font>", cell_style),
+            ]
+        ]
+        kpi_table = Table(kpi_data, colWidths=[128, 128, 128, 131])
+        kpi_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#F8FAFC')),
+            ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#CBD5E1')),
+            ('INNERGRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#E2E8F0')),
+            ('TOPPADDING', (0, 0), (-1, -1), 8),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ]))
+        elements.append(kpi_table)
+        elements.append(Spacer(1, 12))
+
+        # Category Breakdown
+        elements.append(Paragraph("1. Phan Bo Chi Tieu Theo Danh Muc (Category Breakdown)", h2_style))
+        cat_qs = (
+            wallet.transactions.filter(date__range=[start_date, end_date], type='EXPENSE')
+            .values('label__name')
+            .annotate(total=Sum('value'), count=models.Count('id'))
+            .order_by('-total')
+        )
+        cat_rows = [
+            [
+                Paragraph("<b>Danh Muc</b>", cell_bold),
+                Paragraph("<b>So Giao Dich</b>", cell_bold),
+                Paragraph("<b>Tong Chi (VND)</b>", cell_bold),
+                Paragraph("<b>Ty Le (%)</b>", cell_bold),
+            ]
+        ]
+        for c in cat_qs:
+            c_name = c['label__name'] or 'Khong phan loai'
+            c_tot = c['total'] or Decimal('0.00')
+            c_pct = (c_tot / total_expense * 100) if total_expense > 0 else 0
+            cat_rows.append([
+                Paragraph(c_name, cell_style),
+                Paragraph(str(c['count']), cell_style),
+                Paragraph(f"{c_tot:,.0f} d".replace(',', '.'), cell_style),
+                Paragraph(f"{c_pct:.1f}%", cell_style),
+            ])
+        if len(cat_rows) == 1:
+            cat_rows.append([Paragraph("Khong co giao dich chi tieu trong ky.", cell_style), Paragraph("-", cell_style), Paragraph("0 d", cell_style), Paragraph("0%", cell_style)])
+
+        cat_table = Table(cat_rows, colWidths=[180, 110, 140, 85])
+        cat_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0F172A')),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#F8FAFC')]),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#E2E8F0')),
+            ('TOPPADDING', (0, 0), (-1, -1), 5),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+        ]))
+        # Update header text color in Paragraph
+        for i in range(4):
+            cat_rows[0][i].style.textColor = colors.white
+        elements.append(cat_table)
+        elements.append(Spacer(1, 14))
+
+        # Detailed Transactions Table
+        elements.append(Paragraph(f"2. Sao Ke Chi Tiet Giao Dich ({tx_qs.count()} giao dich)", h2_style))
+        tx_rows = [
+            [
+                Paragraph("<b>STT</b>", cell_bold),
+                Paragraph("<b>Ngay</b>", cell_bold),
+                Paragraph("<b>Tieu De Giao Dich</b>", cell_bold),
+                Paragraph("<b>Danh Muc</b>", cell_bold),
+                Paragraph("<b>Loai</b>", cell_bold),
+                Paragraph("<b>So Tien (VND)</b>", cell_bold),
+            ]
+        ]
+        for idx, tx in enumerate(tx_qs[:150], start=1):  # Cap at 150 for page budget
+            is_inc = tx.type == 'EARNING'
+            color_hex = "#15803D" if is_inc else "#DC2626"
+            sign = "+" if is_inc else "-"
+            amt_text = f"<font color='{color_hex}'><b>{sign}{tx.value:,.0f} d</b></font>".replace(',', '.')
+            tx_rows.append([
+                Paragraph(str(idx), cell_style),
+                Paragraph(tx.date.strftime('%d/%m/%Y'), cell_style),
+                Paragraph(tx.title[:38], cell_style),
+                Paragraph(tx.label.name if tx.label else "-", cell_style),
+                Paragraph("Thu" if is_inc else "Chi", cell_style),
+                Paragraph(amt_text, cell_style),
+            ])
+        if len(tx_rows) == 1:
+            tx_rows.append([Paragraph("-", cell_style), Paragraph("-", cell_style), Paragraph("Khong co giao dich phu hop.", cell_style), Paragraph("-", cell_style), Paragraph("-", cell_style), Paragraph("0 d", cell_style)])
+
+        for i in range(6):
+            tx_rows[0][i].style.textColor = colors.white
+
+        tx_table = Table(tx_rows, colWidths=[30, 65, 175, 105, 45, 95])
+        tx_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0F172A')),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#F8FAFC')]),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#E2E8F0')),
+            ('TOPPADDING', (0, 0), (-1, -1), 4),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+        ]))
+        elements.append(tx_table)
+
+        doc.build(elements, canvasmaker=NumberedCanvas)
+        buf.seek(0)
+
+        filename = f"bao_cao_tai_chinh_{start_date.isoformat()}_{end_date.isoformat()}.pdf"
+        response = HttpResponse(buf.getvalue(), content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        return response
+
 

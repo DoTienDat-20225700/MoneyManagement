@@ -105,7 +105,7 @@ export default function Reports() {
   const { language, dateFormat, t } = useLanguage();
   const prefersReducedMotion = usePrefersReducedMotion();
   const { enqueueSnackbar } = useSnackbar();
-  const { getReportSummary, getReportTransactions, downloadReportExcel } = useReports();
+  const { getReportSummary, getReportTransactions, downloadReportExcel, downloadReportPDF } = useReports();
   const { getLabels } = useLabels();
 
   // Filters state
@@ -201,6 +201,31 @@ export default function Reports() {
       console.error(err);
       enqueueSnackbar(
         language === "vi" ? "Lỗi khi xuất báo cáo Excel." : "Failed to export Excel report.",
+        { variant: "error", autoHideDuration: 3000 }
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  // Export PDF handler
+  const handleExportPDF = async () => {
+    try {
+      setIsExporting(true);
+      await downloadReportPDF({
+        start_date: startDate,
+        end_date: endDate,
+        type: transactionType,
+        label_id: selectedLabelId === "all" ? undefined : selectedLabelId,
+      });
+      enqueueSnackbar(
+        language === "vi" ? "Xuất báo cáo PDF thành công!" : "PDF report exported successfully!",
+        { variant: "success", autoHideDuration: 3000 }
+      );
+    } catch (err) {
+      console.error(err);
+      enqueueSnackbar(
+        language === "vi" ? "Lỗi khi xuất báo cáo PDF." : "Failed to export PDF report.",
         { variant: "error", autoHideDuration: 3000 }
       );
     } finally {
@@ -554,6 +579,23 @@ export default function Reports() {
               }}
             >
               {t("export_excel")}
+            </Button>
+
+            <Button
+              variant="contained"
+              size="medium"
+              startIcon={
+                isExporting ? <CircularProgress size={16} color="inherit" /> : <FileUploadIcon />
+              }
+              onClick={handleExportPDF}
+              disabled={isExporting || isDateInvalid}
+              sx={{
+                backgroundColor: "#dc2626",
+                color: "#ffffff",
+                "&:hover": { backgroundColor: "#b91c1c" },
+              }}
+            >
+              {language === "vi" ? "Xuất PDF" : "Export PDF"}
             </Button>
 
             <Button
