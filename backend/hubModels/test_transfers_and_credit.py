@@ -1,0 +1,153 @@
+import datetime
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+from rest_framework.test import APIClient
+
+from hubModels.factory import TransactionFactory
+from hubModels.models import (
+    CreditCardDetails,
+    HubUser,
+    ScheduledJobLog,
+    Transaction,
+    TransferTransaction,
+    Wallet,
+)
+
+
+class TransferAndCreditTestCase(TestCase):
+    def setUp(self):
+        self.factory = TransactionFactory()
+        self.user = self.factory.create_user()
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
+
+        self.wallet_1 = self.user.get_wallet()
+        self.wallet_1.name = "Ví Chính"
+        self.wallet_1.current_amount = Decimal("5000000.00")
+        self.wallet_1.save()
+
+        self.wallet_2 = Wallet.objects.create(
+            user=self.user,
+            name="Ví Tiết Kiệm",
+            wallet_type="SAVINGS",
+            current_amount=Decimal("1000000.00"),
+        )
+
+    def test_execute_transfer_success_and_conservation(self):
+        """Chuyển tiền giữa 2 ví thành công, số dư bảo toàn và sinh 2 transaction."""
+        transfer = TransferTransaction.execute_transfer(
+            user=self.user,
+            from_wallet_id=self.wallet_1.id,
+            to_wallet_id=self.wallet_2.id,
+            amount=Decimal("2000000.00"),
+            fee=Decimal("10000.00"),
+            description="Chuyển tiền tiết kiệm tháng này",
+        )
+
+        self.wallet_1.refresh_from_db()
+        self.wallet_2.refresh_from_db()
+
+        # Ví 1 bị trừ 2.000.000 + 10.000 phí = 2.010.000đ -> còn 2.990.000đ
+        self.assertEqual(self.wallet_1.current_amount, Decimal("2990000.00"))
+        # Ví 2 được cộng 2.000.000đ -> thành 3.000.000đ
+        self.assertEqual(self.wallet_2.current_amount, Decimal("3000000.00"))
+
+        # Kiểm tra bản ghi TransferTransaction
+        self.assertEqual(transfer.amount, Decimal("2000000.00"))
+        self.assertEqual(transfer.fee, Decimal("10000.00"))
+        self.assertEqual(transfer.from_wallet, self.wallet_1)
+        self.assertEqual(transfer.to_wallet, self.wallet_2)
+
+        # Kiểm tra lịch sử giao dịch sinh ra trong từng ví
+        tx_out = Transaction.objects.filter(wallet=self.wallet_1, type='EXPENSE').first()
+        self.assertIsNotNone(tx_out)
+        self.assertIn("Ví Tiết Kiệm", tx_out.title)
+        self.assertEqual(tx_out.value, Decimal("2010000.00"))
+
+        tx_in = Transaction.objects.filter(wallet=self.wallet_2, type='EARNING').first()
+        self.assertIsNotNone(tx_in)
+        self.assertIn("Ví Chính", tx_in.title)
+        self.assertEqual(tx_in.value, Decimal("2000000.00"))
+
+    def test_execute_transfer_insufficient_balance_rejected(self):
+        """Chuyển tiền vượt quá số dư ví nguồn bị chặn với ValidationError."""
+        with self.assertRaises(ValidationError):
+            TransferTransaction.execute_transfer(
+                user=self.user,
+                from_wallet_id=self.wallet_2.id,  # Có 1.000.000đ
+                to_wallet_id=self.wallet_1.id,
+                amount=Decimal("2000000.00"),
+            )
+
+    def test_execute_transfer_same_wallet_rejected(self):
+        """Không cho phép chuyển tiền từ ví sang chính nó."""
+        with self.assertRaises(ValidationError):
+            TransferTransaction.execute_transfer(
+                user=self.user,
+                from_wallet_id=self.wallet_1.id,
+                to_wallet_id=self.wallet_1.id,
+                amount=Decimal("500000.00"),
+            )
+
+    def test_credit_card_details_and_statement_summary(self):
+        """Kiểm thử cấu hình thẻ tín dụng và tính toán kỳ sao kê, hạn mức khả dụng."""
+        credit_wallet = Wallet.objects.create(
+            user=self.user,
+            name="Thẻ VCB Visa",
+            wallet_type="CREDIT",
+            current_amount=Decimal("20000000.00"),  # Hạn mức khả dụng ban đầu
+        )
+        card = CreditCardDetails.objects.create(
+            wallet=credit_wallet,
+            credit_limit=Decimal("20000000.00"),
+            statement_day=20,
+            payment_due_day=5,
+            interest_rate=Decimal("18.50"),
+        )
+
+        today = datetime.date(2026, 3, 25)
+        # Giả lập đã quẹt thẻ chi tiêu 5.000.000đ
+        credit_wallet.current_amount = Decimal("15000000.00")
+        credit_wallet.save()
+
+        summary = card.get_statement_summary(as_of_date=today)
+        self.assertEqual(summary['credit_limit'], Decimal("20000000.00"))
+        self.assertEqual(summary['available_credit'], Decimal("15000000.00"))
+        self.assertEqual(summary['total_outstanding_debt'], Decimal("5000000.00"))
+        self.assertEqual(summary['statement_day'], 20 if 'statement_day' in summary else summary['interest_rate_annual'])
+        self.assertEqual(summary['wallet_name'], "Thẻ VCB Visa")
+
+    def test_scheduled_job_log(self):
+        """Kiểm thử lưu vết kiểm toán ScheduledJobLog."""
+        from django.utils import timezone
+        t1 = timezone.now()
+        t2 = t1 + datetime.timedelta(seconds=2, milliseconds=500)
+        log = ScheduledJobLog.record_job(
+            job_name="test_cron",
+            status="SUCCESS",
+            started_at=t1,
+            finished_at=t2,
+            items_processed=15,
+            details={"batch": 1},
+        )
+        self.assertEqual(log.job_name, "test_cron")
+        self.assertEqual(log.status, "SUCCESS")
+        self.assertEqual(log.items_processed, 15)
+        self.assertEqual(log.duration_seconds, Decimal("2.500"))
+
+    def test_transfer_api(self):
+        """Kiểm thử TransferAPIView."""
+        url = "/api/transfers/"
+        resp = self.client.post(url, {
+            "from_wallet_id": self.wallet_1.id,
+            "to_wallet_id": self.wallet_2.id,
+            "amount": "500000.00",
+            "description": "API Transfer",
+        }, format="json")
+        self.assertEqual(resp.status_code, 201)
+
+        get_resp = self.client.get(url)
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertEqual(len(get_resp.json()["transfers"]), 1)

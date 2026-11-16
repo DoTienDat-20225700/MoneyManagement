@@ -10,6 +10,7 @@ from .managers import HubUserManager, TransactionsManager, TransactionsQueryset
 
 from datetime import date, datetime, timedelta
 import math
+from typing import Union, Optional, List, Dict, Any
 from dateutil.relativedelta import relativedelta
 from django.utils import timezone
 
@@ -68,9 +69,12 @@ class HubUser(AbstractBaseUser, PermissionsMixin):
 
     def get_wallet(self) -> 'Wallet':
         """
-        Returns the wallet related to that user.
+        Returns the primary wallet related to that user.
         """
-        return Wallet.objects.get(user_id=self.pk)
+        wallet = Wallet.objects.filter(user_id=self.pk).order_by('id').first()
+        if not wallet:
+            raise Wallet.DoesNotExist('User has no wallet.')
+        return wallet
 
     def get_labels(self) -> QuerySet['CustomLabel']:
         """
@@ -109,7 +113,15 @@ class HubUser(AbstractBaseUser, PermissionsMixin):
 
 
 class Wallet(models.Model):
+    WALLET_TYPES = [
+        ('REGULAR', 'Ví tiền mặt / ATM'),
+        ('SAVINGS', 'Ví tiết kiệm'),
+        ('CREDIT', 'Thẻ tín dụng'),
+    ]
+
     user = models.ForeignKey(HubUser, on_delete=models.CASCADE)
+    name = models.CharField(max_length=60, default="Ví chính")
+    wallet_type = models.CharField(max_length=20, choices=WALLET_TYPES, default='REGULAR')
     current_amount = models.DecimalField(decimal_places=2, max_digits=15)
 
     constraints = [
@@ -1595,5 +1607,229 @@ class DebtPayment(models.Model):
             payment.delete()
             debt.status = debt.get_computed_status()
             debt.save(update_fields=['status'])
+
+
+class CreditCardDetails(models.Model):
+    wallet = models.OneToOneField(Wallet, on_delete=models.CASCADE, related_name='credit_details')
+    credit_limit = models.DecimalField(decimal_places=2, max_digits=15)
+    statement_day = models.PositiveSmallIntegerField(default=20)
+    payment_due_day = models.PositiveSmallIntegerField(default=5)
+    interest_rate = models.DecimalField(decimal_places=2, max_digits=5, default=Decimal('20.00'))
+
+    def __str__(self):
+        return f"CreditCard ({self.wallet.name}): Hạn mức {self.credit_limit:,.0f} đ"
+
+    def get_statement_summary(self, as_of_date=None) -> dict:
+        """
+        Tính toán chu kỳ sao kê, dư nợ sao kê đã chốt, dư nợ chưa lên sao kê và hạn mức khả dụng.
+        current_amount của ví tín dụng thể hiện hạn mức khả dụng hiện tại.
+        """
+        if as_of_date is None:
+            as_of_date = timezone.localdate()
+
+        available_credit = self.wallet.current_amount
+        total_outstanding = max(Decimal('0.00'), self.credit_limit - available_credit)
+
+        cur_year = as_of_date.year
+        cur_month = as_of_date.month
+
+        # Xác định ngày chốt sao kê gần nhất
+        try:
+            cur_statement_date = date(cur_year, cur_month, min(self.statement_day, 28))
+        except ValueError:
+            cur_statement_date = date(cur_year, cur_month, 28)
+
+        if as_of_date < cur_statement_date:
+            # Kỳ sao kê trước đó (tháng trước)
+            prev_month = cur_month - 1 if cur_month > 1 else 12
+            prev_year = cur_year if cur_month > 1 else cur_year - 1
+            latest_closed_statement = date(prev_year, prev_month, min(self.statement_day, 28))
+            next_statement_date = cur_statement_date
+        else:
+            latest_closed_statement = cur_statement_date
+            next_month = cur_month + 1 if cur_month < 12 else 1
+            next_year = cur_year if cur_month < 12 else cur_year + 1
+            next_statement_date = date(next_year, next_month, min(self.statement_day, 28))
+
+        # Hạn thanh toán của kỳ sao kê đã chốt gần nhất
+        due_month = latest_closed_statement.month + 1 if latest_closed_statement.month < 12 else 1
+        due_year = latest_closed_statement.year if latest_closed_statement.month < 12 else latest_closed_statement.year + 1
+        payment_due_date = date(due_year, due_month, min(self.payment_due_day, 28))
+
+        # Tính tổng chi tiêu phát sinh sau ngày chốt sao kê gần nhất (unbilled)
+        unbilled_expenses = self.wallet.transactions.filter(
+            date__gt=latest_closed_statement,
+            date__lte=as_of_date,
+            type='EXPENSE',
+        ).aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+
+        billed_balance = max(Decimal('0.00'), total_outstanding - unbilled_expenses)
+
+        return {
+            'wallet_id': self.wallet_id,
+            'wallet_name': self.wallet.name,
+            'credit_limit': self.credit_limit,
+            'available_credit': available_credit,
+            'total_outstanding_debt': total_outstanding,
+            'billed_statement_balance': billed_balance,
+            'unbilled_balance': unbilled_expenses,
+            'statement_day': self.statement_day,
+            'payment_due_day': self.payment_due_day,
+            'latest_closed_statement': latest_closed_statement.isoformat(),
+            'next_statement_date': next_statement_date.isoformat(),
+            'payment_due_date': payment_due_date.isoformat(),
+            'interest_rate_annual': self.interest_rate,
+        }
+
+
+class TransferTransaction(models.Model):
+    user = models.ForeignKey(HubUser, on_delete=models.CASCADE, related_name='transfers')
+    from_wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE, related_name='transfers_out')
+    to_wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE, related_name='transfers_in')
+    amount = models.DecimalField(decimal_places=2, max_digits=15)
+    fee = models.DecimalField(decimal_places=2, max_digits=15, default=Decimal('0.00'))
+    date = models.DateField(default=timezone.localdate)
+    description = models.CharField(max_length=200, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-date', '-created_at']
+
+    @classmethod
+    def execute_transfer(
+        cls,
+        user: HubUser,
+        from_wallet_id: int,
+        to_wallet_id: int,
+        amount: Union[Decimal, float, str],
+        fee: Union[Decimal, float, str] = Decimal('0.00'),
+        tx_date: Any = None,
+        description: str = '',
+    ) -> 'TransferTransaction':
+        """
+        Thực hiện chuyển tiền giữa 2 ví thuộc user một cách nguyên tử (ACID).
+        Khóa 2 dòng ví theo thứ tự ID tăng dần (order_by('pk')) để triệt tiêu race condition và deadlock.
+        """
+        try:
+            amt = Decimal(str(amount))
+            fee_amt = Decimal(str(fee or 0))
+        except (InvalidOperation, TypeError, ValueError):
+            raise ValidationError({'amount': 'Số tiền chuyển và phí phải là số hợp lệ.'})
+
+        if not amt.is_finite() or amt <= Decimal('0.00'):
+            raise ValidationError({'amount': 'Số tiền chuyển phải lớn hơn 0.'})
+        if not fee_amt.is_finite() or fee_amt < Decimal('0.00'):
+            raise ValidationError({'fee': 'Phí chuyển khoản không được âm.'})
+
+        if from_wallet_id == to_wallet_id:
+            raise ValidationError({'to_wallet_id': 'Ví nguồn và ví đích không được trùng nhau.'})
+
+        if tx_date is None:
+            tx_date = timezone.localdate()
+
+        with db_transaction.atomic():
+            # Khóa dòng 2 ví theo thứ tự ID tăng dần để ngăn ngừa deadlock hoàn toàn
+            wallet_ids = sorted([from_wallet_id, to_wallet_id])
+            locked_wallets = {
+                w.id: w
+                for w in Wallet.objects.select_for_update().filter(id__in=wallet_ids, user=user)
+            }
+
+            if from_wallet_id not in locked_wallets:
+                raise ValidationError({'from_wallet_id': 'Ví nguồn không tồn tại hoặc không thuộc sở hữu của bạn.'})
+            if to_wallet_id not in locked_wallets:
+                raise ValidationError({'to_wallet_id': 'Ví đích không tồn tại hoặc không thuộc sở hữu của bạn.'})
+
+            from_w = locked_wallets[from_wallet_id]
+            to_w = locked_wallets[to_wallet_id]
+
+            total_deduction = amt + fee_amt
+            if from_w.current_amount < total_deduction and from_w.wallet_type != 'CREDIT':
+                raise ValidationError({
+                    'amount': f'Số dư ví nguồn ({from_w.name}: {from_w.current_amount:,.0f} đ) không đủ để chuyển {total_deduction:,.0f} đ.'
+                })
+
+            from_w.current_amount -= total_deduction
+            to_w.current_amount += amt
+            from_w.save(update_fields=['current_amount'])
+            to_w.save(update_fields=['current_amount'])
+
+            desc_text = f" - {description}" if description else ""
+            tx_out = Transaction(
+                wallet=from_w,
+                title=f"Chuyển tiền đến {to_w.name}{desc_text}",
+                value=total_deduction,
+                date=tx_date,
+                type='EXPENSE',
+                update_wallet=False,
+            )
+            tx_out.save(is_first_save=True)
+
+            tx_in = Transaction(
+                wallet=to_w,
+                title=f"Nhận tiền từ {from_w.name}{desc_text}",
+                value=amt,
+                date=tx_date,
+                type='EARNING',
+                update_wallet=False,
+            )
+            tx_in.save(is_first_save=True)
+
+            transfer = cls.objects.create(
+                user=user,
+                from_wallet=from_w,
+                to_wallet=to_w,
+                amount=amt,
+                fee=fee_amt,
+                date=tx_date,
+                description=description,
+            )
+            return transfer
+
+
+class ScheduledJobLog(models.Model):
+    STATUS_CHOICES = [
+        ('SUCCESS', 'Thành công'),
+        ('FAILED', 'Thất bại'),
+        ('RUNNING', 'Đang thực thi'),
+    ]
+    job_name = models.CharField(max_length=100)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='RUNNING')
+    started_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    duration_seconds = models.DecimalField(decimal_places=3, max_digits=8, null=True, blank=True)
+    items_processed = models.IntegerField(default=0)
+    details = models.JSONField(default=dict, blank=True)
+    error_message = models.TextField(blank=True, default='')
+
+    class Meta:
+        ordering = ['-started_at']
+
+    @classmethod
+    def record_job(
+        cls,
+        job_name: str,
+        status: str,
+        started_at,
+        finished_at=None,
+        items_processed: int = 0,
+        details: Optional[dict] = None,
+        error_message: str = '',
+    ) -> 'ScheduledJobLog':
+        duration = None
+        if started_at and finished_at:
+            delta = (finished_at - started_at).total_seconds()
+            duration = Decimal(str(round(delta, 3)))
+        return cls.objects.create(
+            job_name=job_name,
+            status=status,
+            started_at=started_at,
+            finished_at=finished_at,
+            duration_seconds=duration,
+            items_processed=items_processed,
+            details=details or {},
+            error_message=error_message,
+        )
+
 
 

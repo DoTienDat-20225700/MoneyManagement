@@ -4,6 +4,9 @@ from rest_framework_simplejwt.views import (
 )
 
 from .reports_views import ReportSummaryAPIView, ReportTransactionsAPIView, ReportExportCSVAPIView, ReportExportExcelAPIView
+from .transfer_views import TransferAPIView
+from .credit_card_views import CreditCardAPIView, CreditCardPayAPIView
+from .job_views import ScheduledJobsLogAPIView
 from .views import (MyTokenObtainPairView, MyTokenRefreshView, LogoutAPIView, TransactionAPIView, get_saving_plans, get_transactions,
                     get_routes, create_user, WalletAPIView, ProfileAPIView, LabelAPIView, ImportInvoicesAPIView, ImportPreviewAPIView, SavingPlanAPIView,
                     SavingPlanContributionAPIView, BudgetAPIView, BudgetSummaryAPIView,
@@ -65,6 +68,10 @@ urlpatterns = [
     path('import/preview/', ImportPreviewAPIView.as_view(), name='import_preview'),
     path('forecast/cashflow/', CashFlowForecastAPIView.as_view(), name='forecast_cashflow'),
     path('forecast/cashflow', CashFlowForecastAPIView.as_view(), name='forecast_cashflow_no_slash'),
+    path('transfers/', TransferAPIView.as_view(), name='transfers'),
+    path('credit-cards/', CreditCardAPIView.as_view(), name='credit_cards'),
+    path('credit-cards/pay/', CreditCardPayAPIView.as_view(), name='credit_cards_pay'),
+    path('scheduled-jobs/', ScheduledJobsLogAPIView.as_view(), name='scheduled_jobs_log'),
 ]
 
 

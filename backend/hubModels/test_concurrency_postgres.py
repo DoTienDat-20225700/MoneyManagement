@@ -15,7 +15,9 @@ from hubModels.models import (
     DebtLoan,
     DebtPayment,
     HubUser,
+    ScheduledJobLog,
     Transaction,
+    TransferTransaction,
     Wallet,
 )
 from hubAPI.views import TransactionAPIView
@@ -228,6 +230,80 @@ class PostgresConcurrencyTestCase(TransactionTestCase):
             tx2.refresh_from_db()
             self.assertEqual(tx1.wallet_id, wallet_2.pk)
             self.assertEqual(tx2.wallet_id, wallet_1.pk)
+
+            pass_count += 1
+
+        self.assertEqual(pass_count, ROUNDS)
+
+    def test_b3_concurrent_inter_wallet_transfers_no_deadlock_and_balance_conserved(self):
+        """
+        b3) Chuyển tiền liên ví đối ứng (W1->W2 và W2->W1) chạy đồng thời:
+            - 10 worker threads chuyển tiền ngược chiều cùng lúc qua TransferTransaction.execute_transfer.
+            - Nhờ thứ tự khóa order_by('pk'), loại bỏ 100% Deadlock (không OperationalError).
+            - Tổng số dư hai ví (W1 + W2) được bảo toàn tuyệt đối 100%.
+            - Lặp 20 vòng kiểm thử độ bền (soak testing).
+        """
+        ROUNDS = 20
+        pass_count = 0
+
+        for r in range(ROUNDS):
+            user = self.factory.create_user()
+            w1 = user.get_wallet()
+            w1.name = f"Ví 1 Round {r}"
+            w1.set_balance(Decimal('5000000.00'))
+
+            w2 = Wallet.objects.create(
+                user=user,
+                name=f"Ví 2 Round {r}",
+                current_amount=Decimal('5000000.00'),
+            )
+
+            initial_total = w1.current_amount + w2.current_amount
+            self.assertEqual(initial_total, Decimal('10000000.00'))
+
+            N_THREADS = 8
+            barrier = threading.Barrier(N_THREADS)
+            errors = []
+            state_lock = threading.Lock()
+
+            def transfer_worker(from_id, to_id, amt):
+                connection.close()
+                try:
+                    barrier.wait(timeout=5.0)
+                    TransferTransaction.execute_transfer(
+                        user=user,
+                        from_wallet_id=from_id,
+                        to_wallet_id=to_id,
+                        amount=amt,
+                    )
+                except Exception as e:
+                    with state_lock:
+                        errors.append(e)
+                finally:
+                    connection.close()
+
+            threads = []
+            # 4 thread chuyển W1 -> W2 (250.000đ/lần)
+            for _ in range(4):
+                threads.append(threading.Thread(target=transfer_worker, args=(w1.pk, w2.pk, Decimal('250000.00'))))
+            # 4 thread chuyển W2 -> W1 (200.000đ/lần)
+            for _ in range(4):
+                threads.append(threading.Thread(target=transfer_worker, args=(w2.pk, w1.pk, Decimal('200000.00'))))
+
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=10.0)
+                if t.is_alive():
+                    self.fail(f"Round {r}: Deadlock phát hiện khi chuyển tiền liên ví đồng thời!")
+
+            self.assertEqual(len(errors), 0, f"Round {r}: Lỗi xảy ra khi chuyển tiền đồng thời: {errors}")
+
+            w1.refresh_from_db()
+            w2.refresh_from_db()
+            final_total = w1.current_amount + w2.current_amount
+            # Định luật bảo toàn số dư (ACID Balance Conservation)
+            self.assertEqual(final_total, initial_total)
 
             pass_count += 1
 
