@@ -62,6 +62,7 @@ export default function CashFlowForecast() {
   const [bufferInput, setBufferInput] = useState<string>("0");
   const [safetyBuffer, setSafetyBuffer] = useState<number>(0);
   const [bufferError, setBufferError] = useState<string>("");
+  const [showConfidenceBands, setShowConfidenceBands] = useState<boolean>(true);
 
   const handleBufferChange = (val: string) => {
     setBufferInput(val);
@@ -250,6 +251,37 @@ export default function CashFlowForecast() {
       }
     });
 
+    const series: ApexAxisChartSeries = [];
+    let colors: string[] = [];
+    let strokeWidths: number[] = [];
+    let strokeDashes: number[] = [];
+
+    if (showConfidenceBands) {
+      series.push({
+        name: language === "vi" ? "Cận trên (95%)" : "Upper Bound (95%)",
+        data: timeline.map((pt) => Number(pt.upper_95 ?? pt.balance)),
+      });
+      series.push({
+        name: t("chart_balance_series"),
+        data: balanceData,
+      });
+      series.push({
+        name: language === "vi" ? "Cận dưới (95%)" : "Lower Bound (95%)",
+        data: timeline.map((pt) => Number(pt.lower_95 ?? pt.balance)),
+      });
+      colors = ["#3b82f6", paletteTokens.textPrimary, "#f59e0b"];
+      strokeWidths = [1.5, 2.5, 1.5];
+      strokeDashes = [4, 0, 4];
+    } else {
+      series.push({
+        name: t("chart_balance_series"),
+        data: balanceData,
+      });
+      colors = [paletteTokens.textPrimary];
+      strokeWidths = [2.5];
+      strokeDashes = [0];
+    }
+
     const options: ApexOptions = {
       theme: {
         mode: "dark",
@@ -266,13 +298,14 @@ export default function CashFlowForecast() {
         animations: { enabled: !prefersReducedMotion, speed: 400 },
         background: "transparent",
       },
-      colors: [paletteTokens.textPrimary],
+      colors,
       stroke: {
         curve: "smooth",
-        width: 2.5,
+        width: strokeWidths,
+        dashArray: strokeDashes,
       },
       fill: {
-        type: "gradient",
+        type: showConfidenceBands ? ["none", "gradient", "none"] : "gradient",
         gradient: {
           shadeIntensity: 1,
           opacityFrom: 0.28,
@@ -324,6 +357,15 @@ export default function CashFlowForecast() {
             : isBelowBuffer
             ? paletteTokens.warning
             : paletteTokens.income;
+
+          const lower95 = pt.lower_95 ? Number(pt.lower_95) : bal;
+          const upper95 = pt.upper_95 ? Number(pt.upper_95) : bal;
+          const ciHtml = showConfidenceBands ? `
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: ${paletteTokens.textSecondary}; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.12);">
+              <span>${language === "vi" ? "Khoảng tin cậy 95%:" : "95% Confidence:"}</span>
+              <span style="font-weight: 600; color: #93c5fd; font-family: monospace;">${formatValue(lower95)} ~ ${formatValue(upper95)}</span>
+            </div>
+          ` : "";
 
           let eventsHtml = "";
           if (pt.fixed_events && pt.fixed_events.length > 0) {
@@ -378,6 +420,7 @@ export default function CashFlowForecast() {
               <div style="font-size: 16px; font-weight: 700; color: ${balColor}; letter-spacing: -0.3px;">
                 ${formatValue(bal)}
               </div>
+              ${ciHtml}
               ${eventsHtml}
             </div>
           `;
@@ -390,15 +433,10 @@ export default function CashFlowForecast() {
     };
 
     return {
-      series: [
-        {
-          name: t("chart_balance_series"),
-          data: balanceData,
-        },
-      ],
+      series,
       options,
     };
-  }, [forecast?.daily_timeline, forecast?.lowest_balance_date, viewRange, safetyBuffer, language, dateFormat, t, prefersReducedMotion]);
+  }, [forecast?.daily_timeline, forecast?.lowest_balance_date, viewRange, safetyBuffer, showConfidenceBands, language, dateFormat, t, prefersReducedMotion]);
 
   // Translate Recommendation item
   const renderRecommendationText = (rec: RecommendationItem): string => {
@@ -928,6 +966,37 @@ export default function CashFlowForecast() {
               </span>
             </Box>
           )}
+
+          {/* --- Nút bật/tắt dải tin cậy 95% --- */}
+          <Box
+            display="flex"
+            alignItems="center"
+            gap={0.8}
+            onClick={() => setShowConfidenceBands(!showConfidenceBands)}
+            sx={{
+              cursor: "pointer",
+              px: 1,
+              py: 0.3,
+              borderRadius: 1,
+              backgroundColor: showConfidenceBands ? "rgba(59, 130, 246, 0.15)" : "transparent",
+              border: `1px solid ${showConfidenceBands ? "#3b82f6" : paletteTokens.divider}`,
+              transition: "all 0.2s ease",
+              "&:hover": {
+                borderColor: "#3b82f6",
+              },
+            }}
+          >
+            <Box
+              sx={{
+                width: 16,
+                height: 0,
+                borderTop: "2px dashed #3b82f6",
+              }}
+            />
+            <span style={{ color: showConfidenceBands ? "#93c5fd" : "inherit", fontWeight: showConfidenceBands ? 600 : 400 }}>
+              {language === "vi" ? "Dải tin cậy 95% (Fan Chart)" : "95% Confidence Interval"}
+            </span>
+          </Box>
         </Box>
 
         {isLoading ? (

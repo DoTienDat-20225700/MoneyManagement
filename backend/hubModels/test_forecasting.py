@@ -613,3 +613,45 @@ class AdaptiveAlphaTestCase(UnitTestCase):
                                      estimator='ewma', alpha=Decimal('0.2'))
         self.assertEqual(default.to_dict(), explicit.to_dict())
         self.assertNotIn('selected_alpha', default.to_dict())
+
+    def test_dynamic_confidence_intervals_structure_and_monotonic_spread(self):
+        """Kiểm thử khoảng tin cậy 80% và 95% có cấu trúc đúng và dải biên độ mở rộng theo thời gian."""
+        today = datetime.date(2026, 3, 1)
+        history = [
+            (today - datetime.timedelta(days=i), Decimal(str(100000 + (i % 5) * 10000)))
+            for i in range(30, 0, -1)
+        ]
+        res = simulate_cashflow(
+            current_balance=Decimal("10000000.00"),
+            events=[],
+            daily_history=history,
+            today=today,
+            days=30,
+        )
+        timeline = res.daily_timeline
+        self.assertEqual(len(timeline), 31)
+
+        # Tại t=0: Không có độ bất định, tất cả các cận bằng nhau
+        t0 = timeline[0]
+        self.assertEqual(t0['lower_80'], t0['balance'])
+        self.assertEqual(t0['upper_80'], t0['balance'])
+        self.assertEqual(t0['lower_95'], t0['balance'])
+        self.assertEqual(t0['upper_95'], t0['balance'])
+
+        # Tại t=10 và t=20: Độ bao phủ 95% phải rộng hơn 80% (lower_95 <= lower_80 <= balance <= upper_80 <= upper_95)
+        for t_idx in (5, 15, 30):
+            pt = timeline[t_idx]
+            self.assertLess(pt['lower_95'], pt['lower_80'])
+            self.assertLess(pt['lower_80'], pt['balance'])
+            self.assertLess(pt['balance'], pt['upper_80'])
+            self.assertLess(pt['upper_80'], pt['upper_95'])
+
+        # Biên độ tại t=30 phải lớn hơn tại t=5
+        spread_5 = timeline[5]['upper_95'] - timeline[5]['lower_95']
+        spread_30 = timeline[30]['upper_95'] - timeline[30]['lower_95']
+        self.assertGreater(spread_30, spread_5)
+
+        # Kiểm tra to_dict() chứa đầy đủ các trường chuỗi
+        d = res.to_dict()
+        self.assertIn('lower_80', d['daily_timeline'][1])
+        self.assertIn('upper_95', d['daily_timeline'][1])

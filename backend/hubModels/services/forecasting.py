@@ -72,6 +72,10 @@ class ForecastResult:
                 {
                     'date': pt['date'].isoformat() if isinstance(pt['date'], (date, datetime)) else str(pt['date']),
                     'balance': f"{Decimal(str(pt['balance'])):.2f}",
+                    'lower_80': f"{Decimal(str(pt['lower_80'])):.2f}" if 'lower_80' in pt and pt['lower_80'] is not None else f"{Decimal(str(pt['balance'])):.2f}",
+                    'upper_80': f"{Decimal(str(pt['upper_80'])):.2f}" if 'upper_80' in pt and pt['upper_80'] is not None else f"{Decimal(str(pt['balance'])):.2f}",
+                    'lower_95': f"{Decimal(str(pt['lower_95'])):.2f}" if 'lower_95' in pt and pt['lower_95'] is not None else f"{Decimal(str(pt['balance'])):.2f}",
+                    'upper_95': f"{Decimal(str(pt['upper_95'])):.2f}" if 'upper_95' in pt and pt['upper_95'] is not None else f"{Decimal(str(pt['balance'])):.2f}",
                     'fixed_events': [
                         {
                             'title': fe['title'],
@@ -360,6 +364,24 @@ def simulate_cashflow(
     first_negative_date: Optional[date] = None
     first_warning_date: Optional[date] = None
 
+    # Estimate historical volatility (std dev of daily spending) for confidence bands
+    hist_amounts = []
+    for item in daily_history:
+        val = item[1] if isinstance(item, tuple) and len(item) == 2 else item
+        try:
+            val_dec = Decimal(str(val))
+            if val_dec >= Decimal('0.00'):
+                hist_amounts.append(val_dec)
+        except Exception:
+            pass
+
+    if len(hist_amounts) >= 2:
+        mean_amt = sum(hist_amounts) / Decimal(len(hist_amounts))
+        variance = sum((x - mean_amt) ** 2 for x in hist_amounts) / Decimal(len(hist_amounts) - 1)
+        sigma_daily = Decimal(str(math.sqrt(float(variance))))
+    else:
+        sigma_daily = Decimal('0.00')
+
     for t in range(days + 1):
         cur_date = today + timedelta(days=t)
         cur_events = events_by_date.get(cur_date, [])
@@ -371,6 +393,21 @@ def simulate_cashflow(
             balance = prev_balance + fixed_sum - d_variable
 
         prev_balance = balance
+
+        # Dynamic confidence intervals (80% z=1.28155, 95% z=1.95996)
+        if t == 0 or sigma_daily == Decimal('0.00'):
+            lower_80 = balance
+            upper_80 = balance
+            lower_95 = balance
+            upper_95 = balance
+        else:
+            spread_t = float(sigma_daily) * math.sqrt(t)
+            margin_80 = Decimal(str(round(1.28155 * spread_t, 2)))
+            margin_95 = Decimal(str(round(1.95996 * spread_t, 2)))
+            lower_80 = balance - margin_80
+            upper_80 = balance + margin_80
+            lower_95 = balance - margin_95
+            upper_95 = balance + margin_95
 
         # Track lowest balance and dates
         if lowest_balance is None or balance < lowest_balance:
@@ -386,6 +423,10 @@ def simulate_cashflow(
         daily_timeline.append({
             'date': cur_date,
             'balance': balance,
+            'lower_80': lower_80,
+            'upper_80': upper_80,
+            'lower_95': lower_95,
+            'upper_95': upper_95,
             'fixed_events': [
                 {
                     'title': e['title'],

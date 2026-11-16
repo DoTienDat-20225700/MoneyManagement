@@ -936,3 +936,23 @@ class ForecastingInputsTestCase(TestCase):
         # Check dict access / subscripting
         self.assertEqual(res["current_balance"], self.wallet.current_amount)
         self.assertIn("events", res.to_dict())
+
+    def test_filter_spending_outliers_iqr(self):
+        """Kiểm thử lọc và làm mềm spike chi tiêu dị biệt bằng IQR."""
+        from hubModels.services.forecasting_inputs import filter_spending_outliers_iqr
+
+        base_date = datetime.date(2026, 1, 1)
+        # 10 ngày bình thường ~ 100k, 1 ngày spike 10 triệu (mua laptop)
+        data = [
+            (base_date + datetime.timedelta(days=i), Decimal("100000.00"))
+            for i in range(10)
+        ]
+        data.append((base_date + datetime.timedelta(days=10), Decimal("10000000.00")))
+
+        cleaned, outliers = filter_spending_outliers_iqr(data, threshold_factor=1.5)
+        self.assertEqual(len(outliers), 1)
+        self.assertEqual(outliers[0]['original_amount'], 10000000.0)
+        self.assertLess(cleaned[10][1], Decimal("1000000.00"))
+        # 10 ngày đầu giữ nguyên
+        for i in range(10):
+            self.assertEqual(cleaned[i][1], Decimal("100000.00"))

@@ -9,6 +9,10 @@ export interface FixedEventItem {
 export interface DailyTimelinePoint {
   date: string;
   balance: string;
+  lower_80?: string;
+  upper_80?: string;
+  lower_95?: string;
+  upper_95?: string;
   fixed_events: FixedEventItem[];
 }
 

@@ -342,12 +342,50 @@ def get_daily_variable_spending(
     return result
 
 
+def filter_spending_outliers_iqr(
+    daily_spending: List[Tuple[date, Decimal]],
+    threshold_factor: float = 1.5,
+) -> Tuple[List[Tuple[date, Decimal]], List[dict]]:
+    """
+    Lọc và làm mềm các spike chi tiêu đột biến bằng phương pháp IQR (Interquartile Range).
+    Trả về chuỗi chi tiêu đã làm mịn cùng danh sách metadata các outlier được phát hiện.
+    """
+    if len(daily_spending) < 4:
+        return list(daily_spending), []
+
+    values = [float(amount) for _, amount in daily_spending]
+    sorted_vals = sorted(values)
+    n = len(sorted_vals)
+    q1 = sorted_vals[n // 4]
+    q3 = sorted_vals[(3 * n) // 4]
+    iqr = q3 - q1
+    upper_bound = q3 + threshold_factor * iqr
+
+    cleaned: List[Tuple[date, Decimal]] = []
+    outliers_detected: List[dict] = []
+    for d, amt in daily_spending:
+        amt_f = float(amt)
+        if amt_f > upper_bound and upper_bound > 0:
+            capped_val = Decimal(str(round(upper_bound, 2)))
+            cleaned.append((d, capped_val))
+            outliers_detected.append({
+                'date': d.isoformat(),
+                'original_amount': amt_f,
+                'capped_amount': float(capped_val),
+                'method': 'IQR',
+            })
+        else:
+            cleaned.append((d, amt))
+    return cleaned, outliers_detected
+
+
 def get_forecast_inputs(
     wallet: Wallet,
     days: int,
     history_days: int = 60,
     include_receivables: bool = False,
     today: Optional[date] = None,
+    filter_outliers: bool = False,
 ) -> ForecastInputs:
     """
     Aggregate all inputs required for cash flow forecasting across a specified horizon.
@@ -358,6 +396,7 @@ def get_forecast_inputs(
         history_days: Number of past days for variable spending history (default: 60).
         include_receivables: Whether to include non-overdue LOAN_GIVEN receivables.
         today: Reference calculation date; defaults to timezone.localdate().
+        filter_outliers: Optional flag to soften extreme spending spikes via IQR.
 
     Returns:
         ForecastInputs dataclass containing current_balance, today, horizon_end,
@@ -376,6 +415,8 @@ def get_forecast_inputs(
 
     all_events = sorted(recurring_events + debt_events, key=lambda e: (e.date, e.source, e.source_id))
     history = get_daily_variable_spending(wallet, end=today, days=history_days)
+    if filter_outliers:
+        history, _ = filter_spending_outliers_iqr(history)
 
     return ForecastInputs(
         current_balance=wallet.current_amount,
