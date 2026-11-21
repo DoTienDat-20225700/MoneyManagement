@@ -80,6 +80,7 @@ export default function DashboardBudgetSummary() {
   return (
     <Grid item xs={12}>
       <Box
+        className="motion-slide-up stagger-4"
         border="1px solid"
         borderColor={paletteTokens.divider}
         borderRadius={2}

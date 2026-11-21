@@ -146,6 +146,11 @@ export const darkTheme = createTheme({
           textTransform: "none",
           borderRadius: 8,
           fontWeight: 600,
+          transition:
+            "transform 0.12s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease",
+          "&:active": {
+            transform: "scale(0.98)",
+          },
           "&.Mui-focusVisible": {
             outline: "2px solid #00863A",
             outlineOffset: 2,
@@ -162,6 +167,14 @@ export const darkTheme = createTheme({
     MuiIconButton: {
       styleOverrides: {
         root: {
+          transition:
+            "transform 0.12s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.15s ease, color 0.15s ease",
+          "&:hover": {
+            transform: "scale(1.05)",
+          },
+          "&:active": {
+            transform: "scale(0.95)",
+          },
           "&.Mui-focusVisible": {
             outline: "2px solid #00863A",
             outlineOffset: 2,
@@ -174,6 +187,11 @@ export const darkTheme = createTheme({
         root: {
           backgroundColor: "rgba(255, 255, 255, 0.36)",
           borderRadius: 4,
+          overflow: "hidden",
+        },
+        bar: {
+          transition: "transform 0.4s cubic-bezier(0.25, 1, 0.5, 1)",
+          borderRadius: 4,
         },
       },
     },
@@ -185,6 +203,8 @@ export const darkTheme = createTheme({
           borderRadius: 14,
           border: `1px solid ${paletteTokens.divider}`,
           boxShadow: "0 24px 64px rgba(0, 0, 0, 0.85)",
+          transition:
+            "transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s cubic-bezier(0.25, 1, 0.5, 1)",
         },
       },
     },
@@ -210,8 +230,10 @@ export const darkTheme = createTheme({
         root: {
           borderRadius: 8,
           backgroundColor: "rgba(255, 255, 255, 0.02)",
+          transition: "border-color 0.15s ease, background-color 0.15s ease",
           "& .MuiOutlinedInput-notchedOutline": {
             borderColor: "#5e5e5e",
+            transition: "border-color 0.15s ease, box-shadow 0.15s ease",
           },
           "&:hover .MuiOutlinedInput-notchedOutline": {
             borderColor: "#777777",

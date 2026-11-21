@@ -380,6 +380,7 @@ export default function SavingPlans() {
           {/* Active Plans */}
           <Grid item xs={12} sm={6} lg={3}>
             <Box
+              className="motion-slide-up stagger-1 interactive-card"
               border="1px solid"
               borderColor={paletteTokens.divider}
               borderRadius={2}
@@ -403,6 +404,7 @@ export default function SavingPlans() {
           {/* Total Target */}
           <Grid item xs={12} sm={6} lg={3}>
             <Box
+              className="motion-slide-up stagger-2 interactive-card"
               border="1px solid"
               borderColor={paletteTokens.divider}
               borderRadius={2}
@@ -426,6 +428,7 @@ export default function SavingPlans() {
           {/* Total Amount Saved */}
           <Grid item xs={12} sm={6} lg={3}>
             <Box
+              className="motion-slide-up stagger-3 interactive-card"
               border="1px solid"
               borderColor={paletteTokens.divider}
               borderRadius={2}
@@ -454,6 +457,7 @@ export default function SavingPlans() {
           {/* Completed Goals */}
           <Grid item xs={12} sm={6} lg={3}>
             <Box
+              className="motion-slide-up stagger-4 interactive-card"
               border="1px solid"
               borderColor={paletteTokens.divider}
               borderRadius={2}
@@ -575,7 +579,7 @@ export default function SavingPlans() {
 
         {/* 3. Goal Cards Grid */}
         <Grid container spacing={2}>
-          {filteredPlans.map((plan) => {
+          {filteredPlans.map((plan, index) => {
             const target = Number(plan.amount);
             const saved = Number(plan.amount_saved || 0);
             const remaining = Number(plan.remaining_amount || 0);
@@ -587,8 +591,9 @@ export default function SavingPlans() {
             return (
               <Grid item xs={12} sm={6} lg={4} key={plan.id}>
                 <Box
+                  className={`motion-slide-up stagger-${(index % 4) + 1} interactive-card ${isCompleted ? "milestone-celebrate" : ""}`}
                   border="1px solid"
-                  borderColor={paletteTokens.divider}
+                  borderColor={isCompleted ? "rgba(72, 204, 144, 0.35)" : paletteTokens.divider}
                   borderRadius={2}
                   padding={3}
                   height="100%"

@@ -24,6 +24,7 @@ function WalletGridRow(props: Props) {
     <>
       <Grid item xs={12} lg={4}>
         <Box
+          className="motion-slide-up stagger-1 interactive-card"
           border="1px solid"
           borderColor={paletteTokens.divider}
           borderRadius={2}
@@ -94,6 +95,7 @@ function WalletGridRow(props: Props) {
       </Grid>
       <Grid item xs={12} sm={6} lg={4}>
         <Box
+          className="motion-slide-up stagger-2 interactive-card"
           border="1px solid"
           borderColor={paletteTokens.divider}
           borderRadius={2}
@@ -130,6 +132,7 @@ function WalletGridRow(props: Props) {
       </Grid>
       <Grid item xs={12} sm={6} lg={4}>
         <Box
+          className="motion-slide-up stagger-3 interactive-card"
           border="1px solid"
           borderColor={paletteTokens.divider}
           borderRadius={2}

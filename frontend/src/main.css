@@ -32,3 +32,98 @@ body::-webkit-scrollbar-thumb {
                      var(--sb-track-color);
   }
 }
+
+/* ==========================================================================
+   Motion Tokens & Micro-Interactions (Linear-grade Precision)
+   ========================================================================== */
+:root {
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-instant: 120ms;
+  --duration-fast: 180ms;
+  --duration-normal: 240ms;
+  --duration-enter: 300ms;
+}
+
+/* Entrance Keyframes */
+@keyframes linearFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes linearSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes subtleMilestonePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(72, 204, 144, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(72, 204, 144, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(72, 204, 144, 0);
+  }
+}
+
+/* Motion Utilities */
+.motion-fade-in {
+  animation: linearFadeIn var(--duration-normal) var(--ease-out-quart) both;
+}
+
+.motion-slide-up {
+  animation: linearSlideUp var(--duration-enter) var(--ease-out-quart) both;
+}
+
+/* Snappy Stagger Delays (40ms steps) */
+.stagger-1 { animation-delay: 40ms; }
+.stagger-2 { animation-delay: 80ms; }
+.stagger-3 { animation-delay: 120ms; }
+.stagger-4 { animation-delay: 160ms; }
+.stagger-5 { animation-delay: 200ms; }
+.stagger-6 { animation-delay: 240ms; }
+
+/* Interactive Card Micro-Interaction */
+.interactive-card {
+  transition: border-color var(--duration-fast) var(--ease-out-quart),
+              transform var(--duration-fast) var(--ease-out-quart);
+  will-change: transform;
+}
+
+.interactive-card:hover {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  transform: translateY(-2px);
+}
+
+/* Milestone Celebration Pulse */
+.milestone-celebrate {
+  animation: subtleMilestonePulse 2s var(--ease-out-quart) 2;
+}
+
+/* Strict Accessibility: prefers-reduced-motion (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .interactive-card:hover {
+    transform: none !important;
+  }
+}

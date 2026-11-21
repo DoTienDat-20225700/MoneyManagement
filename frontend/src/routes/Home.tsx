@@ -93,7 +93,7 @@ function Home() {
           isError={isError}
         />
         <DashboardBudgetSummary />
-        <Grid item xs={12} lg={6}>
+        <Grid item xs={12} lg={6} className="motion-slide-up stagger-5">
           {transactions ? (
             <CurrentMonthChart />
           ) : (
@@ -102,10 +102,10 @@ function Home() {
             </Typography>
           )}
         </Grid>
-        <Grid item xs={12} lg={6}>
+        <Grid item xs={12} lg={6} className="motion-slide-up stagger-5">
           <ProfileChart />
         </Grid>
-        <Grid item xs={12}>
+        <Grid item xs={12} className="motion-slide-up stagger-6">
           <Box height={"auto"}>
             <Typography component="h2" variant="h6" mb={1} mt={2}>
               {t("latest_transactions")}

@@ -355,6 +355,7 @@ export default function Budgets() {
         {/* Total Budget */}
         <Grid item xs={12} sm={4} md={4}>
           <Box
+            className="motion-slide-up stagger-1 interactive-card"
             border="1px solid"
             borderColor={paletteTokens.divider}
             borderRadius={2}
@@ -379,6 +380,7 @@ export default function Budgets() {
         {/* Total Spent */}
         <Grid item xs={12} sm={4} md={4}>
           <Box
+            className="motion-slide-up stagger-2 interactive-card"
             border="1px solid"
             borderColor={paletteTokens.divider}
             borderRadius={2}
@@ -408,6 +410,7 @@ export default function Budgets() {
         {/* Total Remaining */}
         <Grid item xs={12} sm={4} md={4}>
           <Box
+            className="motion-slide-up stagger-3 interactive-card"
             border="1px solid"
             borderColor={paletteTokens.divider}
             borderRadius={2}
@@ -541,7 +544,7 @@ export default function Budgets() {
         ) : budgets && budgets.length > 0 ? (
           filteredBudgets.length > 0 ? (
             <Grid container spacing={2}>
-              {filteredBudgets.map((budget) => {
+              {filteredBudgets.map((budget, index) => {
               const spentNum = Number(budget.spent);
               const limitNum = Number(budget.limit);
               const remainingNum = Number(budget.remaining);
@@ -551,6 +554,7 @@ export default function Budgets() {
               return (
                 <Grid item xs={12} sm={6} lg={4} key={budget.id}>
                   <Box
+                    className={`motion-slide-up stagger-${(index % 4) + 1} interactive-card`}
                     border="1px solid"
                     borderColor={paletteTokens.divider}
                     borderRadius={2}
