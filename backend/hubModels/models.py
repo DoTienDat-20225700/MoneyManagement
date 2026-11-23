@@ -13,6 +13,7 @@ import math
 from typing import Union, Optional, List, Dict, Any
 from dateutil.relativedelta import relativedelta
 from django.utils import timezone
+from .cycles import cycle_bounds, current_cycle
 
 
 class HubUser(AbstractBaseUser, PermissionsMixin):
@@ -23,6 +24,9 @@ class HubUser(AbstractBaseUser, PermissionsMixin):
 
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
+    # Legacy JWTs without this claim are version 0 until the first reset.
+    password_version = models.PositiveIntegerField(default=0, editable=False)
+    monthly_cycle_start_day = models.PositiveSmallIntegerField(default=1)
 
     objects = HubUserManager()
 
@@ -59,6 +63,11 @@ class HubUser(AbstractBaseUser, PermissionsMixin):
         first_name = str(data.get("firstName") or "").strip()
         last_name = str(data.get("lastName") or "").strip()
 
+        from django.contrib.auth.password_validation import validate_password
+        if len(password) > 128:
+            raise ValidationError({'password': 'Mật khẩu không được vượt quá 128 ký tự.'})
+        validate_password(password, HubUser(email=email, first_name=first_name, last_name=last_name))
+
         user = HubUser.objects.create_user(
             first_name=first_name,
             last_name=last_name,
@@ -67,11 +76,16 @@ class HubUser(AbstractBaseUser, PermissionsMixin):
         )
         return user
 
-    def get_wallet(self) -> 'Wallet':
+    def get_wallet(self, wallet_id=None) -> 'Wallet':
         """
         Returns the primary wallet related to that user.
         """
-        wallet = Wallet.objects.filter(user_id=self.pk).order_by('id').first()
+        wallets = Wallet.objects.filter(user_id=self.pk)
+        if wallet_id is not None:
+            if isinstance(wallet_id, bool):
+                raise Wallet.DoesNotExist()
+            return wallets.get(pk=int(wallet_id))
+        wallet = wallets.order_by('id').first()
         if not wallet:
             raise Wallet.DoesNotExist('User has no wallet.')
         return wallet
@@ -112,6 +126,13 @@ class HubUser(AbstractBaseUser, PermissionsMixin):
         send_mail(subject, message, from_email, [self.email], **kwargs)
 
 
+class PasswordResetRateLimit(models.Model):
+    # HMAC keys avoid storing email addresses or IPs in the throttle table.
+    key = models.CharField(max_length=64, primary_key=True)
+    count = models.PositiveIntegerField(default=0)
+    window_start = models.DateTimeField(default=timezone.now, db_index=True)
+
+
 class Wallet(models.Model):
     WALLET_TYPES = [
         ('REGULAR', 'Ví tiền mặt / ATM'),
@@ -124,9 +145,6 @@ class Wallet(models.Model):
     wallet_type = models.CharField(max_length=20, choices=WALLET_TYPES, default='REGULAR')
     current_amount = models.DecimalField(decimal_places=2, max_digits=15)
 
-    constraints = [
-        models.UniqueConstraint(fields=['user'], name='unique wallet per user')
-    ]
 
     def update_balance(self, value):
         """Atomically apply a delta and keep this instance in sync.
@@ -148,6 +166,9 @@ class Wallet(models.Model):
             if not new_amount.is_finite() or len(new_amount.as_tuple().digits) > 15 \
                     or -new_amount.as_tuple().exponent > 2:
                 raise ValidationError('Wallet balance is outside the supported range.')
+            if wallet.wallet_type == 'CREDIT' and hasattr(wallet, 'credit_details'):
+                if new_amount < 0 or new_amount > wallet.credit_details.credit_limit:
+                    raise ValidationError('Số dư khả dụng của thẻ phải từ 0 đến hạn mức tín dụng.')
             wallet.current_amount = new_amount
             wallet.save(update_fields=['current_amount'])
             self.current_amount = wallet.current_amount
@@ -188,16 +209,16 @@ class Wallet(models.Model):
         """
         Returns the monthly earnings value of a user's Wallet
         """
-        today = timezone.localdate()
-        return self.transactions.filter(date__year=today.year, date__month=today.month, type="EARNING") \
+        start, end = current_cycle(self.user.monthly_cycle_start_day)
+        return self.transactions.filter(is_transfer=False, date__range=(start, end), type="EARNING") \
             .aggregate(Sum('value')).get('value__sum') or 0
 
     def get_monthly_expenses(self):
         """
         Returns the monthly debt value of a user's Wallet
         """
-        today = timezone.localdate()
-        return self.transactions.filter(date__year=today.year, date__month=today.month, type="EXPENSE")\
+        start, end = current_cycle(self.user.monthly_cycle_start_day)
+        return self.transactions.filter(is_transfer=False, date__range=(start, end), type="EXPENSE")\
             .aggregate(Sum('value')).get('value__sum') or 0
 
     def get_saving_plans(self):
@@ -258,7 +279,7 @@ class CustomLabel(WalletBasedModel):
         except HubUser.DoesNotExist:
             raise PermissionError()
 
-        user_wallet = user.get_wallet()
+        user_wallet = user.get_wallet(data.get('wallet_id'))
 
         if not user_wallet:
             raise PermissionError()
@@ -320,6 +341,8 @@ class Transaction(WalletBasedModel):
     type = models.CharField(max_length=7, choices=TRANSACTION_TYPES, null=True)
     label = models.ForeignKey(CustomLabel, on_delete=models.SET_NULL, null=True, blank=True)
     imported = models.BooleanField(default=False, null=True, blank=True)
+    is_transfer = models.BooleanField(default=False, editable=False)
+    is_transfer_fee = models.BooleanField(default=False, editable=False)
     # Django convention is to avoid setting null=True to CharFields
     update_wallet = models.BooleanField(default=False)
     # Recurrency section
@@ -413,6 +436,8 @@ class Transaction(WalletBasedModel):
             except Transaction.DoesNotExist:
                 return super().delete(**kwargs)
 
+            if current.is_transfer or current.is_transfer_fee:
+                raise ValidationError('Không thể xóa riêng bút toán chuyển tiền.')
             effect = current.wallet_effect()
             if effect:
                 current.wallet.update_balance(-effect)
@@ -431,7 +456,7 @@ class Transaction(WalletBasedModel):
         with db_transaction.atomic():
             try:
                 user = HubUser.objects.get(pk=user_pk)
-                user_wallet = Wallet.objects.select_for_update().get(user=user)
+                user_wallet = Wallet.objects.select_for_update().get(pk=user.get_wallet(data.get('wallet_id')).pk, user=user)
             except (HubUser.DoesNotExist, Wallet.DoesNotExist):
                 raise PermissionError()
 
@@ -442,6 +467,7 @@ class Transaction(WalletBasedModel):
                 raise ValidationError({'title': 'Title must not exceed 200 characters.'})
 
             transaction = Transaction(
+                update_wallet=True,
                 wallet=user_wallet,
                 title=title.strip(),
                 value=Transaction._parse_value(data.get('value')),
@@ -506,6 +532,8 @@ class Transaction(WalletBasedModel):
             except cls.DoesNotExist:
                 raise cls.DoesNotExist()
 
+            if transaction.is_transfer or transaction.is_transfer_fee:
+                raise ValidationError('Không thể sửa riêng bút toán chuyển tiền.')
             original_wallet_id = transaction.wallet_id
             original_effect = transaction.wallet_effect()
 
@@ -606,7 +634,7 @@ class Transaction(WalletBasedModel):
         @params:
             data : dict
         """
-        user_wallet = user.get_wallet()
+        user_wallet = user.get_wallet(optional_data.get('wallet_id'))
 
         if not user_wallet:
             raise PermissionError()
@@ -692,7 +720,7 @@ class SavingPlan(WalletBasedModel):
 
         try:
             user = HubUser.objects.get(pk=user_pk)
-            user_wallet = user.get_wallet()
+            user_wallet = user.get_wallet(data.get('wallet_id'))
         except (HubUser.DoesNotExist, Wallet.DoesNotExist):
             raise PermissionError()
 
@@ -1007,7 +1035,7 @@ class CategoryBudget(WalletBasedModel):
 
         try:
             user = HubUser.objects.get(pk=user_pk)
-            user_wallet = user.get_wallet()
+            user_wallet = user.get_wallet(data.get('wallet_id'))
         except (HubUser.DoesNotExist, Wallet.DoesNotExist):
             raise PermissionError()
 
@@ -1083,8 +1111,7 @@ class CategoryBudget(WalletBasedModel):
             wallet=self.wallet,
             label=self.label,
             type='EXPENSE',
-            date__year=self.year,
-            date__month=self.month,
+            date__range=cycle_bounds(self.year, self.month, self.wallet.user.monthly_cycle_start_day),
         ).aggregate(total=Sum('value'))['total']
         return spent or Decimal('0.00')
 
@@ -1271,7 +1298,7 @@ class DebtLoan(WalletBasedModel):
         with db_transaction.atomic():
             try:
                 user = HubUser.objects.get(pk=user_pk)
-                user_wallet = Wallet.objects.select_for_update().get(user=user)
+                user_wallet = Wallet.objects.select_for_update().get(pk=user.get_wallet(data.get('wallet_id')).pk, user=user)
             except (HubUser.DoesNotExist, Wallet.DoesNotExist):
                 raise PermissionError('Không tìm thấy ví của người dùng.')
 
@@ -1361,7 +1388,8 @@ class DebtLoan(WalletBasedModel):
 
         with db_transaction.atomic():
             try:
-                wallet = Wallet.objects.select_for_update().get(user=user)
+                owned_debt = cls.objects.get(pk=debt_pk, wallet__user=user)
+                wallet = Wallet.objects.select_for_update().get(pk=owned_debt.wallet_id, user=user)
                 debt = cls.objects.select_for_update().get(pk=debt_pk, wallet=wallet)
             except cls.DoesNotExist:
                 raise cls.DoesNotExist('Không tìm thấy hợp đồng nợ.')
@@ -1478,7 +1506,8 @@ class DebtPayment(models.Model):
 
         with db_transaction.atomic():
             try:
-                wallet = Wallet.objects.select_for_update().get(user=user)
+                owned_debt = DebtLoan.objects.get(pk=debt_pk, wallet__user=user)
+                wallet = Wallet.objects.select_for_update().get(pk=owned_debt.wallet_id, user=user)
                 debt = DebtLoan.objects.select_for_update().get(pk=debt_pk, wallet=wallet)
             except DebtLoan.DoesNotExist:
                 raise DebtLoan.DoesNotExist('Không tìm thấy hợp đồng nợ.')
@@ -1526,7 +1555,8 @@ class DebtPayment(models.Model):
 
         with db_transaction.atomic():
             try:
-                wallet = Wallet.objects.select_for_update().get(user=user)
+                owned_payment = cls.objects.get(pk=payment_pk, debt__wallet__user=user)
+                wallet = Wallet.objects.select_for_update().get(pk=owned_payment.debt.wallet_id, user=user)
                 debt = DebtLoan.objects.select_for_update(of=('self',)).get(payments__id=payment_pk, wallet=wallet)
                 payment = cls.objects.select_for_update().get(pk=payment_pk, debt=debt)
             except (cls.DoesNotExist, DebtLoan.DoesNotExist):
@@ -1590,7 +1620,8 @@ class DebtPayment(models.Model):
     def delete_payment(cls, payment_pk: int, user: HubUser) -> None:
         with db_transaction.atomic():
             try:
-                wallet = Wallet.objects.select_for_update().get(user=user)
+                owned_payment = cls.objects.get(pk=payment_pk, debt__wallet__user=user)
+                wallet = Wallet.objects.select_for_update().get(pk=owned_payment.debt.wallet_id, user=user)
                 debt = DebtLoan.objects.select_for_update(of=('self',)).get(payments__id=payment_pk, wallet=wallet)
                 payment = cls.objects.select_for_update().get(pk=payment_pk, debt=debt)
             except (cls.DoesNotExist, DebtLoan.DoesNotExist):
@@ -1732,7 +1763,7 @@ class TransferTransaction(models.Model):
             wallet_ids = sorted([from_wallet_id, to_wallet_id])
             locked_wallets = {
                 w.id: w
-                for w in Wallet.objects.select_for_update().filter(id__in=wallet_ids, user=user)
+                for w in Wallet.objects.select_for_update().filter(id__in=wallet_ids, user=user).order_by('pk')
             }
 
             if from_wallet_id not in locked_wallets:
@@ -1744,19 +1775,23 @@ class TransferTransaction(models.Model):
             to_w = locked_wallets[to_wallet_id]
 
             total_deduction = amt + fee_amt
+            if from_w.wallet_type == 'CREDIT' and from_w.current_amount < total_deduction:
+                raise ValidationError('Hạn mức khả dụng không đủ.')
+            if to_w.wallet_type == 'CREDIT' and hasattr(to_w, 'credit_details'):
+                if to_w.current_amount + amt > to_w.credit_details.credit_limit:
+                    raise ValidationError('Số tiền thanh toán vượt quá dư nợ thẻ.')
             if from_w.current_amount < total_deduction and from_w.wallet_type != 'CREDIT':
                 raise ValidationError({
                     'amount': f'Số dư ví nguồn ({from_w.name}: {from_w.current_amount:,.0f} đ) không đủ để chuyển {total_deduction:,.0f} đ.'
                 })
 
-            from_w.current_amount -= total_deduction
-            to_w.current_amount += amt
-            from_w.save(update_fields=['current_amount'])
-            to_w.save(update_fields=['current_amount'])
+            from_w.update_balance(-total_deduction)
+            to_w.update_balance(amt)
 
             desc_text = f" - {description}" if description else ""
             tx_out = Transaction(
                 wallet=from_w,
+                is_transfer=True,
                 title=f"Chuyển tiền đến {to_w.name}{desc_text}",
                 value=total_deduction,
                 date=tx_date,
@@ -1767,6 +1802,7 @@ class TransferTransaction(models.Model):
 
             tx_in = Transaction(
                 wallet=to_w,
+                is_transfer=True,
                 title=f"Nhận tiền từ {from_w.name}{desc_text}",
                 value=amt,
                 date=tx_date,
@@ -1784,6 +1820,9 @@ class TransferTransaction(models.Model):
                 date=tx_date,
                 description=description,
             )
+            if fee_amt:
+                Transaction.objects.create(wallet=from_w, is_transfer_fee=True, title='Phí chuyển tiền', value=fee_amt,
+                                           date=tx_date, type='EXPENSE', update_wallet=False)
             return transfer
 
 

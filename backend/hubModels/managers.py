@@ -56,10 +56,10 @@ class HubUserManager(BaseUserManager):
 class TransactionsQueryset(models.QuerySet):
 
     def expenses(self):
-        return self.filter(type="EXPENSE")
+        return self.filter(type="EXPENSE", is_transfer=False)
 
     def earnings(self):
-        return self.filter(type="EARNING")
+        return self.filter(type="EARNING", is_transfer=False)
 
     def get_in_range(self, start_date, end_date):
         return self.filter(date__range=[start_date, end_date]).order_by('date')

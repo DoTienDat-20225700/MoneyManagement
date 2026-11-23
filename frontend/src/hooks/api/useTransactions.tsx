@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import { AggregatedExpense, Transaction } from "../../models/Transaction";
 import { NewTransactionFormData } from "../../schemas/newTransactionSchema";
 import useAxiosPrivate from "../useAxiosPrivate";
@@ -43,9 +44,9 @@ export function useTransactions() {
     try {
       let endpoint = `/transactions?limit=${limit}&chart_type=${actualChartType}`;
       if (actualStartDate)
-        endpoint += `&start_date=${actualStartDate.toISOString().split("T")[0]}`;
+        endpoint += `&start_date=${dayjs(actualStartDate).format('YYYY-MM-DD')}`;
       if (actualEndDate)
-        endpoint += `&end_date=${actualEndDate.toISOString().split("T")[0]}`;
+        endpoint += `&end_date=${dayjs(actualEndDate).format('YYYY-MM-DD')}`;
       if (actualSearch && actualSearch.trim())
         endpoint += `&search=${encodeURIComponent(actualSearch.trim())}`;
       const response = await axiosPrivate.get(endpoint);
@@ -67,7 +68,7 @@ export function useTransactions() {
     try {
       const newTransaction = {
         ...transaction,
-        date: transaction.date.toISOString ? transaction.date.toISOString().split("T")[0] : transaction.date,
+        date: transaction.date.format('YYYY-MM-DD'),
         recurrent: transaction.recurring,
       };
       const response = await axiosPrivate.post("/transaction/", newTransaction);

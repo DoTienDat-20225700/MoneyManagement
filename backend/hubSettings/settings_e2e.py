@@ -27,7 +27,7 @@ else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db_e2e.sqlite3',
+            'NAME': os.environ.get('E2E_DB_PATH', str(BASE_DIR / 'db_e2e.sqlite3')),
         }
     }
 

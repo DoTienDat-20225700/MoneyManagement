@@ -1,3 +1,5 @@
+import { useFinance } from '../context/FinanceContext';
+import AccountDataSettings from '../components/AccountDataSettings';
 import { useState } from "react";
 import {
   Box,
@@ -38,6 +40,7 @@ import { paletteTokens } from "../theme";
 
 function Settings() {
   const { language, t } = useLanguage();
+  const { profile, saveCycleDay } = useFinance();
   const { user, updateUser } = useAuth();
   const axiosPrivate = useAxiosPrivate();
   const queryClient = useQueryClient();
@@ -105,24 +108,20 @@ function Settings() {
     }
   };
 
-  const [firstDayOfMonth, setFirstDayOfMonth] = useState<Dayjs>(() => {
-    const saved = localStorage.getItem("mm_first_day_of_month");
-    const parsed = saved ? parseInt(saved, 10) : 1;
-    const validDay = !isNaN(parsed) && parsed >= 1 && parsed <= 28 ? parsed : 1;
-    return dayjs().date(validDay);
-  });
-
-  const handleFirstDayChange = (newValue: Dayjs | null) => {
-    if (!newValue || !newValue.isValid()) return;
-    const day = Math.min(Math.max(newValue.date(), 1), 28);
-    const updated = newValue.date(day);
-    setFirstDayOfMonth(updated);
-    localStorage.setItem("mm_first_day_of_month", String(day));
-    enqueueSnackbar(t("first_day_saved"), {
-      variant: "success",
-      autoHideDuration: 3000,
-      anchorOrigin: { horizontal: "right", vertical: "bottom" },
-    });
+  const [firstDayOfMonth, setFirstDayOfMonth] = useState<Dayjs>(dayjs().date(profile.monthly_cycle_start_day));
+  const [savingCycle, setSavingCycle] = useState(false);
+  const handleFirstDayChange = (value: Dayjs | null) => { if (value?.isValid()) setFirstDayOfMonth(value); };
+  const handleSaveCycle = async () => {
+    if (savingCycle) return;
+    const day = firstDayOfMonth.date();
+    if (day < 1 || day > 28) return;
+    setSavingCycle(true);
+    try {
+      await saveCycleDay(day);
+      enqueueSnackbar(t('first_day_saved'), { variant: 'success' });
+    } catch {
+      enqueueSnackbar(t('err_profile_update'), { variant: 'error' });
+    } finally { setSavingCycle(false); }
   };
 
   const { data: labels, isLoading: isLoadingLabels } = useQuery({
@@ -484,6 +483,7 @@ function Settings() {
                 </Box>
               </Box>
 
+              <AccountDataSettings />
               {/* Options Section */}
               <Box>
                 <Typography component="h2" variant="h6" mb={2} fontWeight={600}>
@@ -514,6 +514,8 @@ function Settings() {
                       >
                         <DatePicker
                           views={["day"]}
+                          disabled={savingCycle}
+                          shouldDisableDate={value => value.date() > 28}
                           format="DD"
                           value={firstDayOfMonth}
                           onChange={handleFirstDayChange}
@@ -532,6 +534,7 @@ function Settings() {
                           }}
                         />
                       </LocalizationProvider>
+                      <Button variant="outlined" disabled={savingCycle || firstDayOfMonth.date() > 28 || firstDayOfMonth.date() === profile.monthly_cycle_start_day} onClick={() => void handleSaveCycle()}>{t("save_cycle")}</Button>
                       <Typography variant="caption" color={grey[500]}>
                         {t("first_of_the_month_desc")}
                       </Typography>

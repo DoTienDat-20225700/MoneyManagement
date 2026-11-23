@@ -1,3 +1,5 @@
+import { useFinance } from '../context/FinanceContext';
+import { currentCycle } from '../utils/cycles';
 import { useContext, useMemo, useState, useEffect } from "react";
 import FileUploadIcon from "@mui/icons-material/FileUpload";
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
@@ -59,20 +61,21 @@ function formatDateStr(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-function getPresetDates(preset: PresetRange): { start: string; end: string } {
+function getPresetDates(preset: PresetRange, cycleDay: number): { start: string; end: string } {
   const now = new Date();
   const y = now.getFullYear();
   const m = now.getMonth();
+  const cycle = currentCycle(cycleDay);
 
   switch (preset) {
     case "this_month": {
-      const start = new Date(y, m, 1);
-      const end = new Date(y, m + 1, 0);
+      const start = cycle.start.toDate();
+      const end = cycle.end.toDate();
       return { start: formatDateStr(start), end: formatDateStr(end) };
     }
     case "last_month": {
-      const start = new Date(y, m - 1, 1);
-      const end = new Date(y, m, 0);
+      const start = cycle.start.subtract(1, 'month').toDate();
+      const end = cycle.start.subtract(1, 'day').toDate();
       return { start: formatDateStr(start), end: formatDateStr(end) };
     }
     case "last_30_days": {
@@ -93,8 +96,8 @@ function getPresetDates(preset: PresetRange): { start: string; end: string } {
       return { start: formatDateStr(start), end: formatDateStr(end) };
     }
     default: {
-      const start = new Date(y, m, 1);
-      const end = new Date(y, m + 1, 0);
+      const start = cycle.start.toDate();
+      const end = cycle.end.toDate();
       return { start: formatDateStr(start), end: formatDateStr(end) };
     }
   }
@@ -102,6 +105,7 @@ function getPresetDates(preset: PresetRange): { start: string; end: string } {
 
 export default function Reports() {
   const { user } = useContext(AuthContext);
+  const { profile } = useFinance();
   const { language, dateFormat, t } = useLanguage();
   const prefersReducedMotion = usePrefersReducedMotion();
   const { enqueueSnackbar } = useSnackbar();
@@ -109,7 +113,7 @@ export default function Reports() {
   const { getLabels } = useLabels();
 
   // Filters state
-  const initialPresetDates = getPresetDates("this_month");
+  const initialPresetDates = getPresetDates("this_month", profile.monthly_cycle_start_day);
   const [preset, setPreset] = useState<PresetRange>("this_month");
   const [startDate, setStartDate] = useState<string>(initialPresetDates.start);
   const [endDate, setEndDate] = useState<string>(initialPresetDates.end);
@@ -137,7 +141,7 @@ export default function Reports() {
   const handlePresetChange = (newPreset: PresetRange) => {
     setPreset(newPreset);
     if (newPreset !== "custom") {
-      const dates = getPresetDates(newPreset);
+      const dates = getPresetDates(newPreset, profile.monthly_cycle_start_day);
       setStartDate(dates.start);
       setEndDate(dates.end);
     }

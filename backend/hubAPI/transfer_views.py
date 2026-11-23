@@ -3,10 +3,20 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework import serializers
 from django.core.exceptions import ValidationError
 
 from hubModels.models import HubUser, TransferTransaction, Wallet
 from hubAPI.utils import custom_user_error_response
+
+
+class TransferRequestSerializer(serializers.Serializer):
+    from_wallet_id = serializers.IntegerField(min_value=1)
+    to_wallet_id = serializers.IntegerField(min_value=1)
+    amount = serializers.DecimalField(max_digits=15, decimal_places=2, min_value=Decimal('0.01'))
+    fee = serializers.DecimalField(max_digits=15, decimal_places=2, min_value=0, default=0)
+    date = serializers.DateField(required=False)
+    description = serializers.CharField(max_length=150, required=False, allow_blank=True, default='')
 
 
 class TransferAPIView(APIView):
@@ -14,7 +24,7 @@ class TransferAPIView(APIView):
 
     def get(self, request):
         user: HubUser = request.user
-        transfers = TransferTransaction.objects.filter(user=user).select_related('from_wallet', 'to_wallet')
+        transfers = TransferTransaction.objects.filter(user=user).select_related('from_wallet', 'to_wallet')[:100]
         data = [
             {
                 'id': t.id,
@@ -35,6 +45,9 @@ class TransferAPIView(APIView):
     def post(self, request):
         user: HubUser = request.user
         data = request.data or {}
+        serializer = TransferRequestSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
 
         from_wallet_id = data.get('from_wallet_id')
         to_wallet_id = data.get('to_wallet_id')
@@ -58,7 +71,7 @@ class TransferAPIView(APIView):
         if tx_date:
             try:
                 from datetime import date
-                parsed_date = date.fromisoformat(str(tx_date)[:10])
+                parsed_date = tx_date
             except ValueError:
                 return custom_user_error_response("Ngày chuyển phải có định dạng YYYY-MM-DD.", 400)
 
@@ -89,4 +102,4 @@ class TransferAPIView(APIView):
             msg = ve.message_dict if hasattr(ve, 'message_dict') else str(ve)
             return custom_user_error_response(msg, 400)
         except Exception as e:
-            return custom_user_error_response(f"Lỗi khi thực hiện chuyển tiền: {e}", 500)
+            raise

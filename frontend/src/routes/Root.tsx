@@ -9,6 +9,7 @@ import RequireAuth from "../components/auth/RequireAuth";
 import { useLanguage } from "../context/LanguageContext";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { paletteTokens } from "../theme";
+import WalletSelector from '../components/WalletSelector';
 
 function Root() {
   const { t } = useLanguage();
@@ -171,6 +172,7 @@ function Root() {
             },
           }}
         >
+          <WalletSelector />
           <RequireAuth />
         </Box>
       </Box>

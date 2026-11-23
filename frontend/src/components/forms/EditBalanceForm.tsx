@@ -39,6 +39,10 @@ function EditBalanceForm(props: Props) {
       queryClient.invalidateQueries({
         queryKey: ["wallet"],
       });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       props.setState(false);
     },
     onError: (err: any) => {

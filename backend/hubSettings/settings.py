@@ -28,6 +28,7 @@ GEMINI_API_KEY = config('GEMINI_API_KEY', default='')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=False, cast=parse_bool)
+DATA_UPLOAD_MAX_MEMORY_SIZE = 12 * 1024 * 1024
 
 ALLOWED_HOSTS = config(
     'ALLOWED_HOSTS',
@@ -56,6 +57,8 @@ INSTALLED_APPS = [
 ]
 
 REST_FRAMEWORK = {
+    # Set only to the number of trusted proxies that sanitize X-Forwarded-For.
+    'NUM_PROXIES': config('THROTTLE_NUM_PROXIES', default=0, cast=int),
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
@@ -266,21 +269,31 @@ CORS_ALLOW_METHODS = [
     'PUT',
 ]
 
-CORS_ALLOW_HEADERS = [
-    'accept',
-    'accept-encoding',
-    'authorization',
-    'content-type',
-    'dnt',
-    'origin',
-    'user-agent',
-    'x-csrftoken',
-    'x-requested-with',
-]
-
+from corsheaders.defaults import default_headers
+CORS_ALLOW_HEADERS = (*default_headers, 'x-wallet-id')
 CORS_ALLOW_CREDENTIALS = True
 
 AUTH_USER_MODEL = 'hubModels.HubUser'
+
+# Password recovery: production requires the public frontend URL and SMTP.
+FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:5173' if DEBUG else '')
+PASSWORD_RESET_TIMEOUT = config('PASSWORD_RESET_TIMEOUT', default=1800, cast=int)
+PASSWORD_RESET_REQUEST_LIMIT = 20  # per IP/hour
+PASSWORD_RESET_EMAIL_LIMIT = 3  # per normalized email/hour
+PASSWORD_RESET_CONFIRM_LIMIT = 60  # validation + confirmation per IP/hour
+EMAIL_BACKEND = config(
+    'EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend' if DEBUG
+    else 'django.core.mail.backends.smtp.EmailBackend',
+)
+EMAIL_HOST = config('EMAIL_HOST', default='localhost')
+EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=lambda value: parse_bool(value, 'EMAIL_USE_TLS'))
+EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=False, cast=lambda value: parse_bool(value, 'EMAIL_USE_SSL'))
+EMAIL_TIMEOUT = 10
+EMAIL_FILE_PATH = config('EMAIL_FILE_PATH', default='')
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='MoneyManager <noreply@localhost>')
 
 # Celery Configuration
 CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')

@@ -1,0 +1,15 @@
+{% autoescape off %}{% if language == 'en' %}Reset your MoneyManager password
+
+Open the following link to choose a new password:
+{{ reset_url }}
+
+This link expires in {{ minutes }} minutes and can only be used once.
+If you did not request this change, ignore this email. Your password has not been changed.
+{% else %}Đặt lại mật khẩu MoneyManager
+
+Mở liên kết sau để tạo mật khẩu mới:
+{{ reset_url }}
+
+Liên kết có hiệu lực trong {{ minutes }} phút và chỉ sử dụng được một lần.
+Nếu bạn không yêu cầu thay đổi này, hãy bỏ qua email. Mật khẩu của bạn chưa bị thay đổi.
+{% endif %}{% endautoescape %}

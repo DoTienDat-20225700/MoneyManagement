@@ -10,6 +10,17 @@
 
 ## ✨ Tính Năng Nổi Bật (Key Features)
 
+### Quản lý ví, chu kỳ tháng và dữ liệu cá nhân
+
+- Tạo/chọn ví tiền mặt, ngân hàng, tiết kiệm và thẻ tín dụng; chuyển tiền, thanh toán thẻ.
+- Giao dịch mới mặc định cập nhật số dư; hỗ trợ nhập lịch sử đã có trong số dư ban đầu.
+- Ngày đầu chu kỳ tháng lưu theo tài khoản và áp dụng cho ngân sách, tổng quan, báo cáo tháng.
+- Sao lưu/khôi phục JSON cá nhân, xóa tài khoản có xác nhận mật khẩu và email.
+- OCR qua Gemini cần người dùng đồng ý; dự báo hiển thị giới hạn và cho tải lịch sử chi tiêu để đánh giá.
+
+Chi tiết migration, API, giới hạn khôi phục, sao lưu database và kế hoạch dùng thử:
+[docs/product-readiness.md](docs/product-readiness.md).
+
 ### 1. Quản lý Giao dịch (Transaction Management) 💸
 
 - Thêm mới, chỉnh sửa và quản lý các giao dịch thu nhập (Earnings) và chi tiêu (Expenses).
@@ -36,6 +47,38 @@
 - **Frontend**: React.js, HTML5, CSS3, JavaScript
 - **Database**: SQLite (phát triển) / PostgreSQL
 - **Tools**: Git, GitHub CLI, npm, pip
+
+### Khôi phục mật khẩu qua email
+
+Trang đăng nhập có liên kết **Quên mật khẩu?**, hỗ trợ VI/EN và desktop/mobile.
+Liên kết khôi phục mặc định có hiệu lực 30 phút và chỉ dùng được một lần.
+
+Chạy `cd backend && python3 manage.py migrate` sau khi cập nhật code.
+
+Đặt trong `backend/.env` (xem `backend/.env.example`):
+
+```dotenv
+FRONTEND_URL=http://localhost:5173
+EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
+```
+
+Local dùng console để xem email trong terminal backend. Docker đọc biến từ shell hoặc
+`.env` ở thư mục gốc; xem email bằng `docker compose logs backend`.
+Đặt `FRONTEND_URL` đúng địa chỉ frontend. Production dùng HTTPS và SMTP theo
+[backend/.env.example](backend/.env.example); không commit thông tin SMTP.
+
+Kiểm thử riêng tính năng:
+
+```bash
+cd backend
+python3 manage.py test hubModels.test_password_reset hubModels.test_auth_cookie
+cd ../frontend
+npm run test:password-reset
+```
+
+Bộ test trình duyệt này chạy riêng với database/hộp thư tạm và tự dọn sau khi chạy.
+Các ca đồng thời ở backend cần PostgreSQL. Chi tiết API, giới hạn và thu hồi phiên:
+[backend/auth_api.md](backend/auth_api.md).
 
 ---
 

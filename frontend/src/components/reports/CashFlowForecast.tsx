@@ -32,6 +32,7 @@ import dayjs from "dayjs";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { useForecast } from "../../hooks/api/useForecast";
+import { useSnackbar } from 'notistack';
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { useLanguage } from "../../context/LanguageContext";
 import { formatValue } from "../../utils/utils";
@@ -53,7 +54,8 @@ interface FlattenedFixedEvent {
 
 export default function CashFlowForecast() {
   const { language, dateFormat, t } = useLanguage();
-  const { getCashFlowForecast } = useForecast();
+  const { getCashFlowForecast, downloadHistory } = useForecast();
+  const { enqueueSnackbar } = useSnackbar();
   const prefersReducedMotion = usePrefersReducedMotion();
 
   // Control state
@@ -484,6 +486,9 @@ export default function CashFlowForecast() {
           backgroundColor: paletteTokens.bgPaper,
         }}
       >
+        <Alert severity="info" sx={{ mb: 2 }}>{t("forecast_limitations")}</Alert>
+        <Button size="small" onClick={() => void downloadHistory().catch(() => enqueueSnackbar(t('forecast_history_error'), { variant: 'error' }))}>{t('forecast_history_export')}</Button>
+        <Typography variant="caption" display="block" color="text.secondary" mb={2}>{t('forecast_history_hint')}</Typography>
         <Grid container spacing={3} alignItems="center">
           <Grid item xs={12} md={7}>
             <Box display="flex" alignItems="center" gap={1.5} mb={0.5}>

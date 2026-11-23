@@ -5,6 +5,6 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false
   },
-  "include": ["./**/*.ts", "./**/*.tsx", "../playwright.config.ts", "../playwright.auth.config.ts"],
+  "include": ["./**/*.ts", "./**/*.tsx", "../playwright.config.ts", "../playwright.auth.config.ts", "../playwright.password-reset.config.ts"],
   "references": []
 }

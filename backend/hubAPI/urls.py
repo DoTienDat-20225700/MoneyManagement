@@ -13,6 +13,10 @@ from .reports_views import (
 from .transfer_views import TransferAPIView
 from .credit_card_views import CreditCardAPIView, CreditCardPayAPIView
 from .job_views import ScheduledJobsLogAPIView
+from .password_reset import PasswordResetRequestView, PasswordResetValidateView, PasswordResetConfirmView
+from .wallet_views import WalletListAPIView
+from .account_views import AccountBackupAPIView, AccountDeleteAPIView
+from .forecast_views import ForecastHistoryExportAPIView
 from .views import (MyTokenObtainPairView, MyTokenRefreshView, LogoutAPIView, TransactionAPIView, get_saving_plans, get_transactions,
                     get_routes, create_user, WalletAPIView, ProfileAPIView, LabelAPIView, ImportInvoicesAPIView, ImportPreviewAPIView, SavingPlanAPIView,
                     SavingPlanContributionAPIView, BudgetAPIView, BudgetSummaryAPIView,
@@ -24,10 +28,17 @@ urlpatterns = [
     path('token/', MyTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('token/refresh/', MyTokenRefreshView.as_view(), name='token_refresh'),
     path('register/', create_user, name='create_user'),
+    path('password-reset/', PasswordResetRequestView.as_view(), name='password_reset'),
+    path('password-reset/validate/', PasswordResetValidateView.as_view(), name='password_reset_validate'),
+    path('password-reset/confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
     path('logout/', LogoutAPIView.as_view(), name='logout'),
     path('profile/', ProfileAPIView.as_view(), name='profile'),
     path('profile', ProfileAPIView.as_view(), name='profile_no_slash'),
     path('wallet/', WalletAPIView.as_view(), name='wallet'),
+    path('wallets/', WalletListAPIView.as_view(), name='wallets'),
+    path('wallets/<int:wallet_pk>/', WalletListAPIView.as_view(), name='wallet_detail'),
+    path('account/backup/', AccountBackupAPIView.as_view(), name='account_backup'),
+    path('account/delete/', AccountDeleteAPIView.as_view(), name='account_delete'),
     path('labels/', LabelAPIView.as_view(), name='labels'),
     path('label/', LabelAPIView.as_view(), name='label'),
     path('labels/<int:label_pk>', LabelAPIView.as_view(), name='label'),
@@ -74,6 +85,7 @@ urlpatterns = [
     path('import/', ImportInvoicesAPIView.as_view(), name='import'),
     path('import/preview/', ImportPreviewAPIView.as_view(), name='import_preview'),
     path('forecast/cashflow/', CashFlowForecastAPIView.as_view(), name='forecast_cashflow'),
+    path('forecast/history.csv', ForecastHistoryExportAPIView.as_view(), name='forecast_history'),
     path('forecast/cashflow', CashFlowForecastAPIView.as_view(), name='forecast_cashflow_no_slash'),
     path('transfers/', TransferAPIView.as_view(), name='transfers'),
     path('credit-cards/', CreditCardAPIView.as_view(), name='credit_cards'),

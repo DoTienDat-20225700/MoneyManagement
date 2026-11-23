@@ -25,6 +25,7 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
         token['first_name'] = user.first_name
         token['last_name'] = user.last_name
         token['email'] = user.email
+        token['password_version'] = user.password_version
 
         return token
 
@@ -52,7 +53,7 @@ class WalletSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Wallet
-        fields = ('current_amount', 'monthly_earnings', 'monthly_expenses', 'labels')
+        fields = ('id', 'name', 'wallet_type', 'current_amount', 'monthly_earnings', 'monthly_expenses', 'labels')
 
     @staticmethod
     def get_monthly_earnings(obj):

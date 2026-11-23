@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { TextField, Button, Typography, Box } from "@mui/material";
+import { TextField, Button, Typography, Box, Link as MuiLink } from "@mui/material";
 import { useForm, Controller } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
@@ -51,7 +51,8 @@ function SignInForm() {
         display: "flex",
         flexDirection: "column",
         gap: 5,
-        width: "400px",
+        width: "100%",
+        maxWidth: 400,
       }}
     >
       <Box>
@@ -116,6 +117,10 @@ function SignInForm() {
             />
           )}
         />
+        <MuiLink component={Link} to="/auth/forgot-password" underline="hover" color="success.light"
+          sx={{ alignSelf: "flex-end", typography: "body2", minHeight: 44, display: "inline-flex", alignItems: "center", mt: -2, mb: -1 }}>
+          {t("forgot_password")}
+        </MuiLink>
         <Button
           type="submit"
           variant="contained"

@@ -102,6 +102,10 @@ function LatestTransactions(props: Props) {
       }
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["wallet"] });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
       queryClient.invalidateQueries({ queryKey: ["budget_summary"] });
       queryClient.invalidateQueries({ queryKey: ["report_summary"] });
@@ -129,6 +133,10 @@ function LatestTransactions(props: Props) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["wallet"] });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
       queryClient.invalidateQueries({ queryKey: ["budget_summary"] });
       queryClient.invalidateQueries({ queryKey: ["report_summary"] });
@@ -153,6 +161,10 @@ function LatestTransactions(props: Props) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["wallet"] });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
       queryClient.invalidateQueries({ queryKey: ["budget_summary"] });
       queryClient.invalidateQueries({ queryKey: ["report_summary"] });

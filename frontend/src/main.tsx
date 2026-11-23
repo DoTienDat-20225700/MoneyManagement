@@ -4,6 +4,8 @@ import Root from "./routes/Root";
 import Error from "./routes/Error";
 import SignUp from "./routes/SignUp";
 import SignIn from "./routes/SignIn";
+import ForgotPassword from "./routes/ForgotPassword";
+import ResetPassword from "./routes/ResetPassword";
 import Home from "./routes/Home";
 import Transactions from "./routes/Transactions";
 import Budgets from "./routes/Budgets";
@@ -15,6 +17,8 @@ import "./main.css";
 import AuthRoot from "./routes/AuthRoot";
 import Settings from "./routes/Settings";
 import Debts from "./routes/Debts";
+import { FinanceProvider } from './context/FinanceContext';
+import Wallets from './routes/Wallets';
 export const router = createBrowserRouter([
 
   {
@@ -23,7 +27,7 @@ export const router = createBrowserRouter([
     errorElement: <Error />,
     children: [
       {
-        element: <Root />,
+        element: <FinanceProvider><Root /></FinanceProvider>,
         children: [
           {
             index: true,
@@ -33,6 +37,7 @@ export const router = createBrowserRouter([
             path: "transactions",
             element: <Transactions />,
           },
+          { path: 'wallets', element: <Wallets /> },
           {
             path: "budgets",
             element: <Budgets />,
@@ -71,6 +76,8 @@ export const router = createBrowserRouter([
         path: "sign-in",
         element: <SignIn />,
       },
+      { path: "forgot-password", element: <ForgotPassword /> },
+      { path: "reset-password", element: <ResetPassword /> },
     ],
   },
 ]);

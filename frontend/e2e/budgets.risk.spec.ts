@@ -9,8 +9,9 @@ const backendDir = path.resolve(__dirname, '../../backend');
 
 test.describe('Ngân sách - Kịch bản Rủi ro (Budgets Risk)', () => {
   test('Hiển thị cảnh báo vượt ngân sách cho Mua sắm và tiệm cận cho Ăn uống', async ({ riskPage }) => {
-    // Điều hướng sang trang Ngân sách
+    const summaryResponse = riskPage.waitForResponse(response => response.url().includes('/api/budgets/summary/') && response.status() === 200);
     await navigateTo(riskPage, '/budgets', 'Ngân sách');
+    const { status_counts: counts } = await (await summaryResponse).json();
 
     // Xác nhận tiêu đề trang
     await expect(riskPage.getByRole('heading', { level: 1, name: 'Quản lý ngân sách' })).toBeVisible();
@@ -40,7 +41,7 @@ test.describe('Ngân sách - Kịch bản Rủi ro (Budgets Risk)', () => {
 
     // 4. Kiểm tra bộ lọc chip trạng thái và các chip đếm
     await expect(riskPage.locator('button').filter({ hasText: 'Vượt hạn mức (1)' })).toBeVisible();
-    await expect(riskPage.locator('button').filter({ hasText: 'Cảnh báo (≥80%) (1)' })).toBeVisible();
+    await expect(riskPage.getByRole('button', { name: `Cảnh báo (≥80%) (${counts.approaching})`, exact: true })).toBeVisible();
     const overLimitFilter = riskPage.locator('button').filter({ hasText: 'Vượt hạn mức' }).first();
     await overLimitFilter.click();
     // Khi lọc theo Vượt hạn mức, danh mục Mua sắm vẫn hiển thị

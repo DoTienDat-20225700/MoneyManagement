@@ -1,5 +1,39 @@
 # Hợp đồng API xác thực bằng cookie
 
+## Quên mật khẩu
+
+- `POST /api/password-reset/`: JSON `email`, `language` (`vi` hoặc `en`, mặc định `vi`).
+  Trả `202` với `code=password_reset_requested` và `expires_in` (giây), giống nhau cho
+  email tồn tại, không tồn tại, tài khoản bị khóa hoặc không có mật khẩu dùng được.
+  Chỉ gửi email cho tài khoản hoạt động, có mật khẩu dùng được.
+- Email chứa liên kết `{FRONTEND_URL}/auth/reset-password#uid=...&token=...`.
+  Credentials ở fragment, không được gửi trong URL HTTP hoặc Referer.
+- `POST /api/password-reset/validate/`: JSON `uid`, `token`. Trả `200` với
+  `code=valid_reset_link`; link sai/hết hạn/đã dùng trả `400`, `code=invalid_reset_link`.
+  Kiểm tra này không tiêu thụ token.
+- `POST /api/password-reset/confirm/`: JSON `uid`, `token`, `password`,
+  `confirm_password`, `language`. Trả `200`, `code=password_reset_complete` và xóa cookie
+  refresh. Mật khẩu không khớp trả `400`, `code=password_mismatch`; mật khẩu yếu trả
+  `400`, `code=invalid_password`, `password` là danh sách thông báo theo ngôn ngữ yêu cầu.
+- Thời hạn mặc định 30 phút (`PASSWORD_RESET_TIMEOUT=1800`). Token Django mất hiệu lực
+  sau khi mật khẩu thay đổi. Backend khóa dòng user khi xác nhận để ngăn hai request
+  đồng thời dùng lại link trên PostgreSQL.
+- Sau thành công, tăng `password_version` và blacklist các refresh token đã lưu.
+  Login mới ghi version vào JWT; refresh từ mọi phiên cũ, kể cả token đã rotation,
+  bị từ chối. JWT cũ thiếu claim được coi là version 0, tiếp tục dùng đến lần reset đầu.
+  Access JWT đã phát hành vẫn có hiệu lực tối đa 5 phút; không có cơ chế revoke access tức thì.
+- Giới hạn bằng DB dùng chung giữa các worker: yêu cầu 20/IP/giờ và 3/email/giờ;
+  kiểm tra + xác nhận 60/IP/giờ. Email được chuẩn hóa không phân biệt hoa thường.
+  Trả `429` kèm `Retry-After` khi vượt giới hạn. Các bucket lưu HMAC, không lưu email/IP
+  thô; bucket cũ hơn một ngày được dọn dần. Mặc định bỏ qua `X-Forwarded-For`;
+  chỉ cấu hình `THROTTLE_NUM_PROXIES` khi có proxy tin cậy, đã lọc header này.
+
+Gửi email hiện đồng bộ, có timeout 10 giây. SMTP lỗi vẫn trả cùng phản hồi 202 và ghi
+log lỗi không chứa email/token. Phản hồi giống nhau không bảo đảm thời gian xử lý
+giống nhau giữa email tồn tại và không tồn tại; gửi email nền là bước tiếp theo nếu
+cần chống suy đoán tài khoản qua thời gian phản hồi. Không log request body của hai
+endpoint validate/confirm ở reverse proxy/APM vì body có chứa token/mật khẩu.
+
 ## Đăng ký
 
 `POST /api/register/` nhận JSON `firstName`, `lastName`, `email`, `password`.

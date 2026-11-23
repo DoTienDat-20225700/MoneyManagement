@@ -29,7 +29,7 @@ export const newTransactionFormSchema = z.object({
     "err_date_req"
   ),
   type: z.nativeEnum(TypeOption).default(TypeOption.EXPENSE),
-  updateWallet: z.boolean().default(false),
+  updateWallet: z.boolean().default(true),
   recurring: z.boolean().default(false),
   amount: z
     .union([z.number(), z.string()])

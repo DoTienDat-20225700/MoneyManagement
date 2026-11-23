@@ -1,3 +1,5 @@
+import { useFinance } from '../../context/FinanceContext';
+import { currentCycle } from '../../utils/cycles';
 import { Box, Button, Chip, Grid, LinearProgress, Skeleton, Stack, Typography } from "@mui/material";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
@@ -12,11 +14,12 @@ import { formatValue } from "../../utils/utils";
 
 export default function DashboardBudgetSummary() {
   const { language, t } = useLanguage();
+  const { profile } = useFinance();
+  const cycle = currentCycle(profile.monthly_cycle_start_day);
   const { getBudgetSummary, getBudgets } = useBudgets();
 
-  const now = new Date();
-  const currentMonth = now.getMonth() + 1;
-  const currentYear = now.getFullYear();
+  const currentMonth = cycle.month;
+  const currentYear = cycle.year;
 
   const {
     data: summary,

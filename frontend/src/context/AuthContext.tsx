@@ -1,7 +1,7 @@
 import { jwtDecode } from "jwt-decode";
 import { createContext, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api } from "../api/services/Api";
+import { api, apiPrivate } from "../api/services/Api";
 import { User } from "../models/User";
 import { UserInput } from "../routes/SignUp";
 
@@ -16,6 +16,7 @@ interface AuthContextData {
   }): Promise<void>;
   SignUp({ user }: { user: UserInput }): Promise<string | null>;
   SignOut(): void;
+  clearSession(): void;
   refresh: () => Promise<string>;
   authTokens: AuthTokens | null;
   updateUser: (updated: Partial<User>) => void;
@@ -77,12 +78,16 @@ export const AuthProvider = ({ children }: Props) => {
     sessionVersion.current += 1;
     void api.post("/logout/", {}, { withCredentials: true })
       .catch(() => undefined)
-      .finally(() => {
-        setAuthTokens(null);
-        setLoggedUser(null);
-        void queryClient.cancelQueries();
-        queryClient.clear();
-      });
+      .finally(clearSession);
+  }
+
+  function clearSession() {
+    sessionVersion.current += 1;
+    setAuthTokens(null);
+    setLoggedUser(null);
+    delete apiPrivate.defaults.headers.common['X-Wallet-Id'];
+    void queryClient.cancelQueries();
+    queryClient.clear();
   }
 
   function updateUser(updated: Partial<User>) {
@@ -115,6 +120,7 @@ export const AuthProvider = ({ children }: Props) => {
         SignIn,
         SignUp,
         SignOut,
+        clearSession,
         refresh,
         authTokens,
         updateUser,

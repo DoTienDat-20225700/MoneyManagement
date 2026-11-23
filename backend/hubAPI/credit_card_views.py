@@ -4,9 +4,21 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.core.exceptions import ValidationError
+from django.db import transaction
+from rest_framework import serializers
 
 from hubModels.models import CreditCardDetails, HubUser, TransferTransaction, Wallet
 from hubAPI.utils import custom_user_error_response
+from .transfer_views import TransferRequestSerializer
+
+
+class CardSettingsSerializer(serializers.Serializer):
+    wallet_id = serializers.IntegerField(min_value=1, required=False)
+    name = serializers.CharField(max_length=60, default='Thẻ tín dụng')
+    credit_limit = serializers.DecimalField(max_digits=15, decimal_places=2, min_value=Decimal('0.01'))
+    statement_day = serializers.IntegerField(min_value=1, max_value=28, default=20)
+    payment_due_day = serializers.IntegerField(min_value=1, max_value=28, default=5)
+    interest_rate = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=0, max_value=100, default=20)
 
 
 class CreditCardAPIView(APIView):
@@ -19,10 +31,14 @@ class CreditCardAPIView(APIView):
         summaries = [card.get_statement_summary() for card in cards]
         return Response({'success': True, 'credit_cards': summaries}, status=status.HTTP_200_OK)
 
+    @transaction.atomic
     def post(self, request):
         """Thiết lập hoặc tạo mới cấu hình thẻ tín dụng cho một ví."""
         user: HubUser = request.user
         data = request.data or {}
+        serializer = CardSettingsSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
 
         wallet_id = data.get('wallet_id')
         name = str(data.get('name', 'Thẻ tín dụng')).strip()
@@ -47,9 +63,13 @@ class CreditCardAPIView(APIView):
 
         if wallet_id:
             try:
-                wallet = Wallet.objects.get(pk=wallet_id, user=user)
+                wallet = Wallet.objects.select_for_update().get(pk=wallet_id, user=user)
             except Wallet.DoesNotExist:
                 return custom_user_error_response("Ví được chỉ định không tồn tại.", 404)
+            if wallet.wallet_type != 'CREDIT':
+                return custom_user_error_response('Không thể đổi một ví thường thành thẻ tín dụng.', 400)
+            if hasattr(wallet, 'credit_details') and limit_dec != wallet.credit_details.credit_limit:
+                return custom_user_error_response('Không thể thay đổi hạn mức thẻ đã tạo.', 400)
         else:
             # Tạo ví mới dành riêng cho thẻ tín dụng này
             wallet = Wallet.objects.create(
@@ -85,6 +105,13 @@ class CreditCardPayAPIView(APIView):
         """Thanh toán dư nợ thẻ tín dụng từ một ví thông thường."""
         user: HubUser = request.user
         data = request.data or {}
+        if not isinstance(data, dict):
+            return custom_user_error_response('Dữ liệu không hợp lệ.', 400)
+        serializer = TransferRequestSerializer(data={**data, 'to_wallet_id': data.get('credit_wallet_id')})
+        serializer.is_valid(raise_exception=True)
+        values = serializer.validated_data
+        if not CreditCardDetails.objects.filter(wallet_id=values['to_wallet_id'], wallet__user=user).exists():
+            return custom_user_error_response('Không tìm thấy thẻ tín dụng của bạn.', 404)
 
         source_wallet_id = data.get('from_wallet_id')
         credit_wallet_id = data.get('credit_wallet_id')
@@ -102,7 +129,7 @@ class CreditCardPayAPIView(APIView):
                 from_wallet_id=int(source_wallet_id),
                 to_wallet_id=int(credit_wallet_id),
                 amount=amount,
-                tx_date=tx_date,
+                tx_date=values.get('date'),
                 description="Thanh toán dư nợ thẻ tín dụng",
             )
             return Response({
@@ -114,4 +141,4 @@ class CreditCardPayAPIView(APIView):
             msg = ve.message_dict if hasattr(ve, 'message_dict') else str(ve)
             return custom_user_error_response(msg, 400)
         except Exception as e:
-            return custom_user_error_response(f"Lỗi thanh toán thẻ: {e}", 500)
+            raise

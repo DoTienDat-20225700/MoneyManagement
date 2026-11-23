@@ -110,6 +110,10 @@ export default function SavingPlans() {
     mutationFn: createSavingPlan,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["saving_plans"] });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       enqueueSnackbar(t("plan_created"), { variant: "success" });
       handleCloseModal();
     },
@@ -122,6 +126,10 @@ export default function SavingPlans() {
     mutationFn: updateSavingPlan,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["saving_plans"] });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       enqueueSnackbar(t("plan_updated"), { variant: "success" });
       handleCloseModal();
     },
@@ -135,6 +143,10 @@ export default function SavingPlans() {
       toggleSavingPlan(id, active),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["saving_plans"] });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       enqueueSnackbar(t("plan_updated"), { variant: "success" });
     },
     onError: () => {
@@ -146,6 +158,10 @@ export default function SavingPlans() {
     mutationFn: deleteSavingPlan,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["saving_plans"] });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       enqueueSnackbar(t("plan_deleted"), { variant: "success" });
       setDeleteTargetPlan(null);
     },
@@ -159,6 +175,10 @@ export default function SavingPlans() {
     mutationFn: addContribution,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["saving_plans"] });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       if (contributionModalPlan) {
         queryClient.invalidateQueries({ queryKey: ["contributions", contributionModalPlan.id] });
       }
@@ -175,6 +195,10 @@ export default function SavingPlans() {
     mutationFn: updateContribution,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["saving_plans"] });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       if (historyModalPlan) {
         queryClient.invalidateQueries({ queryKey: ["contributions", historyModalPlan.id] });
       }
@@ -191,6 +215,10 @@ export default function SavingPlans() {
     mutationFn: deleteContribution,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["saving_plans"] });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       if (historyModalPlan) {
         queryClient.invalidateQueries({ queryKey: ["contributions", historyModalPlan.id] });
       }

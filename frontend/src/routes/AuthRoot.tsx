@@ -7,17 +7,17 @@ function AuthRoot() {
   const { language, toggleLanguage } = useLanguage();
   return (
     <Box
-      sx={{ display: "flex", justifyContent: "space-between", height: "100vh" }}
+      sx={{ display: "flex", justifyContent: "space-between", minHeight: "100dvh" }}
     >
       <Box
         sx={{
           flex: 1,
           position: "relative",
           overflow: "hidden",
-          display: "flex",
+          display: { xs: "none", md: "flex" },
           flexDirection: "column",
           justifyContent: "space-between",
-          height: "100%",
+          minHeight: "100dvh",
         }}
       >
         {/* Background image layer with blur and overlay */}
@@ -78,6 +78,7 @@ function AuthRoot() {
         </Box>
       </Box>
       <Box
+        component="main"
         sx={{
           flex: 1,
           display: "flex",
@@ -85,6 +86,9 @@ function AuthRoot() {
           justifyContent: "center",
           alignItems: "center",
           position: "relative",
+          minWidth: 0,
+          px: { xs: 3, sm: 5 },
+          py: { xs: 12, md: 10 },
         }}
       >
         <Box sx={{ position: "absolute", top: 24, right: 32 }}>

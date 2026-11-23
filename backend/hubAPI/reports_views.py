@@ -1,3 +1,6 @@
+from dateutil.relativedelta import relativedelta
+from .utils import request_wallet
+from hubModels.cycles import cycle_bounds, cycle_month, current_cycle
 import csv
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -44,7 +47,7 @@ class ReportSummaryAPIView(APIView):
 
     def get(self, request):
         user: HubUser = request.user
-        wallet: Wallet = user.get_wallet()
+        wallet: Wallet = request_wallet(request)
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
@@ -66,13 +69,7 @@ class ReportSummaryAPIView(APIView):
         # Date parsing and defaults
         today = date.today()
         if not start_date_str and not end_date_str:
-            # Default to current month
-            start_date = date(today.year, today.month, 1)
-            # Find last day of current month
-            if today.month == 12:
-                end_date = date(today.year, 12, 31)
-            else:
-                end_date = date(today.year, today.month + 1, 1) - timedelta(days=1)
+            start_date, end_date = current_cycle(user.monthly_cycle_start_day, today)
         elif bool(start_date_str) != bool(end_date_str):
             return custom_user_error_response("Both start_date and end_date are required when specifying a date range.", 400)
         else:
@@ -88,7 +85,7 @@ class ReportSummaryAPIView(APIView):
         days_count = (end_date - start_date).days + 1
 
         # Current period base queryset
-        tx_base = wallet.transactions.filter(date__range=[start_date, end_date])
+        tx_base = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date])
 
         # Optional label filtering
         label_id = None
@@ -118,8 +115,11 @@ class ReportSummaryAPIView(APIView):
         # Previous equivalent period calculation
         prev_end = start_date - timedelta(days=1)
         prev_start = prev_end - timedelta(days=days_count - 1)
+        period_year, period_month = cycle_month(start_date, user.monthly_cycle_start_day)
+        if (start_date, end_date) == cycle_bounds(period_year, period_month, user.monthly_cycle_start_day):
+            prev_start = start_date - relativedelta(months=1)
 
-        prev_base = wallet.transactions.filter(date__range=[prev_start, prev_end])
+        prev_base = wallet.transactions.filter(is_transfer=False, date__range=[prev_start, prev_end])
         prev_income_qs = prev_base.filter(type='EARNING')
         prev_expense_qs = prev_base.filter(type='EXPENSE')
 
@@ -214,17 +214,19 @@ class ReportSummaryAPIView(APIView):
         spending_increases.sort(key=lambda x: Decimal(x['increase_amount']), reverse=True)
 
         # Monthly Trends (last 6 months up to end_date)
-        trend_start = date(start_date.year, start_date.month, 1) - timedelta(days=150)
-        trend_start = date(trend_start.year, trend_start.month, 1)
+        trend_start = start_date - relativedelta(months=5)
+        trend_year, trend_month = cycle_month(trend_start, user.monthly_cycle_start_day)
+        trend_start = cycle_bounds(trend_year, trend_month, user.monthly_cycle_start_day)[0]
 
-        trend_txs = wallet.transactions.filter(date__gte=trend_start, date__lte=end_date)
+        trend_txs = wallet.transactions.filter(is_transfer=False, date__gte=trend_start, date__lte=end_date)
         
         # Build month by month sequence
         monthly_trends = []
         cur_year, cur_month = trend_start.year, trend_start.month
-        while (cur_year < end_date.year) or (cur_year == end_date.year and cur_month <= end_date.month):
-            m_income = trend_txs.filter(date__year=cur_year, date__month=cur_month, type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
-            m_expense = trend_txs.filter(date__year=cur_year, date__month=cur_month, type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        end_cycle = cycle_month(end_date, user.monthly_cycle_start_day)
+        while (cur_year, cur_month) <= end_cycle:
+            m_income = trend_txs.filter(date__range=cycle_bounds(cur_year, cur_month, user.monthly_cycle_start_day), type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+            m_expense = trend_txs.filter(date__range=cycle_bounds(cur_year, cur_month, user.monthly_cycle_start_day), type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
             monthly_trends.append({
                 'month': cur_month,
                 'year': cur_year,
@@ -274,7 +276,7 @@ class ReportTransactionsAPIView(APIView):
 
     def get(self, request):
         user: HubUser = request.user
-        wallet: Wallet = user.get_wallet()
+        wallet: Wallet = request_wallet(request)
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
@@ -284,7 +286,7 @@ class ReportTransactionsAPIView(APIView):
         label_id_param = request.query_params.get('label_id') or request.query_params.get('label')
         search = request.query_params.get('search') or request.query_params.get('q')
 
-        tx_qs = wallet.transactions.all()
+        tx_qs = wallet.transactions.filter(is_transfer=False)
 
         if start_date_str and end_date_str:
             try:
@@ -320,7 +322,7 @@ class ReportExportCSVAPIView(APIView):
 
     def get(self, request):
         user: HubUser = request.user
-        wallet: Wallet = user.get_wallet()
+        wallet: Wallet = request_wallet(request)
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
@@ -331,11 +333,7 @@ class ReportExportCSVAPIView(APIView):
 
         today = date.today()
         if not start_date_str and not end_date_str:
-            start_date = date(today.year, today.month, 1)
-            if today.month == 12:
-                end_date = date(today.year, 12, 31)
-            else:
-                end_date = date(today.year, today.month + 1, 1) - timedelta(days=1)
+            start_date, end_date = current_cycle(user.monthly_cycle_start_day, today)
         elif bool(start_date_str) != bool(end_date_str):
             return custom_user_error_response("Both start_date and end_date are required.", 400)
         else:
@@ -347,7 +345,7 @@ class ReportExportCSVAPIView(APIView):
             except ValueError:
                 return custom_user_error_response("Dates must use YYYY-MM-DD format.", 400)
 
-        tx_qs = wallet.transactions.filter(date__range=[start_date, end_date])
+        tx_qs = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date])
 
         if tx_type and tx_type.upper() in ['EXPENSE', 'EARNING']:
             tx_qs = tx_qs.filter(type=tx_type.upper())
@@ -362,8 +360,8 @@ class ReportExportCSVAPIView(APIView):
         tx_qs = tx_qs.select_related('label').order_by('-date', '-id')
 
         # Compute summary
-        total_income = wallet.transactions.filter(date__range=[start_date, end_date], type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
-        total_expense = wallet.transactions.filter(date__range=[start_date, end_date], type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        total_income = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        total_expense = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
         net_flow = total_income - total_expense
 
         # Build CSV buffer with UTF-8 BOM (\ufeff) and sep=, directive for Excel compatibility
@@ -424,7 +422,7 @@ class ReportExportExcelAPIView(APIView):
 
     def get(self, request):
         user: HubUser = request.user
-        wallet: Wallet = user.get_wallet()
+        wallet: Wallet = request_wallet(request)
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
@@ -435,11 +433,7 @@ class ReportExportExcelAPIView(APIView):
 
         today = date.today()
         if not start_date_str and not end_date_str:
-            start_date = date(today.year, today.month, 1)
-            if today.month == 12:
-                end_date = date(today.year, 12, 31)
-            else:
-                end_date = date(today.year, today.month + 1, 1) - timedelta(days=1)
+            start_date, end_date = current_cycle(user.monthly_cycle_start_day, today)
         elif bool(start_date_str) != bool(end_date_str):
             return custom_user_error_response("Both start_date and end_date are required.", 400)
         else:
@@ -451,7 +445,7 @@ class ReportExportExcelAPIView(APIView):
             except ValueError:
                 return custom_user_error_response("Dates must use YYYY-MM-DD format.", 400)
 
-        tx_qs = wallet.transactions.filter(date__range=[start_date, end_date])
+        tx_qs = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date])
 
         if tx_type and tx_type.upper() in ['EXPENSE', 'EARNING']:
             tx_qs = tx_qs.filter(type=tx_type.upper())
@@ -466,8 +460,8 @@ class ReportExportExcelAPIView(APIView):
         tx_qs = tx_qs.select_related('label').order_by('-date', '-id')
 
         # Summary figures
-        total_income = wallet.transactions.filter(date__range=[start_date, end_date], type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
-        total_expense = wallet.transactions.filter(date__range=[start_date, end_date], type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        total_income = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        total_expense = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
         net_flow = total_income - total_expense
 
         wb = openpyxl.Workbook()
@@ -669,7 +663,7 @@ class ReportExportPDFAPIView(APIView):
 
     def get(self, request):
         user: HubUser = request.user
-        wallet: Wallet = user.get_wallet()
+        wallet: Wallet = request_wallet(request)
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
@@ -680,11 +674,7 @@ class ReportExportPDFAPIView(APIView):
 
         today = date.today()
         if not start_date_str and not end_date_str:
-            start_date = date(today.year, today.month, 1)
-            if today.month == 12:
-                end_date = date(today.year, 12, 31)
-            else:
-                end_date = date(today.year, today.month + 1, 1) - timedelta(days=1)
+            start_date, end_date = current_cycle(user.monthly_cycle_start_day, today)
         elif bool(start_date_str) != bool(end_date_str):
             return custom_user_error_response("Both start_date and end_date are required.", 400)
         else:
@@ -696,7 +686,7 @@ class ReportExportPDFAPIView(APIView):
             except ValueError:
                 return custom_user_error_response("Dates must use YYYY-MM-DD format.", 400)
 
-        tx_qs = wallet.transactions.filter(date__range=[start_date, end_date])
+        tx_qs = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date])
         if tx_type and tx_type.upper() in ['EXPENSE', 'EARNING']:
             tx_qs = tx_qs.filter(type=tx_type.upper())
         if label_id_param:
@@ -708,8 +698,8 @@ class ReportExportPDFAPIView(APIView):
         tx_qs = tx_qs.select_related('label').order_by('-date', '-id')
 
         # KPI aggregations
-        total_income = wallet.transactions.filter(date__range=[start_date, end_date], type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
-        total_expense = wallet.transactions.filter(date__range=[start_date, end_date], type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        total_income = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        total_expense = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
         net_flow = total_income - total_expense
         savings_rate = ((net_flow / total_income) * 100) if total_income > 0 else Decimal('0.00')
 
@@ -810,7 +800,7 @@ class ReportExportPDFAPIView(APIView):
         # Category Breakdown
         elements.append(Paragraph("1. Phan Bo Chi Tieu Theo Danh Muc (Category Breakdown)", h2_style))
         cat_qs = (
-            wallet.transactions.filter(date__range=[start_date, end_date], type='EXPENSE')
+            wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EXPENSE')
             .values('label__name')
             .annotate(total=Sum('value'), count=models.Count('id'))
             .order_by('-total')

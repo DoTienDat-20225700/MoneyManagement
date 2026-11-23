@@ -1,3 +1,5 @@
+import { useFinance } from '../context/FinanceContext';
+import { currentCycle, cycleBounds } from '../utils/cycles';
 import { useState, useMemo } from "react";
 import {
   Alert,
@@ -43,6 +45,8 @@ import RebalanceSuggestionDialog from "../components/modals/RebalanceSuggestionD
 
 export default function Budgets() {
   const { language, t } = useLanguage();
+  const { profile } = useFinance();
+  const cycle = currentCycle(profile.monthly_cycle_start_day);
   const queryClient = useQueryClient();
   const [rebalanceTarget, setRebalanceTarget] = useState<CategoryBudget | null>(null);
   const { enqueueSnackbar } = useSnackbar();
@@ -56,9 +60,10 @@ export default function Budgets() {
   const { getLabels } = useLabels();
 
   // Selected period state
-  const currentDate = new Date();
-  const [selectedMonth, setSelectedMonth] = useState<number>(currentDate.getMonth() + 1);
-  const [selectedYear, setSelectedYear] = useState<number>(currentDate.getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState<number>(cycle.month);
+  const [selectedYear, setSelectedYear] = useState<number>(cycle.year);
+
+  const selectedCycle = cycleBounds(selectedYear, selectedMonth, profile.monthly_cycle_start_day);
 
   // Category labels for create/edit
   const { data: labels } = useQuery({
@@ -123,8 +128,8 @@ export default function Budgets() {
   };
 
   const isCurrentMonth =
-    selectedMonth === currentDate.getMonth() + 1 &&
-    selectedYear === currentDate.getFullYear();
+    selectedMonth === cycle.month &&
+    selectedYear === cycle.year;
 
   // Labels already budgeted in current month
   const budgetedLabelIds = useMemo(() => {
@@ -460,6 +465,7 @@ export default function Budgets() {
         </Alert>
       )}
 
+      <Typography variant="body2" color="text.secondary" mt={2}>{t("cycle_range", { start: selectedCycle.start.format("DD/MM/YYYY"), end: selectedCycle.end.format("DD/MM/YYYY") })}</Typography>
       {/* 2. Category Budgets Section */}
       <Box height={"auto"} mt={3} mb={4}>
         <Typography component="h2" variant="h6" mb={1.5}>

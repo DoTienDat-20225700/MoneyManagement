@@ -13,13 +13,7 @@ class WalletService {
       const data = (await response.data) as Wallet;
       return data;
     } catch (error) {
-      console.log(error);
-      return {
-        current_amount: 0,
-        monthly_expenses: 0,
-        monthly_earnings: 0,
-        labels: [],
-      } as Wallet;
+      throw error;
     }
   }
 
@@ -40,7 +34,7 @@ class WalletService {
       const data = await response.data;
       return data;
     } catch (error: any) {
-      return error.response.data;
+      throw error;
     }
   }
 }

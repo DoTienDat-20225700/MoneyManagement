@@ -32,12 +32,14 @@ export function useInvoice() {
   async function previewInvoices({
     invoices,
     institution,
+    allowCloud = false,
   }: {
     invoices: FileList;
     institution?: string;
+    allowCloud?: boolean;
   }): Promise<ParsedInvoiceResult[]> {
     try {
-      const endpoint = `/import/preview/?institution=${encodeURIComponent(institution || "")}`;
+      const endpoint = `/import/preview/?institution=${encodeURIComponent(institution || "")}&allow_cloud=${allowCloud ? 1 : 0}`;
       const formData = new FormData();
       if (invoices) {
         for (let i = 0; i < invoices.length; i++) {
@@ -57,18 +59,20 @@ export function useInvoice() {
   async function uploadInvoices({
     invoices,
     institution,
+    allowCloud = false,
     type,
     label,
     updateWallet,
   }: {
     invoices: FileList;
     institution?: string;
+    allowCloud?: boolean;
     type?: TypeOption;
     label?: string | number;
     updateWallet?: boolean;
   }): Promise<UploadInvoiceResponse | null> {
     try {
-      let endpoint = `/import/?institution=${institution}`;
+      let endpoint = `/import/?institution=${encodeURIComponent(institution || "")}&allow_cloud=${allowCloud ? 1 : 0}`;
       if (type) endpoint += `&type=${type}`;
       if (label) endpoint += `&label=${label}`;
       if (updateWallet) endpoint += `&updateWallet=${updateWallet ? 1 : 0}`;

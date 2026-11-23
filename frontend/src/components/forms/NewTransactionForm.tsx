@@ -1,3 +1,5 @@
+import { useFinance } from '../../context/FinanceContext';
+import { currentCycle } from '../../utils/cycles';
 import { useState, useEffect, useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import AddIcon from "@mui/icons-material/Add";
@@ -51,6 +53,7 @@ export interface NewTransactionFormProps {
 
 function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
   const { language, dateFormat, t } = useLanguage();
+  const { profile } = useFinance();
   const queryClient = useQueryClient();
   const { createTransaction } = useTransactions();
   const { checkBudgetImpact } = useBudgets();
@@ -69,7 +72,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
       label: null,
       date: dayjs(),
       type: TypeOption.EXPENSE,
-      updateWallet: false,
+      updateWallet: true,
       recurring: false,
       amount: 1,
       duration: "MONTHS",
@@ -141,6 +144,10 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
       queryClient.invalidateQueries({
         queryKey: ["wallet"],
       });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       queryClient.invalidateQueries({
         queryKey: ["budgets"],
       });
@@ -187,8 +194,8 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
         labelId: data.label.id,
         labelName: data.label.name,
         deficit: Number(budgetImpact.overspent_amount),
-        month: d.month() + 1,
-        year: d.year(),
+        month: currentCycle(profile.monthly_cycle_start_day, d).month,
+        year: currentCycle(profile.monthly_cycle_start_day, d).year,
       };
       savedOverspentRef.current = overspentObj;
       setSavedOverspentData(overspentObj);
@@ -471,13 +478,14 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
                   name={name}
                   checked={value}
                   onChange={onChange}
-                  inputProps={{ "aria-label": "controlled" }}
+                  inputProps={{ "aria-label": t("update_wallet") }}
                 />
               )}
             />
           }
           label={t("update_wallet")}
         />
+        <Typography variant="caption" color="text.secondary">{t('wallet_update_hint')}</Typography>
         <FormControlLabel
           control={
             <Controller
@@ -488,7 +496,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
                   name={name}
                   checked={value}
                   onChange={onChange}
-                  inputProps={{ "aria-label": "controlled" }}
+                  inputProps={{ "aria-label": t("update_wallet") }}
                 />
               )}
             />

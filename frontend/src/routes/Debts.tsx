@@ -162,6 +162,10 @@ export default function Debts() {
     queryClient.invalidateQueries({ queryKey: ["debts"] });
     queryClient.invalidateQueries({ queryKey: ["debt_summary"] });
     queryClient.invalidateQueries({ queryKey: ["wallet"] });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
   };
 
   // Create Contract Mutation

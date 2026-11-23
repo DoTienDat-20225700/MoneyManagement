@@ -11,6 +11,7 @@
     "a11y:contrast": "node scripts/check-contrast.mjs",
     "test:a11y": "node --test scripts/contrast.test.mjs",
     "test:e2e": "playwright test",
+    "test:password-reset": "playwright test --config=playwright.password-reset.config.ts",
     "typecheck:e2e": "tsc --noEmit -p e2e",
     "test:e2e:ui": "playwright test --ui",
     "preview": "vite preview"

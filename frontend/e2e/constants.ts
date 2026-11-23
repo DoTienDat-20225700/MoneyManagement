@@ -33,5 +33,5 @@ export const SAFE_STORAGE_STATE = path.join(AUTH_DIR, 'safe.json');
 export const E2E_FRONTEND_PORT = 5174;
 export const E2E_BACKEND_PORT = 8001;
 export const E2E_BASE_URL = `http://localhost:${E2E_FRONTEND_PORT}`;
-export const E2E_API_URL = `http://127.0.0.1:${E2E_BACKEND_PORT}/api`;
+export const E2E_API_URL = `http://localhost:${E2E_BACKEND_PORT}/api`;
 

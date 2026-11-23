@@ -323,6 +323,7 @@ def get_daily_variable_spending(
         Transaction.objects.filter(
             wallet=wallet,
             type='EXPENSE',
+            is_transfer=False,
             update_wallet=True,
             date__range=[start_date, end],
             base_transaction__isnull=True,

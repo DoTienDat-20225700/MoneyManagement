@@ -70,6 +70,7 @@ function NewInvoiceForm() {
   });
 
   const currentInstitution = watch("institution");
+  const [allowCloud, setAllowCloud] = useState(false);
 
   // Live scan handler when user picks files
   const handleFileChange = async (files: FileList | null) => {
@@ -84,6 +85,7 @@ function NewInvoiceForm() {
       const results = await previewInvoices({
         invoices: files,
         institution: currentInstitution || BankInstitutions.GENERAL_VN,
+        allowCloud,
       });
       setPreviewResults(results);
     } catch (err) {
@@ -102,6 +104,7 @@ function NewInvoiceForm() {
       previewInvoices({
         invoices: selectedFiles,
         institution: currentInstitution || BankInstitutions.GENERAL_VN,
+        allowCloud,
       })
         .then((res) => {
           if (!isCancelled) setPreviewResults(res);
@@ -116,7 +119,7 @@ function NewInvoiceForm() {
         isCancelled = true;
       };
     }
-  }, [currentInstitution]);
+  }, [currentInstitution, allowCloud]);
 
   const { mutateAsync, isPending } = useMutation({
     mutationFn: uploadInvoices,
@@ -131,6 +134,10 @@ function NewInvoiceForm() {
       queryClient.invalidateQueries({
         queryKey: ["wallet"],
       });
+      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
+      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
       queryClient.invalidateQueries({
         queryKey: ["budgets"],
       });
@@ -182,6 +189,7 @@ function NewInvoiceForm() {
     await mutateAsync({
       invoices: data.invoices,
       institution: data.institution,
+      allowCloud,
       type: data?.type,
       label: data?.label,
       updateWallet: data?.updateWallet,
@@ -196,9 +204,12 @@ function NewInvoiceForm() {
         flexDirection: "column",
         gap: 20,
         width: "500px",
+        maxWidth: "100%",
         marginTop: 10,
       }}
     >
+      <FormControlLabel control={<Checkbox checked={allowCloud} onChange={event => setAllowCloud(event.target.checked)} />} label={t("cloud_ocr_consent")} />
+      <Typography variant="caption" color="text.secondary">{t("cloud_ocr_hint")}</Typography>
       <Controller
         name="invoices"
         control={control}

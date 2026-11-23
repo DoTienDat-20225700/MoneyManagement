@@ -7,7 +7,8 @@ from decimal import Decimal, InvalidOperation
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
 from django.db.models import QuerySet, Sum, Q
-from .utils import custom_server_error_response, custom_success_response, custom_user_error_response
+from .utils import custom_server_error_response, custom_success_response, custom_user_error_response, request_wallet, wallet_payload
+from hubModels.cycles import cycle_bounds, cycle_month, current_cycle
 from hubModels.serializers import MyTokenObtainPairSerializer, MyTokenRefreshSerializer
 from hubModels.models import (HubUser, Transaction, CustomLabel, SavingPlan, CategoryBudget,
                               SavingPlanContribution, DebtLoan, DebtPayment)
@@ -67,10 +68,17 @@ class MyTokenRefreshView(TokenRefreshView):
             return Response({'error': 'Refresh token is required'}, status=403)
         try:
             token = RefreshToken(refresh_token)
-            if not HubUser.objects.filter(id=token.payload.get('user_id'), is_active=True).exists():
-                return Response({'error': 'User not found or inactive'}, status=401)
-            serializer = self.get_serializer(data={'refresh': refresh_token})
-            serializer.is_valid(raise_exception=True)
+            # Serialize refresh rotation against password recovery for this user.
+            with db_transaction.atomic():
+                user = HubUser.objects.select_for_update().filter(
+                    id=token.payload.get('user_id'), is_active=True,
+                ).first()
+                if not user:
+                    return Response({'error': 'User not found or inactive'}, status=401)
+                if token.get('password_version', 0) != user.password_version:
+                    return Response({'error': 'Session revoked'}, status=403)
+                serializer = self.get_serializer(data={'refresh': refresh_token})
+                serializer.is_valid(raise_exception=True)
         except TokenError:
             return Response({'error': 'Invalid refresh token'}, status=403)
 
@@ -111,6 +119,7 @@ class ProfileAPIView(APIView):
             'email': user.email,
             'first_name': user.first_name,
             'last_name': user.last_name,
+            'monthly_cycle_start_day': user.monthly_cycle_start_day,
         }, status=200)
 
     def put(self, request):
@@ -124,6 +133,11 @@ class ProfileAPIView(APIView):
         data = request.data
         if not isinstance(data, dict):
             return custom_user_error_response("Dữ liệu không hợp lệ. Vui lòng gửi một đối tượng JSON.", 400)
+
+        cycle_day = data.get('monthly_cycle_start_day', user.monthly_cycle_start_day)
+        if type(cycle_day) is not int or not 1 <= cycle_day <= 28:
+            return custom_user_error_response('Ngày bắt đầu chu kỳ phải từ 1 đến 28.', 400)
+        user.monthly_cycle_start_day = cycle_day
 
         first_name = data.get('first_name') if 'first_name' in data else data.get('firstName')
         last_name = data.get('last_name') if 'last_name' in data else data.get('lastName')
@@ -144,13 +158,14 @@ class ProfileAPIView(APIView):
                 return custom_user_error_response("last_name không được vượt quá 30 ký tự.", 400)
             user.last_name = last_name
 
-        user.save(update_fields=['first_name', 'last_name'])
+        user.save(update_fields=['first_name', 'last_name', 'monthly_cycle_start_day'])
 
         return Response({
             'id': user.pk,
             'email': user.email,
             'first_name': user.first_name,
             'last_name': user.last_name,
+            'monthly_cycle_start_day': user.monthly_cycle_start_day,
         }, status=200)
 
 
@@ -161,14 +176,14 @@ class WalletAPIView(APIView):
     def get(self, request):
         user: HubUser = request.user
 
-        wallet = user.get_wallet()
+        wallet = request_wallet(request)
         wallet_serialized = WalletSerializer(wallet)
 
         return Response(wallet_serialized.data)
 
     def put(self, request):
         user: HubUser = request.user
-        wallet = user.get_wallet()
+        wallet = request_wallet(request)
 
         try:
             if isinstance(request.data, bool):
@@ -196,7 +211,7 @@ class TransactionAPIView(APIView):
 
         data = request.data
         try:
-            Transaction.create_from_json(data, user_pk=user.pk)
+            Transaction.create_from_json(wallet_payload(request), user_pk=user.pk)
         except ValidationError as error:
             return custom_user_error_response(error.message if hasattr(error, 'message') else str(error), 400)
         except PermissionError:
@@ -243,7 +258,7 @@ class LabelAPIView(APIView):
     def get(self, request):
         user: HubUser = request.user
 
-        labels = user.get_labels()
+        labels = request_wallet(request).get_labels()
         serializer = self.serializer_class(labels, many=True)
 
         return Response(serializer.data)
@@ -253,7 +268,7 @@ class LabelAPIView(APIView):
 
         data = request.data
         try:
-            CustomLabel.create_from_json(data, user_pk=user.pk)
+            CustomLabel.create_from_json(wallet_payload(request), user_pk=user.pk)
         except (PermissionError, ValueError, ValidationError):
             return custom_user_error_response("Thông tin nhãn không hợp lệ.", 400)
 
@@ -328,12 +343,13 @@ class ImportInvoicesAPIView(APIView):
 
                 optional_data = {
                     'update_wallet': update_wallet,
+                    'wallet_id': request_wallet(request).pk,
                     'type': transaction_type,
                     'label_id': label_id,
                 }
 
                 try:
-                    invoice_dict = InvoiceImporter(file_path, institution).process_file()
+                    invoice_dict = InvoiceImporter(file_path, institution, allow_cloud=request.query_params.get('allow_cloud') == '1').process_file()
                 except Exception as e:
                     return custom_user_error_response(InvoiceProcessingException.message)
 
@@ -409,7 +425,7 @@ class ImportPreviewAPIView(APIView):
                         file.write(chunk)
 
                 try:
-                    invoice_dict = InvoiceImporter(file_path, institution).process_file()
+                    invoice_dict = InvoiceImporter(file_path, institution, allow_cloud=request.query_params.get('allow_cloud') == '1').process_file()
                 except Exception as e:
                     invoice_dict = {'value': None, 'date': None, 'title': None}
 
@@ -512,7 +528,7 @@ class SavingPlanAPIView(APIView):
             except SavingPlan.DoesNotExist:
                 return custom_user_error_response("Không tìm thấy kế hoạch tiết kiệm.", 404)
 
-        plans = user.get_saving_plans()
+        plans = request_wallet(request).get_saving_plans()
         status_filter = request.query_params.get('status')
         if status_filter:
             plans = [p for p in plans if p.get_status() == status_filter]
@@ -521,7 +537,7 @@ class SavingPlanAPIView(APIView):
     def post(self, request):
         user: HubUser = request.user
         try:
-            plan = SavingPlan.create_from_json(request.data, user_pk=user.pk)
+            plan = SavingPlan.create_from_json(wallet_payload(request), user_pk=user.pk)
             return Response(self.serializer_class(plan).data, status=201)
         except ValidationError as error:
             return custom_user_error_response(error.message if hasattr(error, 'message') else str(error), 400)
@@ -674,7 +690,7 @@ class SavingPlanContributionAPIView(APIView):
 def get_saving_plans(request):
     user: HubUser = request.user
 
-    saving_plans = user.get_wallet().get_saving_plans()
+    saving_plans = request_wallet(request).get_saving_plans()
     saving_plans_serialized = SavingPlanSerializer(saving_plans, many=True)
 
     return Response(saving_plans_serialized.data)
@@ -686,7 +702,7 @@ class BudgetAPIView(APIView):
 
     def get(self, request, budget_pk=None):
         user: HubUser = request.user
-        wallet = user.get_wallet()
+        wallet = request_wallet(request)
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
@@ -702,9 +718,10 @@ class BudgetAPIView(APIView):
         year_param = request.query_params.get('year')
 
         today = date.today()
+        default_year, default_month = cycle_month(today, user.monthly_cycle_start_day)
         try:
-            month = int(month_param) if month_param else today.month
-            year = int(year_param) if year_param else today.year
+            month = int(month_param) if month_param else default_month
+            year = int(year_param) if year_param else default_year
         except (TypeError, ValueError):
             return custom_user_error_response("Month and year must be valid integers.", 400)
 
@@ -723,8 +740,7 @@ class BudgetAPIView(APIView):
             Transaction.objects.filter(
                 wallet=wallet,
                 type='EXPENSE',
-                date__year=year,
-                date__month=month,
+                date__range=cycle_bounds(year, month, user.monthly_cycle_start_day),
                 label__isnull=False,
             ).values('label_id').annotate(total=Sum('value')).values_list('label_id', 'total')
         )
@@ -739,7 +755,7 @@ class BudgetAPIView(APIView):
     def post(self, request):
         user: HubUser = request.user
         try:
-            budget = CategoryBudget.create_from_json(request.data, user_pk=user.pk)
+            budget = CategoryBudget.create_from_json(wallet_payload(request), user_pk=user.pk)
             serializer = self.serializer_class(budget)
             return Response(serializer.data, status=201)
         except ValidationError as error:
@@ -792,7 +808,7 @@ class BudgetSummaryAPIView(APIView):
 
     def get(self, request):
         user: HubUser = request.user
-        wallet = user.get_wallet()
+        wallet = request_wallet(request)
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
@@ -800,9 +816,10 @@ class BudgetSummaryAPIView(APIView):
         year_param = request.query_params.get('year')
 
         today = date.today()
+        default_year, default_month = cycle_month(today, user.monthly_cycle_start_day)
         try:
-            month = int(month_param) if month_param else today.month
-            year = int(year_param) if year_param else today.year
+            month = int(month_param) if month_param else default_month
+            year = int(year_param) if year_param else default_year
         except (TypeError, ValueError):
             return custom_user_error_response("Month and year must be valid integers.", 400)
 
@@ -817,8 +834,7 @@ class BudgetSummaryAPIView(APIView):
             Transaction.objects.filter(
                 wallet=wallet,
                 type='EXPENSE',
-                date__year=year,
-                date__month=month,
+                date__range=cycle_bounds(year, month, user.monthly_cycle_start_day),
                 label__isnull=False,
             ).values('label_id').annotate(total=Sum('value')).values_list('label_id', 'total')
         )
@@ -848,8 +864,7 @@ class BudgetSummaryAPIView(APIView):
         total_monthly_expenses = Transaction.objects.filter(
             wallet=wallet,
             type='EXPENSE',
-            date__year=year,
-            date__month=month,
+            date__range=cycle_bounds(year, month, user.monthly_cycle_start_day),
         ).aggregate(total=Sum('value'))['total'] or Decimal('0.00')
 
         unbudgeted_spent = max(Decimal('0.00'), total_monthly_expenses - total_spent)
@@ -857,6 +872,8 @@ class BudgetSummaryAPIView(APIView):
         return Response({
             'month': month,
             'year': year,
+            'cycle_start': cycle_bounds(year, month, user.monthly_cycle_start_day)[0].isoformat(),
+            'cycle_end': cycle_bounds(year, month, user.monthly_cycle_start_day)[1].isoformat(),
             'total_budget': f"{total_budget:.2f}",
             'total_spent': f"{total_spent:.2f}",
             'total_remaining': f"{total_remaining:.2f}",
@@ -908,7 +925,7 @@ class BudgetCheckImpactAPIView(APIView):
 
     def post(self, request):
         user: HubUser = request.user
-        wallet = user.get_wallet()
+        wallet = request_wallet(request)
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
@@ -943,8 +960,7 @@ class BudgetCheckImpactAPIView(APIView):
             except Exception:
                 target_date = date.today()
 
-        month = target_date.month
-        year = target_date.year
+        year, month = cycle_month(target_date, user.monthly_cycle_start_day)
 
         budget = CategoryBudget.objects.filter(
             wallet=wallet, label=label, month=month, year=year
@@ -1003,7 +1019,7 @@ class BudgetRebalanceAPIView(APIView):
 
     def post(self, request):
         user: HubUser = request.user
-        wallet = user.get_wallet()
+        wallet = request_wallet(request)
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
@@ -1080,7 +1096,7 @@ class BudgetRebalanceSuggestionsAPIView(APIView):
 
     def get(self, request):
         user: HubUser = request.user
-        wallet = user.get_wallet()
+        wallet = request_wallet(request)
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
@@ -1089,9 +1105,10 @@ class BudgetRebalanceSuggestionsAPIView(APIView):
         year_param = request.query_params.get('year')
 
         today = date.today()
+        default_year, default_month = cycle_month(today, user.monthly_cycle_start_day)
         try:
-            month = int(month_param) if month_param else today.month
-            year = int(year_param) if year_param else today.year
+            month = int(month_param) if month_param else default_month
+            year = int(year_param) if year_param else default_year
         except (TypeError, ValueError):
             return custom_user_error_response("Month and year must be valid integers.", 400)
 
@@ -1112,13 +1129,8 @@ class BudgetRebalanceSuggestionsAPIView(APIView):
                     return custom_user_error_response("Không tìm thấy danh mục.", 404)
                 deficit = Decimal('0.00')
 
-        days_in_month = calendar.monthrange(year, month)[1]
-        if year > today.year or (year == today.year and month > today.month):
-            month_progress = 0.0
-        elif year < today.year or (year == today.year and month < today.month):
-            month_progress = 1.0
-        else:
-            month_progress = today.day / days_in_month
+        cycle_start, cycle_end = cycle_bounds(year, month, user.monthly_cycle_start_day)
+        month_progress = max(0.0, min(1.0, ((today - cycle_start).days + 1) / ((cycle_end - cycle_start).days + 1)))
 
         if month_progress <= 0.5:
             return Response([])
@@ -1176,7 +1188,7 @@ def get_transactions(request):
     chart_type = request.query_params.get('chart_type')
     search = request.query_params.get('search') or request.query_params.get('q')
 
-    transactions = user.get_wallet().transactions.all()
+    transactions = request_wallet(request).transactions.filter(is_transfer=False)
 
     if search and search.strip():
         term = search.strip()
@@ -1261,7 +1273,7 @@ class DebtAPIView(APIView):
             except DebtLoan.DoesNotExist:
                 return custom_user_error_response("Không tìm thấy hợp đồng nợ.", 404)
 
-        debts = user.get_debts()
+        debts = request_wallet(request).get_debts()
         type_filter = request.query_params.get('type')
         if type_filter:
             debts = debts.filter(type=type_filter)
@@ -1275,7 +1287,7 @@ class DebtAPIView(APIView):
     def post(self, request):
         user: HubUser = request.user
         try:
-            debt = DebtLoan.create_from_json(request.data, user_pk=user.pk)
+            debt = DebtLoan.create_from_json(wallet_payload(request), user_pk=user.pk)
             return Response(self.serializer_class(debt).data, status=201)
         except ValidationError as error:
             msg = error.message_dict if hasattr(error, 'message_dict') else (error.message if hasattr(error, 'message') else str(error))
@@ -1387,7 +1399,7 @@ class DebtSummaryAPIView(APIView):
 
     def get(self, request):
         user: HubUser = request.user
-        debts = user.get_debts()
+        debts = request_wallet(request).get_debts()
         today = date.today()
         in_7_days = today + timedelta(days=7)
 
@@ -1424,7 +1436,7 @@ class CashFlowForecastAPIView(APIView):
 
     def get(self, request):
         user: HubUser = request.user
-        wallet = user.get_wallet()
+        wallet = request_wallet(request)
         if not wallet:
             return custom_user_error_response("Không tìm thấy ví của người dùng.", 404)
 

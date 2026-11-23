@@ -39,7 +39,8 @@ export default defineConfig({
     {
       name: 'general',
       testMatch: /.*\.spec\.ts$/,
-      testIgnore: [/auth\.setup\.ts/, /\.(risk|safe)\.spec\.ts$/],
+      // Password recovery needs its own temporary database/mailbox: npm run test:password-reset.
+      testIgnore: [/auth\.setup\.ts/, /\.(risk|safe)\.spec\.ts$/, /password-reset\.spec\.ts$/],
       use: {
         ...devices['Desktop Chrome'],
       },

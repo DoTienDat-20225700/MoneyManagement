@@ -15,5 +15,13 @@ export function useForecast() {
     return response.data as CashFlowForecastResponse;
   }
 
-  return { getCashFlowForecast };
+  async function downloadHistory() {
+    const response = await axiosPrivate.get('/forecast/history.csv', { responseType: 'blob' });
+    const url = URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url; link.download = 'forecast-spending-history.csv';
+    document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  }
+
+  return { getCashFlowForecast, downloadHistory };
 }

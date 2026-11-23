@@ -286,10 +286,10 @@ def get_ocr_passes(image_path: str) -> List[str]:
 
 
 class InvoiceProcessor(ABC):
-    def process_file(self, file_path, invoice_dict, institution=None):
+    def process_file(self, file_path, invoice_dict, institution=None, allow_cloud=False):
         if is_image_file(file_path):
             # 1. Thử dùng Gemini Vision AI nếu có API Key
-            gemini_result = extract_with_gemini(file_path, institution=institution)
+            gemini_result = extract_with_gemini(file_path, institution=institution) if allow_cloud else None
             if gemini_result and (gemini_result.get('value') or gemini_result.get('date')):
                 if gemini_result.get('value'):
                     invoice_dict['value'] = gemini_result.get('value')
@@ -490,14 +490,15 @@ class InvoiceImporter:
     Importer đa năng hỗ trợ cả tệp PDF hoá đơn và ảnh chụp màn hình biên lai chuyển khoản
     (VietQR, app ngân hàng, ví điện tử).
     """
-    def __init__(self, file_path, institution=None):
+    def __init__(self, file_path, institution=None, allow_cloud=False):
+        self.allow_cloud = allow_cloud
         self.file_path = file_path
         self.institution = institution or 'Ngân hàng Việt Nam (Chung / VietQR)'
         self.invoice_dict = {'value': None, 'date': None, 'title': None}
         self.processor = VietnameseInvoiceProcessor
 
     def process_file(self):
-        result = self.processor().process_file(self.file_path, self.invoice_dict, institution=self.institution)
+        result = self.processor().process_file(self.file_path, self.invoice_dict, institution=self.institution, allow_cloud=self.allow_cloud)
         # Nếu chưa trích xuất được tiêu đề cụ thể, đặt tiêu đề mặc định theo ngân hàng
         if not result.get('title'):
             if self.institution and self.institution != 'Ngân hàng Việt Nam (Chung / VietQR)':

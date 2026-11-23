@@ -15,6 +15,7 @@ export interface NavigationItem {
 }
 
 export const navigation: NavigationItem[] = [
+  { label: 'Wallets', path: '/wallets', icon: <AccountBalanceWalletIcon aria-hidden="true" />, translationKey: 'wallets' },
   {
     label: "Dashboard",
     path: "/",

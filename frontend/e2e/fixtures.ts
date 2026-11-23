@@ -8,11 +8,8 @@ type TestFixtures = {
 
 /**
  * Fixtures tùy biến cho MoneyManagement E2E.
- * Vì React app lưu access token trong bộ nhớ state (AuthContext) và refresh token
- * qua cookie giữa 2 origin khác nhau (localhost:5174 vs 127.0.0.1:8001), việc phục hồi
- * phiên qua storageState giữa các process context độc lập gặp hạn chế.
- * Fixtures `riskPage` và `safePage` tự động thực hiện đăng nhập nhanh trước mỗi test,
- * đảm bảo trạng thái xác thực 100% tin cậy và độc lập cho từng kịch bản.
+ * Access tokens stay in memory; refresh cookies use the same hostname as the
+ * frontend. Each fixture logs in independently to keep tests isolated.
  */
 export const test = base.extend<TestFixtures>({
   riskPage: async ({ page }, use) => {
