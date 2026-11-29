@@ -2,8 +2,16 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // https://vitejs.dev/config/
+const shouldOpenBrowser = !process.env.CI && process.env.VITE_NO_OPEN !== '1'
+
 export default defineConfig({
   plugins: [react()],
+  server: {
+    open: shouldOpenBrowser,
+  },
+  preview: {
+    open: shouldOpenBrowser,
+  },
   build: {
     rollupOptions: {
       output: {

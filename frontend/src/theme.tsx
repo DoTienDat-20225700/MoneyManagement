@@ -227,6 +227,16 @@ export const darkTheme = createTheme({
     },
     MuiOutlinedInput: {
       styleOverrides: {
+        input: {
+          '&:is(:-webkit-autofill, :autofill)': {
+            WebkitBoxShadow: `0 0 0 1000px ${paletteTokens.bgCard} inset`,
+            boxShadow: `0 0 0 1000px ${paletteTokens.bgCard} inset`,
+            WebkitTextFillColor: paletteTokens.textPrimary,
+            color: paletteTokens.textPrimary,
+            caretColor: paletteTokens.textPrimary,
+            borderRadius: 'inherit',
+          },
+        },
         root: {
           borderRadius: 8,
           backgroundColor: "rgba(255, 255, 255, 0.02)",

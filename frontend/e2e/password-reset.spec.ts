@@ -44,10 +44,12 @@ test('recovers an account through a real email link and revokes the old refresh 
   await page.getByRole('button', { name: 'Lưu mật khẩu mới' }).click();
   await expect(page.getByText('Mật khẩu xác nhận không khớp.', { exact: true })).toBeVisible();
 
-  await page.getByLabel('Mật khẩu mới', { exact: true }).fill('1234567890');
-  await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('1234567890');
-  await page.getByRole('button', { name: 'Lưu mật khẩu mới' }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
+  for (const password of ['1234567890', 'mavirova482', 'MAVIROVA482', 'MavirovaNight']) {
+    await page.getByLabel('Mật khẩu mới', { exact: true }).fill(password);
+    await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Lưu mật khẩu mới' }).click();
+    await expect(page.getByText('Mật khẩu phải có ít nhất một chữ hoa, một chữ thường và một chữ số (0–9).', { exact: true })).toBeVisible();
+  }
   await page.getByLabel('Mật khẩu mới', { exact: true }).fill(newPassword);
   await page.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(newPassword);
   await page.getByLabel('Hiện mật khẩu').check();

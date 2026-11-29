@@ -9,6 +9,7 @@ import { SignUpFormData, signUpFormSchema } from "../../schemas/signUpSchema";
 import { useLanguage } from "../../context/LanguageContext";
 import { useSnackbar } from "notistack";
 import { paletteTokens } from "../../theme";
+import { TranslationKey } from '../../i18n/translations';
 
 function SignUpForm() {
   const navigate = useNavigate();
@@ -166,7 +167,7 @@ function SignUpForm() {
             <TextField
               fullWidth
               size="small"
-              helperText={error ? t("err_password_req") : null}
+              helperText={error ? t(error.message as TranslationKey) : t('reset_password_rules')}
               error={!!error}
               onChange={onChange}
               value={value ?? ""}

@@ -1,5 +1,7 @@
 import logging
 import math
+from email.mime.image import MIMEImage
+from pathlib import Path
 from datetime import timedelta
 from urllib.parse import urlencode, urlsplit
 
@@ -140,6 +142,11 @@ class PasswordResetRequestView(RecoveryAPIView):
                 from_email=settings.DEFAULT_FROM_EMAIL, to=[user.email],
             )
             message.attach_alternative(render_to_string('password_reset/email.html', context), 'text/html')
+            message.mixed_subtype = 'related'
+            logo = MIMEImage((Path(__file__).parent / 'templates' / 'password_reset' / 'logo.png').read_bytes(), _subtype='png')
+            logo.add_header('Content-ID', '<moneymanager-logo>')
+            logo.add_header('Content-Disposition', 'inline', filename='logo.png')
+            message.attach(logo)
             try:
                 message.send()
             except Exception:

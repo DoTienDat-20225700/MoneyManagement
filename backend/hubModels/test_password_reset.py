@@ -54,6 +54,13 @@ class PasswordResetTestCase(TestCase):
         message = mail.outbox[0]
         self.assertEqual(message.to, [self.user.email])
         self.assertEqual(message.alternatives[0][1], 'text/html')
+        self.assertIn('src="cid:moneymanager-logo"', message.alternatives[0][0])
+        parts = list(message.message().walk())
+        logo = next(part for part in parts if part.get_content_type() == 'image/png')
+        self.assertEqual(logo['Content-ID'], '<moneymanager-logo>')
+        self.assertEqual(logo.get_content_disposition(), 'inline')
+        self.assertTrue(logo.get_payload(decode=True).startswith(b'\x89PNG\r\n\x1a\n'))
+        self.assertEqual(message.message().get_content_type(), 'multipart/related')
         reset_url = next(line for line in message.body.splitlines() if line.startswith('https://'))
         self.assertNotIn('&amp;', reset_url)
         parts = urlsplit(reset_url)

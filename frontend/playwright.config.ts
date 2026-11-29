@@ -54,7 +54,7 @@ export default defineConfig({
       timeout: 120 * 1000,
     },
     {
-      command: `VITE_API_URL=${E2E_API_URL} npm run dev -- --port ${E2E_FRONTEND_PORT} --strictPort`,
+      command: `VITE_NO_OPEN=1 VITE_API_URL=${E2E_API_URL} npm run dev -- --port ${E2E_FRONTEND_PORT} --strictPort`,
       url: E2E_BASE_URL,
       reuseExistingServer: false,
       timeout: 120 * 1000,

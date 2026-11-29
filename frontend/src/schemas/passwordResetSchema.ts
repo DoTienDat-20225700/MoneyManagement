@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { passwordSchema } from './passwordSchema';
 
 export const forgotPasswordSchema = z.object({
   email: z.string().trim().min(1, "err_email_req").email("err_email_invalid"),
 });
 
 export const resetPasswordSchema = z.object({
-  password: z.string().min(8, "reset_password_length").max(128, "reset_password_max_length"),
+  password: passwordSchema,
   confirmPassword: z.string().min(1, "err_confirm_password_req"),
 }).refine(data => data.password === data.confirmPassword, {
   message: "err_password_match", path: ["confirmPassword"],

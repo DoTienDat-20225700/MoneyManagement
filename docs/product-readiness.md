@@ -16,7 +16,9 @@ trường, không xóa dữ liệu hoặc tự điều chỉnh số dư đang c�
 ## Hành vi và hợp đồng API
 
 - Đăng ký áp dụng bộ kiểm tra mật khẩu Django, tối thiểu 8 và tối đa 128 ký tự.
-  Mật khẩu phổ biến, chỉ gồm số hoặc quá giống thông tin tài khoản bị từ chối.
+  Đăng ký và đặt lại mật khẩu yêu cầu có đủ chữ hoa, chữ thường và số (0–9),
+  không dùng mật khẩu phổ biến. Không kiểm tra độ giống với tên hoặc email;
+  ký tự đặc biệt không bắt buộc. Chữ hoa/chữ thường có hỗ trợ tiếng Việt.
 - Thêm giao dịch mặc định cập nhật số dư. Có thể tắt khi nhập lịch sử đã được tính
   vào số dư ban đầu. Giao dịch cũ giữ nguyên cờ cập nhật ví. Ngày giao dịch được
   gửi theo ngày lịch người dùng chọn, không chuyển qua UTC.

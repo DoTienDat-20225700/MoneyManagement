@@ -37,6 +37,10 @@ endpoint validate/confirm ở reverse proxy/APM vì body có chứa token/mật 
 ## Đăng ký
 
 `POST /api/register/` nhận JSON `firstName`, `lastName`, `email`, `password`.
+Đăng ký và đặt lại mật khẩu áp dụng cùng điều kiện: 8–128 ký tự, ít nhất một
+chữ hoa, một chữ thường và một chữ số (0–9), không thuộc mật khẩu phổ biến.
+Chữ hoa/chữ thường hỗ trợ tiếng Việt; không yêu cầu ký tự đặc biệt và không
+kiểm tra độ giống với tên/email. Chính sách mới không thay đổi mật khẩu đã lưu.
 Thành công trả `201` với `{"message": "Tạo tài khoản thành công!"}`.
 Lỗi kiểm tra dữ liệu trả `400` với `{"success": false, "message": "..."}`.
 Frontend chấp nhận mọi phản hồi 2xx và hiển thị thông báo lỗi do server trả về.
