@@ -8,10 +8,10 @@
 | Thời Lượng | Nội Dung Trình Bày | Trọng Tâm Báo Cáo |
 | :---: | :--- | :--- |
 | **00:00 - 02:00** (2p) | **Đặt vấn đề & Tính cấp thiết** | Đa số ứng dụng hiện nay chỉ ghi chép thụ động (CRUD đơn thuần), thiếu khả năng dự báo dòng tiền tương lai để cảnh báo rủi ro vỡ nợ, chưa hỗ trợ bóc tách hóa đơn ngân hàng Việt Nam và chưa có cơ chế kiểm soát toàn vẹn giao dịch chuyển ví. |
-| **02:00 - 05:00** (3p) | **Hàm lượng Khoa học & Thuật toán Dự báo (F03 Engine)** | Trình bày bài toán chuỗi thời gian chi tiêu cá nhân: Lọc nhiễu đột biến (IQR), ước lượng burn-rate bằng Winsorized Adaptive EWMA, mô phỏng timeline và tính toán khoảng tin cậy động (Fan Chart 80% & 95% Confidence Intervals). Trưng dẫn bảng so sánh MAE/RMSE/MAPE và độ trễ suy luận. |
-| **05:00 - 08:00** (3p) | **Nghiệp vụ Tài chính Core & Toàn vẹn ACID** | Trình bày giải pháp khóa dòng hai pha (`select_for_update` kết hợp sắp xếp ID tăng dần) cho giao dịch chuyển khoản liên ví, triệt tiêu Deadlock; quản lý chu kỳ sao kê Thẻ tín dụng; tự động hóa Worker nền với Celery/Redis kèm bảng kiểm toán `ScheduledJobLog`. |
-| **08:00 - 10:30** (2.5p) | **Xử lý Ảnh & OCR (Computer Vision)** | Trình bày pipeline tiền xử lý ảnh bằng OpenCV (CLAHE, Bilateral Denoising, Gaussian Adaptive Thresholding) phục hồi hóa đơn mờ/tương phản thấp; cơ chế Human-in-the-loop (Review & Confirm) và kết quả benchmark 24 mẫu ngân hàng thực tế. |
-| **10:30 - 14:00** (3.5p) | **Demo Trực Quan Trực Tiếp (Live Demo)** | Demo 4 kịch bản "ăn điểm": (1) Dự báo dòng tiền với Dải tin cậy 95%, (2) Chuyển tiền liên ví tức thì, (3) Quét hóa đơn mờ và chỉnh sửa trước khi lưu, (4) Xuất Báo cáo PDF chuyên nghiệp & Trình diễn Swagger UI. |
+| **02:00 - 05:00** (3p) | **Hàm lượng Khoa học & Mô hình Dự báo (F03 Engine)** | Trình bày bài toán chuỗi thời gian chi tiêu cá nhân: xử lý ngoại lai (Winsorizing/IQR), ước lượng burn-rate bằng EWMA mặc định trong API (`forecasting.py`), mô phỏng timeline và dải bất định ước lượng (Fan Chart 80% & 95%), cùng kết quả đối sánh Mean A / EWMA D / Adaptive E trong `forecast_backtest_report_v2.md`. |
+| **05:00 - 08:00** (3p) | **Nghiệp vụ Tài chính Core, Bảo mật & Toàn vẹn ACID** | Trình bày quản trị đa ví & chu kỳ tháng (1–28), khóa dòng hai pha (`select_for_update` + `order_by('pk')`) chống deadlock cho chuyển tiền liên ví, chu kỳ sao kê Thẻ tín dụng, xác thực HttpOnly cookie + quên mật khẩu/sao lưu JSON, và Worker nền Celery/Redis kèm `ScheduledJobLog`. |
+| **08:00 - 10:30** (2.5p) | **Xử lý Ảnh & OCR (Computer Vision)** | Trình bày pipeline tiền xử lý ảnh bằng OpenCV (CLAHE, Bilateral Denoising, Gaussian Adaptive Thresholding) phục hồi hóa đơn mờ/tương phản thấp; cơ chế Human-in-the-loop (Review & Confirm) và kết quả benchmark 24 mẫu (`ocr_benchmark_report.md`: 24/24 đúng số tiền, 19/24 khớp ngày và số tiền). |
+| **10:30 - 14:00** (3.5p) | **Demo Trực Quan Trực Tiếp (Live Demo)** | Demo 4 kịch bản chính: (1) Dự báo dòng tiền với dải bất định 95%, (2) Chuyển tiền liên ví / thanh toán thẻ, (3) Quét hóa đơn mờ hoặc PDF mẫu và chỉnh sửa trước khi lưu, (4) Xuất Báo cáo PDF chuẩn A4 & Trình diễn Swagger UI (kèm nhắc sao lưu JSON / quên mật khẩu). |
 | **14:00 - 15:00** (1p) | **Kết luận & Hướng phát triển** | Tổng kết đóng góp của đồ án, hướng tích hợp Open Banking / VietQR động và kết nối AI Agent trợ lý tài chính cá nhân. |
 
 ---
@@ -24,7 +24,7 @@
 
 ### Bước 2: Chuyển khoản Liên ví & Bảo toàn Số dư ACID
 - **Thao tác:** Vào mục Quản lý Ví, thực hiện chuyển 500.000đ từ "Ví Tiền mặt" sang "Thẻ Tín dụng Techcombank".
-- **Lời thoại:** *"Giao dịch này được bảo bọc trong `transaction.atomic()` với khóa dòng `select_for_update()`. Hai ví được khóa tuần tự theo thứ tự ID tăng dần, đảm bảo ngay cả khi có hàng chục yêu cầu chuyển khoản ngược chiều xảy ra cùng một phần nghìn giây, hệ thống không bao giờ bị Deadlock và tổng số dư hai ví luôn bảo toàn tuyệt đối 100%."*
+- **Lời thoại:** *"Giao dịch này được bảo bọc trong `transaction.atomic()` với khóa dòng `select_for_update()`. Hai ví được khóa tuần tự theo thứ tự khóa chính (`pk`) tăng dần, giúp loại bỏ điều kiện chờ vòng (deadlock) giữa các luồng chuyển tiền ngược chiều và bảo toàn tổng số dư hai ví trong giao dịch."*
 
 ### Bước 3: Quét Hóa đơn mờ với OpenCV & Phê duyệt Human-in-the-loop
 - **Thao tác:** Nhấn nút "Nhập hóa đơn", tải lên file `bm_techcombank_low_contrast.png` (ảnh tương phản rất thấp).
@@ -38,25 +38,25 @@
 
 ## PHẦN 3: BỘ CÂU HỎI PHẢN BIỆN HỘI ĐỒNG & CÂU TRẢ LỜI MẪU XUẤT SẮC
 
-### Câu 1: Tại sao em lựa chọn mô hình Winsorized EWMA mà không dùng các mô hình Deep Learning (LSTM, GRU, Transformer) hay ARIMA/Prophet?
-**Câu trả lời xuất sắc:**
-> *"Thưa thầy cô, em đã thực hiện nghiên cứu so sánh đối chuẩn (benchmark) độc lập giữa các mô hình trong tệp `backend/evaluation_results/forecast_model_comparison_benchmark.md`. Em lựa chọn Winsorized EWMA vì 3 lý do khoa học và kỹ thuật cốt lõi:*
-> 1. **Đặc thù dữ liệu cá nhân (Sparse & Cold Start):** Người dùng ứng dụng chi tiêu cá nhân thường chỉ có từ 14 đến 60 ngày dữ liệu, trong đó có nhiều ngày chi tiêu bằng 0. Các mô hình học sâu như LSTM/Transformer đòi hỏi hàng nghìn mẫu liên tục để huấn luyện và rất dễ bị quá khớp (overfitting). Trong khi đó, ARIMA thường xuyên bị lỗi khi chuỗi dữ liệu thưa và không thỏa mãn tính dừng (non-stationary).
-> 2. **Độ trễ và Chi phí hạ tầng (Ultra-low Latency):** Winsorized EWMA có độ phức tạp thời gian $O(N)$, độ trễ suy luận chỉ **0.13 ms** (nhanh gấp hàng nghìn lần so với Prophet hay PyTorch ~500ms - 2000ms), không cần máy chủ GPU đắt tiền và có thể tính toán real-time ngay trên thiết bị.
-> 3. **Khả năng giải thích tài chính (Explainability / XAI):** Khác với hộp đen (black-box) của Deep Learning, Winsorized EWMA cho phép giải trình toán học tường minh từng tham số ($D_{variable}$, $\alpha$, ngưỡng IQR) để đưa ra khuyến nghị tài chính hành động được (ví dụ: *'Cần cắt giảm 25.000đ/ngày để tránh thâm hụt'*)."*
+### Câu 1: Tại sao em lựa chọn mô hình Winsorized EWMA (và nghiên cứu Adaptive E) mà không dùng các mô hình Deep Learning (LSTM, GRU, Transformer) hay ARIMA/Prophet?
+**Câu trả lời gợi ý:**
+> *"Thưa thầy cô, em đã thực hiện đối sánh định lượng trên chuỗi mô phỏng 365 ngày (30 seed kiểm tra/kịch bản) trong `backend/evaluation_results/forecast_backtest_report_v2.md`. Hiện API mặc định chạy Winsorized EWMA kết hợp xử lý ngoại lai trong `forecasting.py`, còn nhánh Adaptive E dùng để đối sánh thực nghiệm. Em chọn họ mô hình EWMA vì 3 lý do:*
+> 1. **Đặc thù dữ liệu cá nhân (Thưa & Cold Start):** Người dùng mới thường chỉ có 14–60 ngày dữ liệu và có nhiều ngày chi tiêu bằng 0. Các mô hình học sâu như LSTM/Transformer cần tập dữ liệu lớn để huấn luyện và dễ quá khớp; ARIMA thường khó ổn định khi chuỗi dữ liệu thưa và không dừng.
+> 2. **Độ trễ thấp & Chi phí hạ tầng:** EWMA có độ phức tạp tuyến tính $O(N)$ theo số ngày, kết quả benchmark hiệu năng trên 10.000 giao dịch / 90 ngày chỉ mất khoảng **8,6 ms** (mục tiêu `< 350 ms`), không cần GPU và chạy real-time trực tiếp trên backend hiện tại.
+> 3. **Khả năng giải thích & trung thực về giới hạn:** Tham số làm mịn $\alpha$, mức chi biến đổi và ngưỡng ngoại lai đều giải thích được rõ ràng cho người dùng. Đồng thời, trong backtest cũng cho thấy không có mô hình nào thắng ở mọi kịch bản (Adaptive E tốt hơn EWMA cố định D trên kịch bản ổn định, ngoại lai, cuối tuần và đổi thói quen, nhưng Mean A tốt hơn khi chi tiêu thưa), và dải 95% trên giao diện hiện là ước lượng theo giả định mô hình chứ chưa kiểm chứng trên dữ liệu người dùng thực."*
 
 ---
 
 ### Câu 2: Khi hai người dùng hoặc hai luồng đồng thời chuyển tiền qua lại giữa Ví 1 và Ví 2 (Ví 1 -> Ví 2 và Ví 2 -> Ví 1), làm sao hệ thống chống được Deadlock và Race Condition?
 **Câu trả lời xuất sắc:**
 > *"Thưa thầy cô, lỗi Deadlock kinh điển (AB-BA Deadlock) xảy ra khi Thread 1 giữ khóa Ví 1 và chờ khóa Ví 2, trong khi Thread 2 giữ khóa Ví 2 và chờ khóa Ví 1.*
-> *Trong hàm `TransferTransaction.execute_transfer` (dòng 1716 `models.py`), em đã áp dụng nguyên lý **Đánh số thứ tự toàn phần (Total Resource Ordering)**:*
+> *Trong hàm `TransferTransaction.execute_transfer` (dòng 1730 `models.py`), em áp dụng nguyên lý **Đánh số thứ tự toàn phần (Total Resource Ordering)** với khóa dòng `select_for_update()` theo thứ tự khóa chính tăng dần:*
 > ```python
 > wallet_ids = sorted([from_wallet_id, to_wallet_id]) # Luôn sắp xếp ID tăng dần
 > locked_wallets = Wallet.objects.select_for_update().filter(id__in=wallet_ids).order_by('id')
 > ```
-> *Cả hai luồng dù chuyển xuôi hay chuyển ngược đều bắt buộc phải xin khóa ví có ID nhỏ hơn trước, rồi mới được xin khóa ví có ID lớn hơn. Nhờ đó, điều kiện 'Giữ và Chờ tuần hoàn' (Circular Wait) bị triệt tiêu 100%.*
-> *Em đã viết bài kiểm thử đồng thời đa luồng trong `test_concurrency_postgres.py` (`test_b3_concurrent_inter_wallet_transfers_no_deadlock_and_balance_conserved`), chạy 20 vòng lặp với 8 worker thread đối ứng và khẳng định không xảy ra bất kỳ lỗi Deadlock hay sai lệch số dư nào."*
+> *Cả hai luồng dù chuyển xuôi hay chuyển ngược đều xin khóa ví theo cùng một thứ tự cố định, nên điều kiện 'Giữ và Chờ tuần hoàn' (Circular Wait) được loại bỏ trong phạm vi thao tác ví.*
+> *Em đã kiểm chứng bằng suite `test_concurrency_postgres.py` (9 kịch bản đa luồng trên PostgreSQL 15, gồm `test_b3_concurrent_inter_wallet_transfers_no_deadlock_and_balance_conserved` chạy song song hai chiều chuyển tiền và xác nhận không phát sinh deadlock hay sai lệch số dư trong kịch bản kiểm thử)."*
 
 ---
 
@@ -66,7 +66,7 @@
 > 1. **Cân bằng tương phản thích nghi cục bộ (CLAHE):** Thay vì cân bằng toàn bộ ảnh làm cháy sáng các vùng trắng, CLAHE chia ảnh thành các ô lưới $8 \times 8$ và cân bằng lược đồ tương phản trong từng ô với giới hạn `clipLimit=3.0`, giúp làm nổi bật nét mực bị mờ mà không gây lóa.
 > 2. **Lọc song phương (Bilateral Filter):** Khác với làm mờ Gaussian thông thường làm mờ cả cạnh chữ số, bộ lọc song phương khử nhiễu các hạt sạn trên giấy nhưng bảo toàn độ sắc nét của các đường biên cạnh số (edge-preserving smoothing).
 > 3. **Phân ngưỡng thích nghi Gaussian (Adaptive Thresholding):** Tự động tính toán ngưỡng nhị phân đen/trắng theo từng vùng cục bộ, biến ảnh bị tối góc hoặc lóa sáng thành văn bản nhị phân rõ nét.*
-> *Kết quả benchmark thực nghiệm trên tập `sample_invoices/benchmark/` ghi nhận tỷ lệ bóc tách số tiền đạt **100.0%** trên cả nhóm ảnh tương phản thấp (`bm_*_low_contrast.png`). Đồng thời, hệ thống có bước **Human-in-the-loop** hiển thị màn hình Review để người dùng xác nhận lại trước khi lưu."*
+> *Kết quả benchmark trên tập 24 mẫu tổng hợp trong `sample_invoices/benchmark/` (`ocr_benchmark_report.md`) ghi nhận tỷ lệ bóc tách đúng số tiền đạt **100,0% (24/24)**, khớp cả số tiền và ngày trên nhóm ảnh tương phản thấp đạt **6/6**, và tỷ lệ khớp hoàn toàn toàn tập là **79,2% (19/24)** (nhóm ảnh thu nhỏ giảm độ chính xác ngày còn **16,7%**). Vì vậy, hệ thống luôn đi kèm bước **Human-in-the-loop** hiển thị màn hình Preview để người dùng đối chiếu và chỉnh sửa trước khi lưu, đồng thời cho phép dùng Gemini Vision khi người dùng chủ động đồng ý."*
 
 ---
 

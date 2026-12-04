@@ -16,10 +16,11 @@ flowchart TD
         UC3(["Quản lý Chu kỳ & Dư nợ Thẻ tín dụng<br/>(Statement Billing Cycle)"])
         UC4(["Bóc tách Hóa đơn / Biên lai OCR<br/>(OpenCV + Multi-pass Tesseract / Gemini)"])
         UC5(["Phê duyệt Hóa đơn<br/>(Human-in-the-loop Review & Confirm)"])
-        UC6(["Dự báo Dòng tiền & Cảnh báo Vỡ nợ<br/>(Winsorized Adaptive EWMA + 95% CI)"])
+        UC6(["Dự báo Dòng tiền & Cảnh báo Vỡ nợ<br/>(Winsorized EWMA + lọc ngoại lai & dải 95% CI)"])
         UC7(["Kế hoạch Tiết kiệm & Tái cân bằng Ngân sách<br/>(Saving Plans & Budget Rebalance)"])
         UC8(["Xuất Báo cáo Tài chính Đa định dạng<br/>(PDF chuẩn A4, Excel, CSV)"])
         UC9(["Sinh giao dịch định kỳ & Lưu nhật ký<br/>(process_recurring + ScheduledJobLog)"])
+        UC10(["Xác thực, Quên mật khẩu, Chu kỳ tháng<br/>& Sao lưu / Khôi phục JSON cá nhân"])
     end
 
     User --> UC1
@@ -30,6 +31,7 @@ flowchart TD
     User --> UC6
     User --> UC7
     User --> UC8
+    User --> UC10
 
     Cron --> UC9
     UC9 -.->|Tác động số dư| UC1
@@ -179,6 +181,14 @@ erDiagram
         string last_name
         datetime date_joined
         boolean is_active
+        int password_version "Thu hồi refresh JWT khi đổi/reset"
+        int monthly_cycle_start_day "Ngày đầu chu kỳ tháng (1-28)"
+    }
+
+    PasswordResetRateLimit {
+        string key PK "HMAC theo IP hoặc email"
+        int count
+        datetime window_start
     }
 
     Wallet {
@@ -218,6 +228,8 @@ erDiagram
         decimal value "Số tiền"
         date date
         string type "EXPENSE | EARNING"
+        boolean is_transfer "Đánh dấu bút toán chuyển tiền nội bộ"
+        boolean is_transfer_fee "Đánh dấu phí chuyển tiền"
         boolean update_wallet
         boolean recurrent
         int base_transaction_id FK

@@ -2,9 +2,13 @@
 
 ## Hệ thống quản lý tài chính cá nhân, dự báo dòng tiền và bóc tách biên lai ngân hàng — MoneyManagement
 
-> **Kính gửi:** Thầy/Cô cán bộ hướng dẫn
+> **Kính gửi:** Thầy/Cô cán bộ hướng dẫn *(điền tên giảng viên theo mẫu của trường trước khi nộp)*
 >
-> **Ngày cập nhật:** 30/11/2026
+> **Sinh viên thực hiện:** Đỗ Tiến Đạt — **MSSV:** `20225700` — **Email:** `dat.dt225700@sis.hust.edu.vn`
+>
+> **Đơn vị:** Đại học Bách Khoa Hà Nội (HUST)
+>
+> **Ngày cập nhật:** 04/12/2026
 >
 > **Phạm vi:** Mã nguồn nhánh `develop`, kiểm thử và ảnh minh họa trên môi trường local.
 >
@@ -128,19 +132,19 @@ Bộ 24 mẫu được sinh bằng mã, mô phỏng sáu ngân hàng/ví với b
 
 Nhóm ảnh tương phản thấp đạt khớp hoàn toàn 6/6 trong bộ mẫu này. Cần bổ sung ảnh chụp thực tế, ánh sáng/góc chụp và mẫu ngoài tập phát triển để đánh giá khả năng khái quát. Bước xem trước giúp người dùng phát hiện lỗi trước khi lưu, nhưng không bảo đảm dữ liệu luôn đúng.
 
-## 5. Kiểm chứng local ngày 30/11/2026
+## 5. Kiểm chứng local ngày 04/12/2026
 
 | Kiểm tra | Kết quả |
 |---|---|
 | Migration check | Không có thay đổi model thiếu migration |
 | Backend SQLite | 283 test được thu thập: 271 đạt, 12 bỏ qua do cần PostgreSQL |
-| PostgreSQL concurrency trên PostgreSQL 15 tạm | 9/9 đạt |
+| PostgreSQL concurrency trên PostgreSQL 15 tạm | 9/9 đạt (23,87 giây) |
 | TypeScript E2E, ESLint và production build | Đạt |
 | Kiểm tra accessibility tự động có sẵn | 20/20 đạt; không thay thế đánh giá toàn diện WCAG |
-| Playwright toàn bộ, gồm bộ 10 ảnh | 47/47 đạt (37 bài chức năng/hợp đồng và 10 bài chụp ảnh) |
-| Playwright khôi phục mật khẩu, hộp thư file tạm | 4/4 đạt; không gửi SMTP thật |
+| Playwright toàn bộ, gồm bộ 10 ảnh | 47/47 đạt trong 3,0 phút (37 bài chức năng/hợp đồng và 10 bài chụp ảnh) |
+| Playwright khôi phục mật khẩu, hộp thư file tạm | 4/4 đạt trong 23,4 giây; không gửi SMTP thật |
 
-Kết quả E2E toàn bộ và bộ 10 ảnh được ghi trong [biên bản kiểm chứng ngày 30/11/2026](../verification-2026-11-30.md). Các bài khóa đồng thời xác nhận các tình huống trong suite trên PostgreSQL, không dùng SQLite để kết luận về khóa dòng.
+Kết quả bộ 10 ảnh và quy trình kiểm chứng chi tiết trước đó được ghi trong [biên bản kiểm chứng ngày 30/11/2026](../verification-2026-11-30.md) (đã chạy lại toàn bộ E2E, password reset và PostgreSQL concurrency ngày 04/12/2026). Các bài khóa đồng thời xác nhận các tình huống trong suite trên PostgreSQL, không dùng SQLite để kết luận về khóa dòng.
 
 ## 6. Kế hoạch demo và phần còn lại
 
@@ -151,4 +155,4 @@ Kịch bản demo khoảng ba phút:
 3. Xem ngân sách, mở dự báo và giải thích ý nghĩa dải bất định.
 4. Xem kế hoạch tiết kiệm/công nợ, xuất báo cáo PDF và mở Swagger UI.
 
-Trước khi nộp hoặc bảo vệ cần bổ sung họ tên, MSSV và thông tin giảng viên theo mẫu của trường; các thông tin này chưa được cung cấp trong lần cập nhật. Các việc chưa được xác nhận ngoài local gồm deploy production, SMTP thật, lịch sao lưu và diễn tập phục hồi trên hạ tầng triển khai, cùng đợt dùng thử 5–10 người. Tiêu chí dùng thử nằm trong [product-readiness.md](../product-readiness.md).
+Trước khi nộp hoặc bảo vệ cần điền tên Giảng viên hướng dẫn theo mẫu của trường (và cập nhật nếu có thay đổi thông tin bìa luận văn). Các việc chưa được xác nhận ngoài local gồm deploy production, SMTP thật, lịch sao lưu và diễn tập phục hồi trên hạ tầng triển khai, cùng đợt dùng thử 5–10 người. Tiêu chí dùng thử nằm trong [product-readiness.md](../product-readiness.md).
