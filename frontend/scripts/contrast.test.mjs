@@ -280,56 +280,6 @@ test('Navigation State: Default state is OPEN without localStorage read/write', 
   assert.ok(rootContent.includes('useState<boolean>(false)'), 'Root.tsx must initialize collapsed state to false (open)');
 });
 
-test('Navigation Logic: Content click-to-collapse rules', () => {
-  // Mock state machine for auto-collapse
-  let collapsed = false;
-  let isTransitioning = false;
-
-  const handleMainContentClick = ({ innerWidth, isCollapsed, detail, selectionLength, targetInMain }) => {
-    if (innerWidth < 900) return; // f. Below md, ignore
-    if (isCollapsed || isTransitioning) return; // d. Ignore if collapsed or transitioning
-    if (detail === 0) return; // b. Synthetic keyboard click (Enter/Space) -> ignore
-    if (selectionLength > 0) return; // Drag selection -> ignore
-    if (!targetInMain) return; // c. Click outside main (sidebar/topbar/dialog) -> ignore
-
-    collapsed = true;
-  };
-
-  // Rule 1: Mouse click in main while open -> collapses
-  collapsed = false;
-  handleMainContentClick({ innerWidth: 1280, isCollapsed: false, detail: 1, selectionLength: 0, targetInMain: true });
-  assert.equal(collapsed, true, 'Valid mouse click in main must trigger collapse');
-
-  // Rule 2: Synthetic keyboard click (Enter/Space, detail: 0) -> does NOT collapse
-  collapsed = false;
-  handleMainContentClick({ innerWidth: 1280, isCollapsed: false, detail: 0, selectionLength: 0, targetInMain: true });
-  assert.equal(collapsed, false, 'Keyboard Enter/Space (detail: 0) must NOT collapse sidebar');
-
-  // Rule 3: Text selection active -> does NOT collapse
-  collapsed = false;
-  handleMainContentClick({ innerWidth: 1280, isCollapsed: false, detail: 1, selectionLength: 12, targetInMain: true });
-  assert.equal(collapsed, false, 'Mouse release after text selection must NOT collapse sidebar');
-
-  // Rule 4: Click outside main (e.g. TopBar or Sidebar or Dialog portal) -> does NOT collapse
-  collapsed = false;
-  handleMainContentClick({ innerWidth: 1280, isCollapsed: false, detail: 1, selectionLength: 0, targetInMain: false });
-  assert.equal(collapsed, false, 'Click on TopBar or Sidebar must NOT collapse sidebar');
-
-  // Rule 5: Screen under md (< 900px) -> does NOT collapse
-  collapsed = false;
-  handleMainContentClick({ innerWidth: 768, isCollapsed: false, detail: 1, selectionLength: 0, targetInMain: true });
-  assert.equal(collapsed, false, 'Click on mobile/tablet under md must NOT collapse sidebar');
-
-  // Rule 6: Manual re-open by hamburger button keeps sidebar open until next content click
-  collapsed = true;
-  // User clicks hamburger button to toggle open:
-  collapsed = false;
-  assert.equal(collapsed, false, 'Sidebar reopened manually stays open');
-  // Next content click collapses it again:
-  handleMainContentClick({ innerWidth: 1280, isCollapsed: false, detail: 1, selectionLength: 0, targetInMain: true });
-  assert.equal(collapsed, true, 'Next content click collapses sidebar again');
-});
-
 test('Route Isolation: AuthRoot and unauthenticated routes do not include AppDrawer', () => {
   const dir = path.dirname(fileURLToPath(import.meta.url));
   const authRootPath = path.resolve(dir, '..', 'src', 'routes', 'AuthRoot.tsx');

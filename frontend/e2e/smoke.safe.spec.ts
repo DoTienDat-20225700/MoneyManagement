@@ -9,6 +9,12 @@ test.describe('Smoke Test - Tài khoản An toàn (Safe Account)', () => {
     const heading = safePage.getByRole('heading', { level: 1, name: 'Tổng quan' });
     await expect(heading).toBeVisible();
 
+    const collapse = safePage.getByRole('button', { name: 'Thu gọn thanh điều hướng' });
+    await heading.click();
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    await collapse.click();
+    await expect(safePage.getByRole('button', { name: 'Mở rộng thanh điều hướng' })).toHaveAttribute('aria-expanded', 'false');
+
     // Xác nhận widget Số dư ví hiển thị
     await expect(safePage.getByText('Số dư ví')).toBeVisible();
 

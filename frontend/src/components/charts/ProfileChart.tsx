@@ -4,6 +4,7 @@ import {
   InputLabel,
   MenuItem,
   Select,
+  Skeleton,
   Typography,
 } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
@@ -38,10 +39,10 @@ function ProfileChart() {
 
   type PromiseType<T> = T extends Promise<infer U> ? U : T;
 
-  const { data: transactions } = useQuery({
+  const { data: transactions, isPending, isError } = useQuery({
     queryKey: ["transactions", startDate],
     queryFn: () => getTransactions(0, 2, startDate, endDate),
-  }) as { data: PromiseType<AggregatedExpense[]> };
+  }) as { data: PromiseType<AggregatedExpense[]> | undefined; isPending: boolean; isError: boolean };
 
   const processedData = useMemo(() => {
     if (!transactions || transactions.length === 0) {
@@ -161,7 +162,9 @@ function ProfileChart() {
           </Select>
         </FormControl>
       </Box>
-      {transactions ? (
+      {isPending ? (
+        <Skeleton variant="rounded" height={260} sx={{ mt: 2 }} />
+      ) : processedData.amounts.length > 0 && !isError ? (
         <Chart
           options={state.options}
           series={state.series}
@@ -180,7 +183,7 @@ function ProfileChart() {
             textAlign: "center",
           }}
         >
-          {t("unable_to_load_chart")}
+          {t(isError ? "unable_to_load_data" : "expense_chart_empty")}
         </Typography>
       )}
     </Box>

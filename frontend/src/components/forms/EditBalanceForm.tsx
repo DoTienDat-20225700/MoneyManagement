@@ -1,102 +1,104 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { InputAdornment, TextField } from "@mui/material";
-import { grey } from "@mui/material/colors";
-import { useQueryClient, useMutation } from "@tanstack/react-query";
-import { Controller, useForm } from "react-hook-form";
 import {
-  EditBalanceFormData,
-  editBalanceFormSchema,
-} from "../../schemas/editBalanceSchema";
+  Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle,
+  InputAdornment, Stack, TextField, Typography,
+} from "@mui/material";
+import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { EditBalanceFormData, editBalanceFormSchema } from "../../schemas/editBalanceSchema";
 import { useWallet } from "../../hooks/api/useWallet";
 import { formatCurrency } from "../../utils/utils";
-
 import { useLanguage } from "../../context/LanguageContext";
 import { useSnackbar } from "notistack";
+import { Wallet } from "../../models/Wallet";
 
-interface Props {
-  setState: React.Dispatch<React.SetStateAction<boolean>>;
-}
-
-function EditBalanceForm(props: Props) {
+function EditBalanceForm({ wallet, onClose }: { wallet: Wallet; onClose: () => void }) {
   const { t } = useLanguage();
   const { enqueueSnackbar } = useSnackbar();
   const queryClient = useQueryClient();
   const { updateWallet } = useWallet();
-
-  const {
-    handleSubmit,
-    control,
-  } = useForm<EditBalanceFormData>({
+  const [previous] = useState(() => Number(wallet.current_amount));
+  const previousText = `${previous < 0 ? "-" : ""}${formatCurrency(Math.abs(previous))}`;
+  const { handleSubmit, control, watch, formState: { isValid } } = useForm<EditBalanceFormData>({
     resolver: zodResolver(editBalanceFormSchema),
-    defaultValues: {
-      balance: "",
-    },
+    mode: "onChange",
+    defaultValues: { balance: previousText },
   });
 
-  const { mutateAsync, isPending } = useMutation({
+  const { mutate, isPending, error } = useMutation({
     mutationFn: updateWallet,
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["wallet"],
-      });
-      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
-      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
-      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
-      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
-      props.setState(false);
+      for (const key of ["wallet", "wallets", "cashflow_forecast", "report_summary", "report_transactions"]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
+      enqueueSnackbar(t("balance_updated"), { variant: "success" });
+      onClose();
     },
-    onError: (err: any) => {
-      const errorMsg = !err?.response
-        ? t("no_server_response")
-        : t("err_balance_update");
-      enqueueSnackbar(errorMsg, {
-        variant: "error",
-        autoHideDuration: 3000,
-        anchorOrigin: { horizontal: "right", vertical: "bottom" },
-      });
+    onError: (requestError) => {
+      if (isAxiosError(requestError) && requestError.response?.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: ["wallet"] });
+      }
     },
   });
 
-  async function editBalance(data: EditBalanceFormData) {
-    const parsed = parseFloat((data.balance ?? "").replace(/\./g, "").replace(",", "."));
-    await mutateAsync({
-      value: isNaN(parsed) ? 0 : parsed,
-    });
-  }
+  const value = watch("balance");
+  const parsed = editBalanceFormSchema.safeParse({ balance: value });
+  const changed = parsed.success && Number(parsed.data.balance) !== previous;
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+  const balanceChanged = status === 409;
+  const balanceError = balanceChanged ? "balance_stale"
+    : status === 422 && wallet.wallet_type === "CREDIT" ? "balance_credit_invalid" : "err_balance_update";
 
   return (
-    <form
-      onSubmit={handleSubmit(editBalance)}
-      id="editBalance"
-      className="flex flex-row items-center justify-center gap-1"
-    >
-      <Controller
-        name="balance"
-        control={control}
-        render={({ field: { onChange, value }, fieldState: { error } }) => (
-          <TextField
-            error={!!error}
-            disabled={isPending}
-            onChange={(e) => {
-              const formattedValue = formatCurrency(e.target.value);
-              onChange(formattedValue);
-            }}
-            value={value ?? ""}
-            label=""
-            variant="outlined"
-            size="small"
-            sx={{ borderColor: grey[800], maxHeight: "32px" }}
-            placeholder="0"
-            InputProps={{
-              style: { fontSize: "20px", height: "38px" },
-              endAdornment: (
-                <InputAdornment position="end">đ</InputAdornment>
-              ),
-            }}
-          />
-        )}
-      />
-    </form>
+    <Dialog open onClose={isPending ? undefined : onClose} fullWidth maxWidth="xs" aria-labelledby="edit-balance-title">
+      <DialogTitle id="edit-balance-title">{t("edit_balance")}</DialogTitle>
+      <form onSubmit={handleSubmit(({ balance }) => {
+        if (changed && !balanceChanged && !isPending) mutate({ value: balance, previous });
+      })}>
+        <DialogContent>
+          <Stack spacing={2}>
+            <Typography color="text.secondary" variant="body2">
+              {t("transaction_wallet_context", { name: wallet.name })}
+            </Typography>
+            <Controller
+              name="balance"
+              control={control}
+              render={({ field, fieldState }) => (
+                <TextField
+                  {...field}
+                  autoFocus
+                  fullWidth
+                  disabled={isPending}
+                  label={t("balance_new")}
+                  error={!!fieldState.error}
+                  helperText={fieldState.error ? t("balance_invalid") : undefined}
+                  onChange={({ target }) => {
+                    const raw = target.value;
+                    field.onChange(/^-?[\d.,]*$/.test(raw)
+                      ? `${raw.startsWith("-") ? "-" : ""}${formatCurrency(raw)}`
+                      : raw);
+                  }}
+                  inputProps={{ inputMode: "decimal" }}
+                  InputProps={{ endAdornment: <InputAdornment position="end">đ</InputAdornment> }}
+                />
+              )}
+            />
+            <Typography variant="body2">
+              {t("balance_comparison", { previous: `${previousText}đ`, next: parsed.success ? `${value}đ` : "—" })}
+            </Typography>
+            {error && <Alert severity="error">{t(balanceError)}</Alert>}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={isPending} onClick={onClose}>{t("cancel")}</Button>
+          <Button type="submit" variant="contained" disabled={!isValid || !changed || isPending || balanceChanged}>
+            {t("confirm_balance")}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
   );
 }
 

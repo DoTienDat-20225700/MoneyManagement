@@ -1,8 +1,11 @@
 import { useState, useEffect } from "react";
+import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
 import {
   Box,
+  Button,
+  Stack,
   CircularProgress,
   IconButton,
   InputAdornment,
@@ -11,6 +14,9 @@ import {
   Alert,
 } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+import AddTransaction from "../components/modals/AddTransaction";
+import AddLabel from "../components/modals/AddLabel";
 import LatestTransactions from "../components/LatestTransactions";
 import { useTransactions } from "../hooks/api/useTransactions";
 import { useLanguage } from "../context/LanguageContext";
@@ -20,6 +26,7 @@ import { paletteTokens } from "../theme";
 function Transactions() {
   const { t } = useLanguage();
   const { getTransactions } = useTransactions();
+  const [, setSearchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
@@ -43,14 +50,21 @@ function Transactions() {
 
   return (
     <>
-      <Typography component="h1" variant="h4" fontWeight={600} mb={4}>
-        {t("transactions")}
-      </Typography>
+      <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "flex-start", sm: "center" }}
+        justifyContent="space-between" spacing={2} mb={3}>
+        <Typography component="h1" variant="h4" fontWeight={600}>{t("transactions")}</Typography>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setSearchParams((params) => {
+          params.set("transaction", "1");
+          return params;
+        })}>
+          {t("new_transaction")}
+        </Button>
+      </Stack>
       <Box className="motion-slide-up stagger-1">
         <Box component="form" onSubmit={(e) => e.preventDefault()} sx={{ mb: 2 }}>
           <TextField
             fullWidth
-            label=""
+            inputProps={{ "aria-label": t("find_transaction") }}
             variant="outlined"
             size="medium"
             placeholder={t("find_transaction")}
@@ -71,6 +85,7 @@ function Transactions() {
                       <IconButton
                         size="small"
                         onClick={() => setSearchTerm("")}
+                        aria-label={t("clear_transaction_search")}
                         edge="end"
                       >
                         <ClearIcon fontSize="small" />
@@ -84,13 +99,18 @@ function Transactions() {
         </Box>
 
         {isError && (
-          <Alert severity="error" sx={{ mb: 2 }} onClose={() => refetch()}>
+          <Alert severity="error" sx={{ mb: 2 }} action={
+            <Button color="inherit" size="small" onClick={() => void refetch()}>{t("retry_load")}</Button>
+          }>
             {t("unable_to_load_data")}
           </Alert>
         )}
 
-        <LatestTransactions data={transactions ?? []} headOnly={false} />
+        {!isError && <LatestTransactions key={debouncedSearch} data={transactions ?? []} headOnly={false} loading={isLoading}
+          emptyMessage={t(debouncedSearch.trim() ? "transaction_search_empty" : "transaction_empty")} />}
       </Box>
+      <AddTransaction />
+      <AddLabel />
     </>
   );
 }

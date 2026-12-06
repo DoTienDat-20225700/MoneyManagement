@@ -1,501 +1,243 @@
-import { useState, useEffect } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { HelpOutlineRounded, CheckCircleOutlineRounded as CheckCircleIcon } from "@mui/icons-material";
+import { useEffect, useRef, useState } from "react";
 import {
-  Box,
-  Button,
-  Checkbox,
-  CircularProgress,
-  FormControl,
-  FormControlLabel,
-  FormGroup,
-  FormLabel,
-  InputLabel,
-  MenuItem,
-  Radio,
-  RadioGroup,
-  Select,
-  TextField,
-  Tooltip,
-  Typography,
+  Alert, Box, Button, CircularProgress, MenuItem,
+  Stack, TextField, Typography,
 } from "@mui/material";
-import { grey } from "@mui/material/colors";
+import { isAxiosError } from "axios";
+import dayjs, { Dayjs } from "dayjs";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { viVN } from "@mui/x-date-pickers/locales/viVN";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSnackbar } from "notistack";
-import { Controller, useForm } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
 import { TypeOption } from "../../enums/Enums";
-import { useInvoice, ParsedInvoiceResult } from "../../hooks/api/useInvoice";
+import { ReviewedInvoice, useInvoice } from "../../hooks/api/useInvoice";
 import { useLabels } from "../../hooks/api/useLabels";
 import { BankInstitutions } from "../../models/Invoices";
 import { typeOptionMask } from "../../models/Transaction";
-import {
-  NewInvoiceImportFormData,
-  newInvoiceImportSchema,
-} from "../../schemas/invoiceImportSchema";
-import { paletteTokens } from "../../theme";
+import { invoiceFilesSchema } from "../../schemas/invoiceImportSchema";
 import { useLanguage } from "../../context/LanguageContext";
+import { useFinance } from "../../context/FinanceContext";
+import { formatCurrency, parseCurrencyInput } from "../../utils/utils";
+
+type InvoiceDraft = Omit<ReviewedInvoice, "date"> & { date: Dayjs | null };
+
+const blankInvoice: InvoiceDraft = { title: "", value: "", date: null };
+
+function invoiceAmount(value: string) {
+  const amount = parseCurrencyInput(value);
+  return /^\d{1,13}(?:\.\d{1,2})?$/.test(amount) && Number(amount) > 0 ? amount : "";
+}
 
 function NewInvoiceForm() {
-  const { language, t } = useLanguage();
+  const { language, dateFormat, t } = useLanguage();
+  const { wallets, walletId } = useFinance();
+  const wallet = wallets.find(({ id }) => id === walletId);
   const queryClient = useQueryClient();
   const { uploadInvoices, previewInvoices } = useInvoice();
   const { getLabels } = useLabels();
-  const { data: labels } = useQuery({
-    queryKey: ["labels"],
-    queryFn: getLabels,
-  });
+  const { data: labels } = useQuery({ queryKey: ["labels"], queryFn: getLabels });
   const { enqueueSnackbar } = useSnackbar();
-  const [_, setSearchParams] = useSearchParams();
+  const [, setSearchParams] = useSearchParams();
 
-  const [previewResults, setPreviewResults] = useState<ParsedInvoiceResult[] | null>(null);
-  const [isPreviewLoading, setIsPreviewLoading] = useState(false);
-  const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
+  const [files, setFiles] = useState<FileList | null>(null);
+  const [fileError, setFileError] = useState("");
+  const [institution, setInstitution] = useState(BankInstitutions.GENERAL_VN);
+  const [type, setType] = useState(TypeOption.EXPENSE);
+  const [label, setLabel] = useState("");
+  const [drafts, setDrafts] = useState<InvoiceDraft[]>([]);
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanStatus, setScanStatus] = useState<"idle" | "complete" | "partial" | "error">("idle");
+  const scanRef = useRef<AbortController | null>(null);
+  const submissionRef = useRef<{ signature: string; key: string } | null>(null);
 
-  const {
-    handleSubmit,
-    control,
-    formState: { errors },
-    setValue,
-    watch,
-  } = useForm<NewInvoiceImportFormData>({
-    resolver: zodResolver(newInvoiceImportSchema),
-    defaultValues: {
-      invoices: undefined,
-      institution: BankInstitutions.GENERAL_VN,
-      type: undefined,
-      label: undefined,
-      updateWallet: undefined,
-    },
-  });
+  useEffect(() => () => scanRef.current?.abort(), []);
 
-  const currentInstitution = watch("institution");
-  const [allowCloud, setAllowCloud] = useState(false);
+  async function scan(selectedFiles: FileList) {
+    scanRef.current?.abort();
+    const controller = new AbortController();
+    scanRef.current = controller;
+    setScanStatus("idle");
+    setIsScanning(true);
+    try {
+      const results = await previewInvoices({ invoices: selectedFiles, institution, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      if (results.length !== selectedFiles.length) throw new Error("Incomplete invoice preview");
+      const next = results.map((item) => ({
+        title: item.value != null || item.date ? item.title : "",
+        value: item.value != null ? formatCurrency(item.value) : "",
+        date: item.date ? dayjs(item.date) : null,
+      }));
+      setDrafts(next);
+      setScanStatus(next.every(({ title, value, date }) => title.trim() && invoiceAmount(value) && date?.isValid())
+        ? "complete" : "partial");
+    } catch {
+      if (!controller.signal.aborted) setScanStatus("error");
+    } finally {
+      if (!controller.signal.aborted) setIsScanning(false);
+    }
+  }
 
-  // Live scan handler when user picks files
-  const handleFileChange = async (files: FileList | null) => {
-    setSelectedFiles(files);
-    setValue("invoices", files as any);
-    if (!files || files.length === 0) {
-      setPreviewResults(null);
+  function selectFiles(selectedFiles: FileList | null) {
+    scanRef.current?.abort();
+    submissionRef.current = null;
+    setFiles(null);
+    setFileError("");
+    setDrafts([]);
+    setIsScanning(false);
+    setScanStatus("idle");
+    if (!selectedFiles?.length) return;
+    const result = invoiceFilesSchema.safeParse(selectedFiles);
+    if (!result.success) {
+      const message = result.error.issues[0].message;
+      setFileError(t(message === "err_file_size" ? "err_file_size" : "err_file_type"));
       return;
     }
-    try {
-      setIsPreviewLoading(true);
-      const results = await previewInvoices({
-        invoices: files,
-        institution: currentInstitution || BankInstitutions.GENERAL_VN,
-        allowCloud,
-      });
-      setPreviewResults(results);
-    } catch (err) {
-      console.error(err);
-      setPreviewResults(null);
-    } finally {
-      setIsPreviewLoading(false);
-    }
-  };
+    setFiles(selectedFiles);
+    void scan(selectedFiles);
+  }
 
-  // Re-scan if institution changes and files are already chosen
-  useEffect(() => {
-    if (selectedFiles && selectedFiles.length > 0) {
-      let isCancelled = false;
-      setIsPreviewLoading(true);
-      previewInvoices({
-        invoices: selectedFiles,
-        institution: currentInstitution || BankInstitutions.GENERAL_VN,
-        allowCloud,
-      })
-        .then((res) => {
-          if (!isCancelled) setPreviewResults(res);
-        })
-        .catch(() => {
-          if (!isCancelled) setPreviewResults(null);
-        })
-        .finally(() => {
-          if (!isCancelled) setIsPreviewLoading(false);
-        });
-      return () => {
-        isCancelled = true;
-      };
-    }
-  }, [currentInstitution, allowCloud]);
+  function editDraft(index: number, changes: Partial<InvoiceDraft>) {
+    setDrafts((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, ...changes } : item));
+  }
 
-  const { mutateAsync, isPending } = useMutation({
+  const { mutate, isPending, error, reset } = useMutation({
     mutationFn: uploadInvoices,
-    onSuccess: (res) => {
-      setSearchParams((state) => {
-        state.delete("invoice");
-        return state;
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["transactions"],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["wallet"],
-      });
-      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
-      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
-      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
-      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
-      queryClient.invalidateQueries({
-        queryKey: ["budgets"],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["budget_summary"],
-      });
-
-      const imported = res?.imported || [];
-      let successMsg = t("invoice_import_success");
-      if (imported.length === 1 && (imported[0].title || imported[0].formatted_value)) {
-        const it = imported[0];
-        const detailParts: string[] = [];
-        if (it.title) detailParts.push(it.title);
-        if (it.formatted_value) detailParts.push(it.formatted_value);
-        if (it.date) detailParts.push(it.date);
-        successMsg = language === "vi"
-          ? `Đã nhập hoá đơn: ${detailParts.join(" • ")}`
-          : `Imported invoice: ${detailParts.join(" • ")}`;
-      } else if (imported.length > 1) {
-        successMsg = language === "vi"
-          ? `Đã nhập thành công ${imported.length} hoá đơn!`
-          : `Successfully imported ${imported.length} invoices!`;
+    onSuccess: ({ imported = [] }) => {
+      for (const key of ["transactions", "wallet", "wallets", "cashflow_forecast", "report_summary", "report_transactions", "budgets", "budget_summary"]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
       }
-
-      enqueueSnackbar(successMsg, {
-        variant: "success",
-        autoHideDuration: 4500,
-        anchorOrigin: { horizontal: "right", vertical: "bottom" },
+      setSearchParams((params) => {
+        params.delete("invoice");
+        return params;
       });
-    },
-    onError: (err: any) => {
-      const isParseError =
-        err?.response?.data?.message?.includes("phân tích") ||
-        err?.response?.data?.message?.includes("parse");
-      const errorMsg = !err?.response
-        ? t("no_server_response")
-        : isParseError
-        ? t("err_invoice_parse")
-        : t("err_invoice_save");
-      enqueueSnackbar(errorMsg, {
-        variant: "error",
-        autoHideDuration: 3500,
-        anchorOrigin: { horizontal: "right", vertical: "bottom" },
-      });
+      enqueueSnackbar(t("invoice_review_saved", { count: imported.length }), { variant: "success" });
     },
   });
 
-  async function importFiles(data: NewInvoiceImportFormData) {
-    await mutateAsync({
-      invoices: data.invoices,
-      institution: data.institution,
-      allowCloud,
-      type: data?.type,
-      label: data?.label,
-      updateWallet: data?.updateWallet,
+  const ready = files && drafts.length === files.length && drafts.every(
+    ({ title, value, date }) => title.trim() && invoiceAmount(value) && date?.isValid()
+  );
+
+  const duplicateFiles = isAxiosError<{ code: string; files?: string[] }>(error)
+    && error.response?.data?.code === "duplicate_invoice"
+    ? error.response.data.files ?? [] : [];
+
+  function submit(allowDuplicate = false) {
+    if (!files) {
+      if (!fileError) setFileError(t("err_invoice_req"));
+      return;
+    }
+    if (!ready || isScanning || isPending) return;
+    const reviewedInvoices = drafts.map(({ title, value, date }) => ({
+      title: title.trim(), value: invoiceAmount(value), date: date?.format("YYYY-MM-DD") ?? "",
+    }));
+    const signature = JSON.stringify({ walletId, type, label, reviewedInvoices });
+    if (submissionRef.current?.signature !== signature) {
+      const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+        byte.toString(16).padStart(2, "0")
+      ).join("");
+      submissionRef.current = { signature, key };
+    }
+    mutate({
+      invoices: files, label: label || undefined, type, updateWallet: true,
+      reviewedInvoices, idempotencyKey: submissionRef.current.key, allowDuplicate,
     });
   }
 
   return (
-    <form
-      onSubmit={handleSubmit(importFiles)}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 20,
-        width: "500px",
-        maxWidth: "100%",
-        marginTop: 10,
-      }}
-    >
-      <FormControlLabel control={<Checkbox checked={allowCloud} onChange={event => setAllowCloud(event.target.checked)} />} label={t("cloud_ocr_consent")} />
-      <Typography variant="caption" color="text.secondary">{t("cloud_ocr_hint")}</Typography>
-      <Controller
-        name="invoices"
-        control={control}
-        render={() => (
-          <FormControl sx={{ width: "100%" }}>
-            <TextField
-              fullWidth
-              autoFocus
-              type="file"
-              helperText={
-                errors.invoices
-                  ? errors.invoices.message === "err_file_size"
-                    ? t("err_file_size")
-                    : errors.invoices.message === "err_file_type"
-                    ? t("err_file_type")
-                    : t("err_invoice_req")
-                  : t("invoice_file_tip")
-              }
-              error={!!errors.invoices}
-              onChange={(e: any) => {
-                handleFileChange(e.target.files);
-              }}
-              size="small"
-              inputProps={{
-                multiple: true,
-                accept: ".pdf,.png,.jpg,.jpeg,.webp,image/*",
-                "aria-label": t("upload_invoice"),
-              }}
-            />
-          </FormControl>
-        )}
-      />
-
-      {/* Loading state when scanning image */}
-      {isPreviewLoading && (
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 1.5,
-            p: 1.5,
-            borderRadius: 2,
-            backgroundColor: "rgba(0, 134, 58, 0.05)",
-            border: "1px dashed #00863A",
+    <Box component="form" sx={{ width: 540, maxWidth: "100%", mt: 1 }}
+      onSubmit={(event) => { event.preventDefault(); submit(); }}>
+      <Stack spacing={2}>
+        <Typography variant="body2" color="text.secondary">
+          {t("transaction_wallet_context", { name: wallet?.name ?? "" })}
+        </Typography>
+        <TextField select size="small" label={t("bank_institution")} value={institution}
+          disabled={isScanning || isPending}
+          onChange={(event) => setInstitution(event.target.value as BankInstitutions)}>
+          {Object.values(BankInstitutions).map((bank) => <MenuItem key={bank} value={bank}>{bank}</MenuItem>)}
+        </TextField>
+        <TextField type="file" size="small" disabled={isPending} error={!!fileError}
+          helperText={fileError || `${t("invoice_file_tip")} ${t("invoice_image_processing_notice")}`}
+          onChange={(event) => {
+            reset();
+            selectFiles((event.target as HTMLInputElement).files);
           }}
-        >
-          <CircularProgress size={18} sx={{ color: "#48cc90" }} />
-          <Typography variant="body2" sx={{ color: "#48cc90", fontWeight: 500 }}>
-            {language === "vi"
-              ? "Đang quét và đọc thông tin trong ảnh..."
-              : "Scanning and extracting information from image..."}
-          </Typography>
-        </Box>
-      )}
-
-      {/* Extracted Information Message Box */}
-      {!isPreviewLoading && previewResults && previewResults.length > 0 && (
-        <Box
-          sx={{
-            p: 2,
-            borderRadius: 2,
-            backgroundColor: "rgba(0, 134, 58, 0.08)",
-            border: "1px solid #00863A",
+          inputProps={{
+            multiple: true, accept: ".pdf,.png,.jpg,.jpeg,.webp", "aria-label": t("upload_invoice"),
           }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
-            <CheckCircleIcon sx={{ color: "#48cc90", fontSize: 20 }} />
-            <Typography variant="subtitle2" fontWeight={700} sx={{ color: "#48cc90" }}>
-              {language === "vi"
-                ? "Đã đọc được thông tin trong ảnh:"
-                : "Successfully read from image:"}
-            </Typography>
-          </Box>
-
-          {previewResults.map((item, idx) => {
-            const hasData = item.value || item.formatted_date || (item.title && item.title !== "Giao dịch chuyển khoản");
-            return (
-              <Box
-                key={idx}
-                sx={{
-                  mt: idx > 0 ? 1.5 : 0,
-                  pt: idx > 0 ? 1.5 : 0,
-                  borderTop: idx > 0 ? "1px dashed rgba(255,255,255,0.15)" : "none",
-                }}
-              >
-                {previewResults.length > 1 && (
-                  <Typography variant="caption" sx={{ color: grey[400], fontWeight: 600 }}>
-                    {item.file_name}:
-                  </Typography>
-                )}
-                {hasData ? (
-                  <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, mt: 0.5 }}>
-                    <Typography variant="body2" sx={{ color: grey[200] }}>
-                      • <strong>{language === "vi" ? "Tiêu đề / Lời nhắn" : "Title / Note"}:</strong>{" "}
-                      <span>{item.title || "—"}</span>
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: grey[200] }}>
-                      • <strong>{language === "vi" ? "Số tiền" : "Amount"}:</strong>{" "}
-                      <span style={{ color: "#48cc90", fontWeight: 700, fontSize: "15px" }}>
-                        {item.formatted_value || "—"}
-                      </span>
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: grey[200] }}>
-                      • <strong>{language === "vi" ? "Ngày giao dịch" : "Date"}:</strong>{" "}
-                      <span>{item.formatted_date || "—"}</span>
-                    </Typography>
-                  </Box>
-                ) : (
-                  <Typography variant="caption" sx={{ color: paletteTokens.warning, mt: 0.5, display: "block" }}>
-                    {language === "vi"
-                      ? "⚠️ Ảnh mờ hoặc chưa nhận diện rõ chữ số. Hệ thống sẽ tự phân tích lại khi bấm Nhập hoá đơn."
-                      : "⚠️ Could not clearly extract fields. System will re-attempt upon submit."}
-                  </Typography>
-                )}
-              </Box>
-            );
-          })}
-        </Box>
-      )}
-
-      <Controller
-        name="institution"
-        control={control}
-
-        render={({ field: { onChange, value } }) => (
-          <FormControl fullWidth size="small">
-            <InputLabel id="import-bank-institution-label">
-              {t("bank_institution")}
-            </InputLabel>
-            <Select
-              labelId="import-bank-institution-label"
-              id="import-bank-institution-select"
-              value={value}
-              label={t("bank_institution")}
-              onChange={onChange}
-            >
-              {Object.values(BankInstitutions).map((item, index) => {
-                return (
-                  <MenuItem key={index} value={item}>
-                    {item}
-                  </MenuItem>
-                );
-              })}
-            </Select>
-          </FormControl>
-        )}
-      />
-
-      <Controller
-        name="label"
-        control={control}
-        render={({ field: { onChange, value } }) => (
-          <FormControl fullWidth size="small">
-            <InputLabel id="import-label-select-label">
-              {t("col_label")}
-            </InputLabel>
-            <Select<number | string>
-              labelId="import-label-select-label"
-              id="import-label-select"
-              value={
-                value !== undefined && value !== null && value !== ""
-                  ? Number(value)
-                  : ""
-              }
-              label={t("col_label")}
-              onChange={(e) =>
-                onChange(
-                  e.target.value === "" ? undefined : Number(e.target.value)
-                )
-              }
-            >
-              <MenuItem value="">
-                <em>{t("uncategorized")}</em>
-              </MenuItem>
-              {labels?.map((item) => (
-                <MenuItem key={item.id} value={Number(item.id)}>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <Box
-                      sx={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: "50%",
-                        backgroundColor: item.color,
-                      }}
-                    />
-                    {item.name}
-                  </Box>
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        )}
-      />
-
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "flex-start",
-        }}
-      >
-        <Typography component="h2">{t("global_optional_options")}</Typography>
-        <Tooltip
-          title={t("global_options_tooltip")}
-          arrow
-          placement="top"
-        >
-          <HelpOutlineRounded
-            sx={{
-              fontSize: "16px",
-              marginLeft: 0.5,
-            }}
-          />
-        </Tooltip>
-      </Box>
-
-      <Controller
-        name="type"
-        control={control}
-        render={({ field: { onChange, value, name } }) => (
-          <FormControl>
-            <FormLabel
-              sx={{ mb: 1, "&.Mui-disabled": { color: "white" } }}
-              disabled={true}
-              about="teste"
-            >
-              {t("type")}
-            </FormLabel>
-            <RadioGroup
-              defaultValue={undefined}
-              name={name}
-              value={value}
-              onChange={onChange}
-            >
-              {Object.values(TypeOption).map((item, i) => {
-                return (
-                  <FormControlLabel
-                    key={i}
-                    value={item}
-                    control={<Radio />}
-                    label={typeOptionMask(item, language)}
-                    sx={{
-                      backgroundColor: grey[900],
-                      p: 1,
-                      m: 0.5,
-                      borderRadius: 2,
-                    }}
-                  />
-                );
-              })}
-            </RadioGroup>
-          </FormControl>
-        )}
-      />
-      <FormGroup>
-        <FormControlLabel
-          control={
-            <Controller
-              name="updateWallet"
-              control={control}
-              render={({ field: { onChange, value, name } }) => (
-                <Checkbox
-                  name={name}
-                  checked={value}
-                  onChange={onChange}
-                  inputProps={{ "aria-label": "controlled" }}
-                />
-              )}
-            />
-          }
-          label={t("update_wallet")}
         />
-      </FormGroup>
-
-      <Button
-        type="submit"
-        variant="contained"
-        disabled={isPending || isPreviewLoading}
-        startIcon={isPending ? <CircularProgress size={16} color="inherit" /> : null}
-      >
-        {isPending
-          ? (language === "vi" ? "Đang nhập hoá đơn..." : "Importing...")
-          : t("import_btn")}
-      </Button>
-
-    </form>
+        {isScanning && <Stack role="status" direction="row" spacing={1} alignItems="center">
+          <CircularProgress size={18} />
+          <Typography variant="body2">{t("invoice_reading")}</Typography>
+        </Stack>}
+        {scanStatus === "error" && <Alert severity="error">{t("invoice_preview_error")}</Alert>}
+        {scanStatus === "partial" && <Alert severity="warning">{t("invoice_preview_partial")}</Alert>}
+        {scanStatus === "complete" && <Typography component="h3" variant="subtitle2">
+          {t("invoice_review_heading")}
+        </Typography>}
+        {files && !isScanning && <Stack direction="row" flexWrap="wrap" useFlexGap gap={0.5}>
+          <Button type="button" size="small" disabled={isPending} onClick={() => void scan(files)}>
+            {t(scanStatus === "error" ? "retry_load" : "invoice_rescan")}
+          </Button>
+          {drafts.length === 0 && <Button type="button" size="small" disabled={isPending} onClick={() => {
+            setDrafts(Array.from(files, () => ({ ...blankInvoice })));
+            setScanStatus("idle");
+          }}>{t("invoice_manual")}</Button>}
+        </Stack>}
+        {drafts.map((item, index) => (
+          <Stack component="fieldset" key={index} spacing={1.5} disabled={isScanning || isPending}
+            sx={{ minWidth: 0, m: 0, p: 1.5, border: "1px solid", borderColor: "divider", borderRadius: 2 }}>
+            <Typography component="legend" variant="body2" sx={{ maxWidth: "100%", overflowWrap: "anywhere" }}>
+              {files?.[index]?.name}
+            </Typography>
+            <TextField size="small" required fullWidth label={t("title")} value={item.title}
+              disabled={isScanning || isPending} inputProps={{ maxLength: 100 }}
+              onChange={(event) => editDraft(index, { title: event.target.value })} />
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+              <TextField size="small" required fullWidth label={t("amount")} value={item.value}
+                disabled={isScanning || isPending} inputProps={{ inputMode: "decimal" }}
+                error={!!item.value && !invoiceAmount(item.value)}
+                onChange={(event) => {
+                  const raw = event.target.value;
+                  editDraft(index, { value: /^[\d.,]*$/.test(raw) ? formatCurrency(raw) : raw });
+                }} />
+              <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale={language}
+                localeText={language === "vi" ? viVN.components.MuiLocalizationProvider.defaultProps.localeText : undefined}>
+                <DatePicker label={t("date")} value={item.date} format={dateFormat}
+                  disabled={isScanning || isPending} onChange={(date) => editDraft(index, { date })}
+                  slotProps={{ textField: { size: "small", required: true, fullWidth: true } }} />
+              </LocalizationProvider>
+            </Stack>
+          </Stack>
+        ))}
+        <TextField select size="small" label={t("col_label")} value={label} disabled={isPending}
+          onChange={(event) => setLabel(event.target.value)}>
+          <MenuItem value="">{t("uncategorized")}</MenuItem>
+          {labels?.map((item) => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
+        </TextField>
+        <TextField select size="small" label={t("type")} value={type} disabled={isPending}
+          onChange={(event) => setType(event.target.value as TypeOption)}>
+          {Object.values(TypeOption).map((item) => <MenuItem key={item} value={item}>{typeOptionMask(item, language)}</MenuItem>)}
+        </TextField>
+        {duplicateFiles.length > 0 ? (
+          <Alert severity="warning">
+            {t("invoice_possible_duplicate", { files: duplicateFiles.join(", ") })}
+            <Box mt={1}>
+              <Button type="button" disabled={!ready || isPending || isScanning} onClick={() => submit(true)}>
+                {t("invoice_confirm_duplicate")}
+              </Button>
+            </Box>
+          </Alert>
+        ) : error && <Alert severity="error">{t("err_invoice_save")}</Alert>}
+        <Button type="submit" variant="contained" disabled={isPending || isScanning || (!!files && !ready)}
+          startIcon={isPending ? <CircularProgress size={16} color="inherit" /> : undefined}>
+          {t(isPending ? "invoice_saving" : "import_btn")}
+        </Button>
+      </Stack>
+    </Box>
   );
 }
 

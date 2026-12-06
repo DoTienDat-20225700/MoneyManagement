@@ -379,32 +379,33 @@ class CashFlowForecastAPITestCase(TestCase):
         # Kiểm tra ngưỡng SLA 350ms
         self.assertLess(avg_ms, 350.0, f"Benchmark exceeded 350ms: {avg_ms:.2f} ms")
 
-    def test_integration_credit_card_billed_statement_appears_on_due_date(self):
-        """Ví mặc định ghi nhận sự kiện thanh toán sao kê thẻ tín dụng đúng ngày payment_due_date."""
+    def test_integration_credit_card_statement_is_routed_to_the_payment_wallet(self):
+        from unittest.mock import patch
+
         from hubModels.models import CreditCardDetails, Wallet
 
-        today = timezone.localdate()
-        # Đặt ngày sao kê đã qua (10 ngày trước) và ngày đến hạn trong horizon 30 ngày
-        stmt_day = min(28, max(1, (today - datetime.timedelta(days=5)).day))
-        due_day = min(28, max(1, (today + datetime.timedelta(days=10)).day))
+        today = datetime.date(2026, 12, 7)
+        due_date = datetime.date(2026, 12, 17)
+        secondary = Wallet.objects.create(user=self.user, name='Ví phụ', current_amount=1000000)
         credit_wallet = Wallet.objects.create(
-            user=self.user,
-            name="Thẻ Visa Test",
-            wallet_type="CREDIT",
-            current_amount=Decimal("8000000.00"),
+            user=self.user, name='Thẻ Visa Test', wallet_type='CREDIT', current_amount=8000000,
         )
         card = CreditCardDetails.objects.create(
-            wallet=credit_wallet,
-            credit_limit=Decimal("10000000.00"),
-            statement_day=stmt_day,
-            payment_due_day=due_day,
+            wallet=credit_wallet, credit_limit=10000000, statement_day=20, payment_due_day=17,
         )
-        summary = card.get_statement_summary(as_of_date=today)
-        due_date = datetime.date.fromisoformat(summary['payment_due_date'])
 
-        res = CashFlowForecastService.forecast(self.wallet, days=30)
-        self.assertGreater(summary['billed_statement_balance'], Decimal('0.00'))
-        self.assertTrue(today <= due_date <= today + datetime.timedelta(days=30))
-        pt = next((p for p in res.daily_timeline if p['date'] == due_date), None)
-        self.assertIsNotNone(pt)
-        self.assertIn('CREDIT_CARD', [e['source'] for e in pt['fixed_events']])
+        def statement_dates(wallet):
+            forecast = CashFlowForecastService.forecast(wallet, days=30)
+            return [point['date'] for point in forecast.daily_timeline
+                    if any(event['source'] == 'CREDIT_CARD' for event in point['fixed_events'])]
+
+        with patch('hubModels.services.forecasting_inputs.timezone.localdate', return_value=today):
+            self.assertEqual(statement_dates(self.wallet), [])
+            self.assertEqual(statement_dates(secondary), [])
+            card.payment_wallet = secondary
+            card.save(update_fields=['payment_wallet'])
+            self.assertEqual(statement_dates(self.wallet), [])
+            self.assertEqual(statement_dates(secondary), [due_date])
+            card.payment_due_day = 5
+            card.save(update_fields=['payment_due_day'])
+            self.assertEqual(statement_dates(secondary), [today])

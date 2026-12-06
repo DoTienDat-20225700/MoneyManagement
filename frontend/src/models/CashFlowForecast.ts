@@ -3,7 +3,7 @@ export type RiskLevel = "SAFE" | "WARNING" | "CRITICAL";
 export interface FixedEventItem {
   title: string;
   amount: string;
-  source: "RECURRING" | "DEBT" | "INSTALLMENT";
+  source: "RECURRING" | "DEBT" | "INSTALLMENT" | "CREDIT_CARD";
 }
 
 export interface DailyTimelinePoint {
@@ -28,6 +28,7 @@ export interface RecommendationItem {
 
 export interface CashFlowForecastResponse {
   horizon_days: number;
+  unassigned_credit_cards?: number;
   current_balance: string;
   projected_end_balance: string;
   lowest_balance: string;

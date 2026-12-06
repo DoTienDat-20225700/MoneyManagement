@@ -220,7 +220,7 @@ export default function RebalanceSuggestionDialog({
               {t("rebalance_deficit_amount")}
             </Typography>
             <Typography variant="subtitle1" fontWeight={700} color={paletteTokens.error}>
-              +{formatValue(deficitAmount)} đ
+              +{formatValue(deficitAmount)}
             </Typography>
           </Box>
         </Box>
@@ -333,7 +333,7 @@ export default function RebalanceSuggestionDialog({
                         </Box>
                         <Typography variant="caption" color="text.secondary">
                           {t("rebalance_spent_ratio")}: {item.spent_percentage}% (
-                          {formatValue(item.spent)} / {formatValue(item.amount)} đ)
+                          {formatValue(item.spent)} / {formatValue(item.amount)})
                         </Typography>
                       </Box>
                     </Box>

@@ -14,9 +14,9 @@ export function useWallet() {
     }
   }
 
-  async function updateWallet({ value }: { value: number }) {
+  async function updateWallet(payload: { value: string; previous: number }) {
     try {
-      const response = await axiosPrivate.put("/wallet/", value);
+      const response = await axiosPrivate.put("/wallet/", payload);
       const data = await response.data;
       return data;
     } catch (error: any) {

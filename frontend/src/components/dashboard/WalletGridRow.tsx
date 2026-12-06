@@ -1,24 +1,20 @@
-import CloseIcon from "@mui/icons-material/Close";
-import DoneIcon from "@mui/icons-material/Done";
 import ModeEditIcon from "@mui/icons-material/ModeEdit";
 import { Box, Grid, IconButton, Skeleton, Typography } from "@mui/material";
 import { grey } from "@mui/material/colors";
-import { useState } from "react";
 import { Wallet } from "../../models/Wallet";
 import { paletteTokens } from "../../theme";
 import { formatValue } from "../../utils/utils";
-import EditBalanceForm from "../forms/EditBalanceForm";
 import { useLanguage } from "../../context/LanguageContext";
 
 interface Props {
   wallet?: Wallet;
   isPending: boolean;
   isError: boolean;
+  onEditBalance: () => void;
 }
 
 function WalletGridRow(props: Props) {
   const { t } = useLanguage();
-  const [isEditingBalance, setIsEditingBalance] = useState(false);
 
   return (
     <>
@@ -52,43 +48,17 @@ function WalletGridRow(props: Props) {
             </Typography>
           ) : (
             <Box display="flex" alignItems="center" gap={2}>
-              {!isEditingBalance ? (
-                <Typography component="span" variant="h5" fontWeight={600}>
-                  {formatValue(props.wallet?.current_amount ?? 0)}
-                </Typography>
-              ) : (
-                <EditBalanceForm setState={setIsEditingBalance} />
-              )}
-              <Box display={"flex"}>
-                {isEditingBalance && (
-                  <IconButton
-                    form="editBalance"
-                    sx={{
-                      borderRadius: 2,
-                      color: grey[500],
-                      "&:hover": { backgroundColor: grey[900] },
-                    }}
-                    size="small"
-                    type="submit"
-                    aria-label={t("save")}
-                  >
-                    <DoneIcon />
-                  </IconButton>
-                )}
-
-                <IconButton
-                  onClick={() => setIsEditingBalance(!isEditingBalance)}
-                  sx={{
-                    borderRadius: 2,
-                    color: grey[500],
-                    "&:hover": { backgroundColor: grey[900] },
-                  }}
-                  size="small"
-                  aria-label={isEditingBalance ? t("cancel") : t("edit_balance")}
-                >
-                  {isEditingBalance ? <CloseIcon /> : <ModeEditIcon />}
-                </IconButton>
-              </Box>
+              <Typography component="span" variant="h5" fontWeight={600}>
+                {formatValue(props.wallet?.current_amount ?? 0)}
+              </Typography>
+              <IconButton
+                onClick={props.onEditBalance}
+                sx={{ borderRadius: 2, color: grey[500] }}
+                size="small"
+                aria-label={t("edit_balance")}
+              >
+                <ModeEditIcon />
+              </IconButton>
             </Box>
           )}
         </Box>

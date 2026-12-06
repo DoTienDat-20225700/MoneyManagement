@@ -5,7 +5,7 @@ import { test, expect, navigateTo } from './fixtures';
 import { E2E_API_URL } from './constants';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SCREENSHOTS_DIR = path.resolve(__dirname, '../../docs/graduation_defense/screenshots');
+const SCREENSHOTS_DIR = process.env.E2E_SCREENSHOTS_DIR ?? path.resolve(__dirname, '../../docs/graduation_defense/screenshots');
 
 async function capture(page: Page, filename: string, pathname: string, fullPage = false) {
   // Fail before replacing an illustration if authentication or routing regresses.
@@ -110,10 +110,10 @@ test.describe('Chụp bộ ảnh màn hình toàn bộ các luồng giao diện 
       path.resolve(__dirname, '../../sample_invoices/hoa_don_vietcombank.pdf')
     );
     await previewResponse;
-    await expect(dialog.getByText(/Đã đọc được thông tin trong ảnh/i)).toBeVisible();
-    await expect(dialog.getByText('Thanh toan tien dien thang 10')).toBeVisible();
-    await expect(dialog.getByText('500.000 đ')).toBeVisible();
-    await expect(dialog.getByText('11/10/2026')).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Kiểm tra thông tin đã đọc" })).toBeVisible();
+    await expect(dialog.getByRole('textbox', { name: 'Tiêu đề' })).toHaveValue('Thanh toan tien dien thang 10');
+    await expect(dialog.getByRole('textbox', { name: 'Số tiền' })).toHaveValue('500.000');
+    await expect(dialog.getByPlaceholder('DD/MM/YYYY')).toHaveValue('11/10/2026');
     await capture(safePage, '08_invoices_ocr.png', '/');
   });
 

@@ -85,15 +85,9 @@ Biểu đồ tròn/phân bổ cơ cấu danh mục (`ProfileChart`) sử dụng 
   - `aria-controls` trỏ tới `#main-sidebar-nav` (desktop) hoặc `#mobile-nav-drawer` (mobile).
   - Focus ring rõ ràng: `outline: 2px solid #00863A`, `outline-offset: 2px`.
 
-### 2.4. Quy tắc Tự thu gọn khi Thao tác trong Nội dung (Desktop `>= md`)
-Khi người dùng tương tác với vùng nội dung chính (`<main id="main-content">`), sidebar tự động thu gọn về 72px nhằm mở rộng tối đa không gian làm việc:
-1. **Sự kiện `click`**: Kích hoạt ở sự kiện `click` (sau `mouseup`), đảm bảo phần tử đích đã tiếp nhận thao tác trước khi bố cục dịch chuyển.
-2. **Chỉ chuột / chạm**: Kiểm tra `event.detail > 0` và con trỏ chuột/touch. Nhấn phím `Enter`/`Space` hoặc di chuyển tiêu điểm bằng phím `Tab` hoàn toàn **KHÔNG** làm thu gọn sidebar (đáp ứng WCAG 3.2.1 On Focus).
-3. **Bôi đen văn bản an toàn**: Khi người dùng kéo chuột chọn văn bản (`window.getSelection()`), việc nhả chuột sẽ không gây thu gọn sidebar ngoài ý muốn.
-4. **Phạm vi kiểm soát (DOM Containment)**: Click trong Sidebar, TopBar hoặc các hộp thoại `Dialog`, menu `Popover` (render qua React Portal ra ngoài `<main>`) hoàn toàn không làm sidebar đóng.
-5. **Chống nhấp nháy chuyển động**: Không kích hoạt thu gọn khi sidebar đã ở trạng thái đóng hoặc đang trong quá trình chuyển đổi (`isTransitioningRef`).
-6. **Thời gian chuyển động**: Thời lượng chuyển động ngắn mượt mà `200ms` (`0.2s cubic-bezier(0.4, 0, 0.2, 1)`). Tự động tắt hoàn toàn khi hệ điều hành kích hoạt `prefers-reduced-motion`.
-7. **Đồng bộ vị trí & Xử lý rủi ro Popover**: Lắng nghe sự kiện `transitionend` trên container nội dung chính để phát sự kiện `window.dispatchEvent(new Event('resize'))` đúng MỘT lần duy nhất sau khi animation kết thúc (khi bật `prefers-reduced-motion` thì dispatch ngay lập tức). Đặc biệt, hệ thống chủ động bỏ qua việc tự thu gọn nếu người dùng click vào phần tử kích hoạt Popup/Dropdown/Select/Menu (`[aria-haspopup]`, `[aria-expanded]`, `.MuiSelect-select`, `.MuiAutocomplete-popupIndicator`) hoặc khi đang có Modal/Menu active trong DOM, loại bỏ hoàn toàn rủi ro menu popover bị lệch tọa độ anchor.
+### 2.4. Thu gọn thanh điều hướng trên desktop
+
+Nút hamburger điều khiển trạng thái mở và thu gọn của sidebar. Bố cục giữ nguyên khi người dùng bấm vào nội dung chính. Chuyển động kéo dài 200 ms và được tắt khi hệ điều hành bật `prefers-reduced-motion`. Sau khi đổi chiều rộng, ứng dụng phát sự kiện resize để biểu đồ cập nhật kích thước.
 
 ### 2.5. Chế độ in ấn (`@media print`)
 - Sidebar desktop, Mobile Drawer và TopBar đều tự động ẩn hoàn toàn (`display: none !important`).

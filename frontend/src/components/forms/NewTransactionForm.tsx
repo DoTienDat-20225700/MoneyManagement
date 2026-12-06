@@ -26,6 +26,7 @@ import { grey } from "@mui/material/colors";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { viVN } from "@mui/x-date-pickers/locales/viVN";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { useSnackbar } from "notistack";
@@ -53,7 +54,8 @@ export interface NewTransactionFormProps {
 
 function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
   const { language, dateFormat, t } = useLanguage();
-  const { profile } = useFinance();
+  const { profile, wallets, walletId } = useFinance();
+  const walletName = wallets.find((wallet) => wallet.id === walletId)?.name;
   const queryClient = useQueryClient();
   const { createTransaction } = useTransactions();
   const { checkBudgetImpact } = useBudgets();
@@ -110,7 +112,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
       return;
     }
 
-    const cleanVal = String(watchedValue).replace(/\./g, "").replace(/,/g, "").trim();
+    const cleanVal = String(watchedValue).replace(/\./g, "").replace(/,/g, ".").trim();
     const numVal = Number(cleanVal);
     if (!numVal || isNaN(numVal) || numVal <= 0) {
       setBudgetImpact(null);
@@ -218,16 +220,21 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
   };
 
   return (
-    <form
+    <Box
+      component="form"
       onSubmit={handleSubmit(addNewTransaction)}
-      style={{
+      sx={{
         display: "flex",
         flexDirection: "column",
-        gap: 20,
-        width: "500px",
-        marginTop: 20,
+        gap: 2,
+        width: 500,
+        maxWidth: "100%",
+        mt: 1,
       }}
     >
+      <Typography variant="body2" color="text.secondary">
+        {t("transaction_wallet_context", { name: walletName ?? "" })}
+      </Typography>
       <Controller
         name="title"
         control={control}
@@ -274,6 +281,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
               return state;
             })
           }
+          aria-label={t("add_new_label")}
           sx={{ mb: 3 }}
         >
           <AddIcon />
@@ -283,8 +291,8 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
       <Box
         sx={{
           display: "flex",
-          flexDirection: "row",
-          alignItems: "center",
+          flexDirection: { xs: "column", sm: "row" },
+          alignItems: { xs: "stretch", sm: "flex-start" },
           gap: 2,
         }}
       >
@@ -305,6 +313,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
               variant="outlined"
               size="small"
               placeholder="0"
+              inputProps={{ inputMode: "decimal" }}
               InputProps={{
                 style: { fontSize: "14px", height: "40px" },
                 endAdornment: (
@@ -323,6 +332,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
               <LocalizationProvider
                 dateAdapter={AdapterDayjs}
                 adapterLocale={language}
+                localeText={language === "vi" ? viVN.components.MuiLocalizationProvider.defaultProps.localeText : undefined}
               >
                 <DatePicker
                   label={t("date")}
@@ -332,6 +342,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
                   slotProps={{
                     textField: {
                       size: "small",
+                      fullWidth: true,
                       error: !!errors.date,
                       helperText: errors.date ? t("err_date_req") : " ",
                     },
@@ -386,7 +397,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
                         .replace("{percent}", String(budgetImpact.percent_after))
                         .replace(
                           "{overspent}",
-                          formatValue(budgetImpact.overspent_amount) + " đ"
+                          formatValue(budgetImpact.overspent_amount)
                         )
                     : t("budget_approaching_warning").replace(
                         "{percent}",
@@ -400,10 +411,10 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
                 >
                   {t("budget_after_transaction")}{" "}
                   <strong style={{ color: "#fff" }}>
-                    {formatValue(budgetImpact.spent_after)} đ
+                    {formatValue(budgetImpact.spent_after)}
                   </strong>{" "}
                   / {t("budget_limit_label")}{" "}
-                  {formatValue(budgetImpact.budget_amount)} đ
+                  {formatValue(budgetImpact.budget_amount)}
                 </Typography>
                 <LinearProgress
                   variant="determinate"
@@ -496,7 +507,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
                   name={name}
                   checked={value}
                   onChange={onChange}
-                  inputProps={{ "aria-label": t("update_wallet") }}
+                  inputProps={{ "aria-label": t("recurring_transaction") }}
                 />
               )}
             />
@@ -568,7 +579,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
           onSuccess={handleCloseRebalanceDialog}
         />
       )}
-    </form>
+    </Box>
   );
 }
 

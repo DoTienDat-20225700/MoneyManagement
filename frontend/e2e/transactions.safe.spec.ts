@@ -47,7 +47,7 @@ test.describe('Giao dịch - Kịch bản An toàn (Transactions Safe)', () => {
 
     // Thử tìm kiếm một từ khóa không tồn tại
     await searchInput.fill('TuKhoaKhongTonTai999');
-    await expect(safePage.getByText('Không có dữ liệu')).toBeVisible();
+    await expect(safePage.getByText('Không tìm thấy giao dịch phù hợp.')).toBeVisible();
 
     // Xoá ô tìm kiếm để danh sách hiện lại
     await searchInput.clear();
@@ -144,3 +144,23 @@ test.describe('Giao dịch - Kịch bản An toàn (Transactions Safe)', () => {
   });
 });
 
+test.describe('Giao dịch trên mobile', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('Mobile hiển thị số tiền, ngày và form thêm giao dịch trong khung nhìn', async ({ safePage }) => {
+    await safePage.getByRole('button', { name: 'Mở menu điều hướng' }).click();
+    await safePage.getByRole('link', { name: 'Lịch sử giao dịch' }).click();
+    const firstTransaction = safePage.locator('main ul > li').first();
+    await expect(firstTransaction).toContainText(/[-+]\d[\d.]*đ/);
+    await expect(firstTransaction).toContainText(/\d{2}\/\d{2}\/\d{4}/);
+
+    await safePage.getByRole('button', { name: 'Thêm giao dịch', exact: true }).click();
+    const dialog = safePage.getByRole('dialog');
+    const form = dialog.locator('form');
+    const date = dialog.getByPlaceholder('DD/MM/YYYY');
+    await expect(date).toBeVisible();
+    expect(await form.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    const dateBox = await date.boundingBox();
+    expect(dateBox!.x + dateBox!.width).toBeLessThanOrEqual(390);
+  });
+});

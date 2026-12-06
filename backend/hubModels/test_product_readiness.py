@@ -138,6 +138,34 @@ class ProductReadinessTests(TestCase):
         wallet.refresh_from_db()
         self.assertEqual(wallet.current_amount, before)
 
+    def test_backup_restores_payment_wallet_and_accepts_exports_without_new_fields(self):
+        wallet = self.user.get_wallet()
+        credit_wallet = Wallet.objects.create(user=self.user, name='Card', wallet_type='CREDIT', current_amount=700)
+        card = CreditCardDetails.objects.create(wallet=credit_wallet, payment_wallet=wallet, credit_limit=1000)
+        tx = Transaction.create_from_import(
+            {'value': 100, 'date': '2026-10-11', 'title': 'Receipt'},
+            {'wallet_id': wallet.pk, 'invoice_fingerprint': 'a' * 64},
+            self.user,
+        )
+        backup = self.client.get('/api/account/backup/').json()
+
+        def restore(snapshot):
+            result = self.client.post('/api/account/backup/', {
+                'password': 'Review@2026!', 'backup': snapshot,
+            }, format='json')
+            self.assertEqual(result.status_code, 201)
+            return CreditCardDetails.objects.filter(wallet__user=self.user).order_by('-pk').first()
+
+        restored_card = restore(backup)
+        self.assertNotEqual(restored_card.pk, card.pk)
+        self.assertNotEqual(restored_card.payment_wallet_id, wallet.pk)
+        self.assertEqual(restored_card.payment_wallet.transactions.get().invoice_fingerprint, tx.invoice_fingerprint)
+
+        for record in backup['records']:
+            record['fields'].pop('invoice_fingerprint', None)
+            record['fields'].pop('payment_wallet', None)
+        self.assertIsNone(restore(backup).payment_wallet_id)
+
     def test_backup_rejects_foreign_references_atomically(self):
         backup = self.client.get('/api/account/backup/').json()
         backup['records'][0]['fields']['user'] = 999

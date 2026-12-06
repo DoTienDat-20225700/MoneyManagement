@@ -119,6 +119,34 @@ class TransferAndCreditTestCase(TestCase):
         self.assertEqual(summary['statement_day'], 20 if 'statement_day' in summary else summary['interest_rate_annual'])
         self.assertEqual(summary['wallet_name'], "Thẻ VCB Visa")
 
+    def test_credit_balance_adjustment_respects_credit_limit(self):
+        wallet = Wallet.objects.create(user=self.user, wallet_type='CREDIT', current_amount=700)
+        card = CreditCardDetails.objects.create(wallet=wallet, credit_limit=1000)
+        headers = {'HTTP_X_WALLET_ID': str(wallet.pk)}
+        for amount in ['1500', '-1']:
+            response = self.client.put('/api/wallet/', {'value': amount, 'previous': 700}, format='json', **headers)
+            self.assertEqual(response.status_code, 422)
+        wallet.refresh_from_db()
+        self.assertEqual(wallet.current_amount, Decimal('700'))
+        self.assertEqual(CreditCardDetails.objects.get(pk=card.pk).get_statement_summary()['total_outstanding_debt'], 300)
+        self.assertEqual(self.client.put('/api/wallet/', {'value': '900', 'previous': 700}, format='json', **headers).status_code, 200)
+
+    def test_only_owned_non_credit_wallet_can_pay_statements(self):
+        wallet = Wallet.objects.create(user=self.user, wallet_type='CREDIT', current_amount=700)
+        card = CreditCardDetails.objects.create(wallet=wallet, credit_limit=1000)
+        other_user = self.factory.create_user(email='other-card-owner@example.com')
+        for source in (wallet, other_user.get_wallet()):
+            response = self.client.patch('/api/credit-cards/', {
+                'wallet_id': wallet.pk, 'payment_wallet_id': source.pk,
+            }, format='json')
+            self.assertEqual(response.status_code, 400)
+        response = self.client.patch('/api/credit-cards/', {
+            'wallet_id': wallet.pk, 'payment_wallet_id': self.wallet_2.pk,
+        }, format='json')
+        self.assertEqual(response.status_code, 200)
+        card.refresh_from_db()
+        self.assertEqual(card.payment_wallet, self.wallet_2)
+
     def test_scheduled_job_log(self):
         """Kiểm thử lưu vết kiểm toán ScheduledJobLog."""
         from django.utils import timezone

@@ -66,6 +66,11 @@ def restore_account(user, payload):
         key = (model, pk)
         if key in indexed:
             raise ValidationError('Bản sao lưu chứa bản ghi trùng lặp.')
+        # Version 1 exports made before invoice tracking and card routing.
+        if model is Transaction:
+            fields = {'invoice_fingerprint': '', **fields}
+        if model is CreditCardDetails:
+            fields = {'payment_wallet': None, **fields}
         expected = {
             field.name for field in model._meta.fields if not field.primary_key}
         if set(fields) != expected:
@@ -146,6 +151,10 @@ def restore_account(user, payload):
                     raise ValidationError('Chuyển tiền không hợp lệ.')
             if model is CreditCardDetails:
                 Transaction._parse_value(instance.credit_limit)
+                if instance.wallet.wallet_type != 'CREDIT' or not 0 <= instance.wallet.current_amount <= instance.credit_limit:
+                    raise ValidationError('Hạn mức khả dụng của thẻ không hợp lệ.')
+                if instance.payment_wallet_id and instance.payment_wallet.wallet_type == 'CREDIT':
+                    raise ValidationError('Ví thanh toán sao kê phải là ví thường hoặc ví tiết kiệm.')
                 if not (1 <= instance.statement_day <= 31 and 1 <= instance.payment_due_day <= 31):
                     raise ValidationError('Ngày sao kê không hợp lệ.')
             # raw=True preserves snapshot balances/timestamps and bypasses business

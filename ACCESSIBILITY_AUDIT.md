@@ -123,11 +123,10 @@ Bộ test Node.js tích hợp sẵn (`node --test scripts/contrast.test.mjs`):
 - `✔ Navigation Logic: aria-current matching correctly handles exact root and sub-routes`
 - `✔ Sidebar Contrast: Hamburger button icon (#e0e0e0) and focus outline meet WCAG 2.2 Non-text (>= 3.0:1)`
 - `✔ Navigation State: Default state is OPEN without localStorage read/write`
-- `✔ Navigation Logic: Content click-to-collapse rules`
 - `✔ Route Isolation: AuthRoot and unauthenticated routes do not include AppDrawer`
 - `✔ A11Y-014: Heading hierarchy strictly structured without h1->h5 jump`
 - `✔ A11Y-015: Bulk delete button satisfies WCAG 2.5.3 and includes item count in name and visible label`
 - `✔ A11Y-016: ApexCharts configurations respect prefers-reduced-motion`
 
-**Tổng: 20 / 20 tests passed (100%)**.
+**Tổng: 19 kiểm tra Node.js**. Hành vi thu gọn qua nút menu được kiểm tra trong Playwright.
 

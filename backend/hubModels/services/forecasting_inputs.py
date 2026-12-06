@@ -387,22 +387,24 @@ def get_credit_card_events(
     today: Optional[date] = None,
 ) -> List[FixedEvent]:
     """
-    Generate upcoming credit card statement payment outflows on a REGULAR wallet.
+    Generate statement outflows only on their configured payment wallet.
     """
-    if wallet.wallet_type != 'REGULAR':
+    if wallet.wallet_type == 'CREDIT':
         return []
     if today is None:
         today = timezone.localdate()
 
     events: List[FixedEvent] = []
-    cards = CreditCardDetails.objects.filter(wallet__user_id=wallet.user_id).select_related('wallet')
+    cards = CreditCardDetails.objects.filter(
+        wallet__user_id=wallet.user_id, payment_wallet=wallet,
+    ).select_related('wallet')
     for card in cards:
         summary = card.get_statement_summary(as_of_date=today)
         billed = summary['billed_statement_balance']
         if billed <= Decimal('0.00'):
             continue
-        due_date = date.fromisoformat(summary['payment_due_date'])
-        if start <= due_date <= end:
+        due_date = max(start, date.fromisoformat(summary['payment_due_date']))
+        if due_date <= end:
             events.append(FixedEvent(
                 date=due_date,
                 title=f"Thanh toán sao kê {card.wallet.name}",

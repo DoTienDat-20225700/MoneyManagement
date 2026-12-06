@@ -4,6 +4,7 @@ import {
   InputLabel,
   MenuItem,
   Select,
+  Skeleton,
   Typography,
 } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
@@ -41,10 +42,10 @@ function CurrentMonthChart() {
 
   type PromiseType<T> = T extends Promise<infer U> ? U : T;
 
-  const { data: transactions } = useQuery({
+  const { data: transactions, isPending, isError } = useQuery({
     queryKey: ["transactions", startDate],
     queryFn: () => getTransactions(0, 1, startDate, endDate),
-  }) as { data: PromiseType<Transaction[]>; isLoading: boolean };
+  }) as { data: PromiseType<Transaction[]> | undefined; isPending: boolean; isError: boolean };
 
   const state = useMemo(() => {
     return {
@@ -174,7 +175,9 @@ function CurrentMonthChart() {
         </FormControl>
       </Box>
 
-      {lineChartData.every((obj) => obj.y === 0) ? (
+      {isPending ? (
+        <Skeleton variant="rounded" height={260} sx={{ mt: 2 }} />
+      ) : isError || lineChartData.every((obj) => obj.y === 0) ? (
         <Typography
           component="p"
           variant="body1"
@@ -185,7 +188,7 @@ function CurrentMonthChart() {
             textAlign: "center",
           }}
         >
-          {t("unable_to_load_chart")}
+          {t(isError ? "unable_to_load_data" : "expense_chart_empty")}
         </Typography>
       ) : (
         <Chart

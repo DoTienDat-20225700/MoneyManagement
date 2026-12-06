@@ -1,11 +1,11 @@
 import datetime
 import json
 import logging
+import math
 import os
 import re
 from abc import abstractmethod, ABC
 from typing import Dict, Optional, Iterator
-from django.utils import timezone
 
 from pypdf import PdfReader
 from PIL import Image, ImageEnhance
@@ -224,10 +224,10 @@ def get_ocr_passes(image_path: str) -> Iterator[str]:
         except Exception:
             pass
 
-        # Pass 2: Upscaled x2 (nếu ảnh nhỏ hơn 1500px)
+        # Pass 2: Upscaled LANCZOS (phóng to tới ~1000px cho ảnh nhỏ, x1.5 nếu < 1500px)
         w, h = orig.size
         if w < 1500:
-            scale = 2.0 if w < 800 else 1.5
+            scale = max(2.0, min(4.0, 1000.0 / max(1, w))) if w < 800 else 1.5
             up_img = orig.resize((int(w * scale), int(h * scale)), Image.Resampling.LANCZOS)
             try:
                 t2 = pytesseract.image_to_string(up_img, lang='vie+eng')
@@ -297,9 +297,10 @@ class InvoiceProcessor(ABC):
                 if gemini_result.get('title'):
                     invoice_dict['title'] = gemini_result.get('title')
             else:
-                # 2. Fallback sang Tesseract Multi-pass OCR (dừng sớm khi đã có cả số tiền và ngày)
+                # 2. Fallback sang Tesseract Multi-pass OCR (chọn pass có điểm đầy đủ nhất, chỉ dừng sớm khi đủ cả value, date và title)
                 any_pass = False
                 best_candidate = None
+                best_score = -1
                 first_candidate = None
                 for ocr_text in get_ocr_passes(file_path):
                     any_pass = True
@@ -307,12 +308,19 @@ class InvoiceProcessor(ABC):
                     if first_candidate is None:
                         first_candidate = candidate_dict
                     parsed_val = parse_amount(candidate_dict.get('value'))
-                    if parsed_val > 0:
-                        if best_candidate is None:
-                            best_candidate = candidate_dict
-                        if parse_date(candidate_dict.get('date')):
-                            best_candidate = candidate_dict
-                            break
+                    has_date = bool(parse_date(candidate_dict.get('date')))
+                    title_str = (candidate_dict.get('title') or '').strip()
+                    score = (
+                        (100 if parsed_val > 0 else 0)
+                        + (20 if has_date else 0)
+                        + (10 if title_str else 0)
+                        + min(10, len(title_str) // 4)
+                    )
+                    if score > best_score:
+                        best_score = score
+                        best_candidate = candidate_dict
+                    if parsed_val > 0 and has_date:
+                        break
 
                 if not any_pass:
                     raise InvoiceProcessingException()
@@ -339,16 +347,10 @@ class InvoiceProcessor(ABC):
         if invoice_dict.get('value') is not None:
             invoice_dict['value'] = parse_amount(invoice_dict.get('value'))
 
-        # Chuẩn hoá ngày giao dịch (nếu ảnh không có ngày thì lấy ngày hiện tại theo múi giờ ứng dụng)
-        today = timezone.localdate()
-        if invoice_dict.get('date') is not None:
-            parsed = parse_date(invoice_dict.get('date'))
-            invoice_dict['date'] = parsed if parsed else today
-        else:
-            invoice_dict['date'] = today
-
-        # Kiểm tra tính hợp lệ của số tiền
-        if not invoice_dict.get('value') or invoice_dict.get('value') <= 0:
+        invoice_dict['date'] = parse_date(invoice_dict.get('date'))
+        if not invoice_dict.get('value') or not math.isfinite(invoice_dict['value']) or invoice_dict['value'] <= 0:
+            invoice_dict['value'] = None
+        if not invoice_dict['value'] and not invoice_dict['date']:
             raise InvoiceProcessingException()
 
         return invoice_dict
@@ -465,7 +467,9 @@ class VietnameseInvoiceProcessor(InvoiceProcessor):
                 # Bỏ qua dòng số tiền
                 if re.search(r'[\d.,]+\s*(?:vnd|vnđ|đ)', low) or re.match(r'^[+\-]?\s*[\d.,\s]+$', line):
                     continue
-                # Bỏ qua dòng trạng thái / nút bấm hệ thống
+                # Bỏ qua dòng trạng thái / nút bấm hệ thống (kể cả biến thể OCR của "Chuyển tiền thành công")
+                if any(term in low for term in ['thành công', 'thanh cong', 'thònh công', 'thônh công', 'giao dịch thành', 'giao dich thanh']):
+                    continue
                 if any(term in low for term in system_terms) and 'chuyen tien' not in low and 'chuyển tiền' not in low and 'thanh toan' not in low:
                     continue
                 cleaned_line = re.sub(r'[^a-zA-Z0-9\sÀ-ỹ]', '', line).strip()

@@ -3,6 +3,7 @@ import {
   Box,
   Button,
   Chip,
+  Checkbox,
   CircularProgress,
   Dialog,
   DialogContent,
@@ -18,8 +19,13 @@ import {
   RadioGroup,
   Select,
   TextField,
+  Skeleton,
+  Stack,
+  TablePagination,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { paletteTokens } from "../theme";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -49,7 +55,7 @@ import {
 } from "../models/Transaction";
 import { TypeOption } from "../enums/Enums";
 import dayjs from "dayjs";
-import { formatCurrency, formatValue } from "../utils/utils";
+import { formatCurrency, formatValue, parseCurrencyInput } from "../utils/utils";
 import { useLanguage } from "../context/LanguageContext";
 
 const DASHBOARD_MAX_ROWS = 3;
@@ -60,10 +66,14 @@ interface Props {
   limit?: number;
   hideActions?: boolean;
   defaultPageSize?: number;
+  emptyMessage?: string;
+  loading?: boolean;
 }
 
 function LatestTransactions(props: Props) {
   const { language, dateFormat, t } = useLanguage();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const queryClient = useQueryClient();
   const { deleteTransaction, updateTransaction } = useTransactions();
   const { getLabels } = useLabels();
@@ -89,15 +99,23 @@ function LatestTransactions(props: Props) {
   const [confirmBulkOpen, setConfirmBulkOpen] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
+  const [mobilePage, setMobilePage] = useState(0);
+  const [mobilePageSize, setMobilePageSize] = useState(props.defaultPageSize ?? 25);
+  const localeText = language === "vi"
+    ? viVN.components.MuiDataGrid.defaultProps.localeText
+    : enUS.components.MuiDataGrid.defaultProps.localeText;
+  const visibleRowIds = new Set(props.data?.map(({ id }) => id));
+  const selectedIds = rowSelectionModel.filter((id) => visibleRowIds.has(Number(id)));
+
   const bulkDeleteLabel =
-    rowSelectionModel.length === 1
+    selectedIds.length === 1
       ? t("delete_selected_transactions_one")
-      : t("delete_selected_transactions_other", { count: rowSelectionModel.length });
+      : t("delete_selected_transactions_other", { count: selectedIds.length });
 
   const handleBulkDelete = async () => {
     setIsBulkDeleting(true);
     try {
-      for (const id of rowSelectionModel) {
+      for (const id of selectedIds) {
         await deleteTransaction({ transactionId: Number(id) });
       }
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
@@ -192,11 +210,10 @@ function LatestTransactions(props: Props) {
         typeof item.value === "string"
           ? parseFloat(item.value)
           : Number(item.value);
-      const cleanInt = isNaN(numVal) ? 0 : Math.round(numVal);
       setEditItem({
         id: item.id,
         title: item.title,
-        value: formatCurrency(cleanInt),
+        value: formatCurrency(isNaN(numVal) ? 0 : numVal),
         type: item.type || TypeOption.EXPENSE,
         date: dayjs(item.date).format("YYYY-MM-DD"),
         labelId: item.label?.id ?? "",
@@ -207,15 +224,24 @@ function LatestTransactions(props: Props) {
 
   function handleSaveEdit() {
     if (!editItem) return;
-    const cleanNum =
+    const trimmedTitle = editItem.title.trim();
+    if (!trimmedTitle) {
+      enqueueSnackbar(t("err_title_req"), { variant: "error" });
+      return;
+    }
+    const parsedVal =
       typeof editItem.value === "string"
-        ? Number(editItem.value.replace(/\D/g, ""))
+        ? Number(parseCurrencyInput(editItem.value))
         : Number(editItem.value);
+    if (!parsedVal || parsedVal <= 0) {
+      enqueueSnackbar(t("err_amount_req"), { variant: "error" });
+      return;
+    }
     updateMutation.mutate({
       transactionId: editItem.id,
       transaction: {
-        title: editItem.title,
-        value: cleanNum,
+        title: trimmedTitle,
+        value: parsedVal,
         type: editItem.type,
         date: editItem.date,
         label_id:
@@ -408,13 +434,21 @@ function LatestTransactions(props: Props) {
       : [];
   }
 
+  const transactions = props.data ?? [];
+  const currentPage = Math.min(mobilePage, Math.max(0, Math.ceil(transactions.length / mobilePageSize) - 1));
+  const visibleTransactions = props.headOnly
+    ? transactions.slice(0, props.limit ?? DASHBOARD_MAX_ROWS)
+    : transactions.slice(currentPage * mobilePageSize, (currentPage + 1) * mobilePageSize);
+
   return (
     <>
-      {rowSelectionModel.length > 0 && !props.headOnly && (
+      {selectedIds.length > 0 && !props.headOnly && (
         <Box
           sx={{
             display: "flex",
-            alignItems: "center",
+            alignItems: { xs: "flex-start", sm: "center" },
+            flexDirection: { xs: "column", sm: "row" },
+            gap: 1,
             justifyContent: "space-between",
             p: 1.5,
             mb: 2,
@@ -459,7 +493,76 @@ function LatestTransactions(props: Props) {
         </Box>
       )}
 
-      <DataGrid
+      {isMobile ? (
+        props.loading ? <Skeleton variant="rounded" height={92} /> : (
+          <>
+            <Stack component="ul" spacing={1} sx={{ m: 0, p: 0, listStyle: "none" }}>
+              {visibleTransactions.map((item) => {
+                const isIncome = item.type === TypeOption.EARNING;
+                const checked = selectedIds.includes(item.id);
+                return (
+                  <Box component="li" key={item.id} sx={{
+                    bgcolor: "background.paper", border: "1px solid", borderColor: "divider",
+                    borderRadius: 2, p: 1.5,
+                  }}>
+                    <Stack direction="row" gap={1} justifyContent="space-between">
+                      <Typography fontWeight={600} sx={{ overflowWrap: "anywhere" }}>{item.title}</Typography>
+                      <Typography fontWeight={600} color={isIncome ? "success.main" : "text.primary"} sx={{ flexShrink: 0 }}>
+                        {isIncome ? "+" : "-"}{formatValue(item.value)}
+                      </Typography>
+                    </Stack>
+                    <Stack direction="row" gap={1} justifyContent="space-between" alignItems="center">
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
+                          {dayjs(item.date).format(dateFormat)}{item.label?.name ? ` · ${item.label.name}` : ""}
+                        </Typography>
+                        {item.imported && <Typography component="span" variant="caption" color="text.secondary">
+                          {t("transaction_imported")}
+                        </Typography>}
+                        {item.recurrent && <Typography component="span" variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                          {t("recurring_transaction")}
+                        </Typography>}
+                      </Box>
+                      <Stack direction="row" sx={{ flexShrink: 0 }}>
+                        {!props.headOnly && (
+                          <Checkbox
+                            checked={checked}
+                            onChange={() => setRowSelectionModel(checked ? selectedIds.filter((id) => id !== item.id) : [...selectedIds, item.id])}
+                            inputProps={{ "aria-label": t("select_transaction", { title: item.title }) }}
+                          />
+                        )}
+                        {!props.hideActions && (<>
+                          <IconButton aria-label={`${t("edit_transaction")}: ${item.title}`} onClick={() => handleOpenEdit(item.id)}>
+                            <EditOutlined fontSize="small" />
+                          </IconButton>
+                          <IconButton aria-label={`${t("delete_transaction")}: ${item.title}`} onClick={() => deleteMutation.mutate({ transactionId: item.id })}>
+                            <GridDeleteIcon fontSize="small" />
+                          </IconButton>
+                        </>)}
+                      </Stack>
+                    </Stack>
+                  </Box>
+                );
+              })}
+            </Stack>
+            {visibleTransactions.length === 0 && <Typography color="text.secondary" sx={{ py: 3 }}>
+              {props.emptyMessage ?? localeText.noRowsLabel}
+            </Typography>}
+            {!props.headOnly && transactions.length > 10 && (
+              <TablePagination component="div" count={transactions.length} page={currentPage}
+                rowsPerPage={mobilePageSize} rowsPerPageOptions={[10, 25, 50, 100]}
+                onPageChange={(_, page) => setMobilePage(page)}
+                onRowsPerPageChange={(event) => { setMobilePageSize(Number(event.target.value)); setMobilePage(0); }}
+                labelRowsPerPage={t("transaction_rows_per_page")}
+                getItemAriaLabel={(type) => type === "previous" ? t("previous_page") : t("next_page")}
+                labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+                sx={{ "& .MuiTablePagination-toolbar": { px: 0, gap: 0.5 }, "& .MuiTablePagination-actions": { ml: 0 } }}
+              />
+            )}
+          </>
+        )
+      ) : (
+        <DataGrid
         rows={
           props.headOnly
             ? transformData(props.data).slice(0, props.limit ?? DASHBOARD_MAX_ROWS)
@@ -478,11 +581,8 @@ function LatestTransactions(props: Props) {
           },
         }}
         pageSizeOptions={[10, 25, 50, 100]}
-        localeText={
-          language === "vi"
-            ? viVN.components.MuiDataGrid.defaultProps.localeText
-            : enUS.components.MuiDataGrid.defaultProps.localeText
-        }
+        loading={props.loading}
+        localeText={{ ...localeText, noRowsLabel: props.emptyMessage ?? localeText.noRowsLabel }}
         sx={{
           "& .MuiDataGrid-row:hover": {
             backgroundColor: "rgba(255, 255, 255, 0.03)",
@@ -492,6 +592,7 @@ function LatestTransactions(props: Props) {
           },
         }}
       />
+      )}
 
       {/* Edit Transaction Dialog */}
       <Dialog
@@ -567,7 +668,7 @@ function LatestTransactions(props: Props) {
           </FormControl>
 
           {/* Amount and Date in 2-column row matching NewTransactionForm */}
-          <Box sx={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 2 }}>
+          <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: "center", gap: 2 }}>
             <TextField
               label={t("col_value")}
               size="small"
@@ -662,7 +763,7 @@ function LatestTransactions(props: Props) {
         </DialogTitle>
         <DialogContent sx={{ pt: "16px !important" }}>
           <Typography variant="body2" color="text.secondary" mb={3}>
-            {t("confirm_bulk_delete_transactions", { count: rowSelectionModel.length })}
+            {t("confirm_bulk_delete_transactions", { count: selectedIds.length })}
           </Typography>
           <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1.5 }}>
             <Button

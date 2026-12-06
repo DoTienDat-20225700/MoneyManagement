@@ -1,4 +1,6 @@
 import os
+import json
+import hashlib
 import re
 import datetime
 import calendar
@@ -7,13 +9,13 @@ import unicodedata
 from decimal import Decimal, InvalidOperation
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
-from django.db.models import QuerySet, Sum, Q, Value
+from django.db.models import F, QuerySet, Sum, Q, Value
 from django.db.models.functions import TruncDate, Coalesce
 from django.utils import timezone
 from .utils import custom_server_error_response, custom_success_response, custom_user_error_response, request_wallet, wallet_payload
 from hubModels.cycles import cycle_bounds, cycle_month, current_cycle
 from hubModels.serializers import MyTokenObtainPairSerializer, MyTokenRefreshSerializer
-from hubModels.models import (HubUser, Transaction, CustomLabel, SavingPlan, CategoryBudget,
+from hubModels.models import (HubUser, Transaction, CustomLabel, SavingPlan, CategoryBudget, Wallet, InvoiceImportBatch, CreditCardDetails,
                               SavingPlanContribution, DebtLoan, DebtPayment)
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
@@ -184,22 +186,32 @@ class WalletAPIView(APIView):
         return Response(wallet_serialized.data)
 
     def put(self, request):
-        user: HubUser = request.user
         wallet = request_wallet(request)
+        payload = request.data
+        value_input = payload.get('value') if isinstance(payload, dict) else payload
+        previous = None
 
         try:
-            if isinstance(request.data, bool):
+            if isinstance(value_input, bool):
                 raise InvalidOperation
-            value = Decimal(str(request.data))
+            value = Decimal(str(value_input))
             if not value.is_finite():
                 raise InvalidOperation
+            if isinstance(payload, dict):
+                previous = Decimal(str(payload.get('previous')))
+                if not previous.is_finite():
+                    raise InvalidOperation
         except (InvalidOperation, ValueError, TypeError):
             return custom_user_error_response("Entered value needs to be a number. Please try again.", 422)
 
         try:
-            wallet.set_balance(value)
-        except ValidationError:
-            return custom_user_error_response("Entered value is outside the supported range.", 422)
+            with db_transaction.atomic():
+                wallet = type(wallet).objects.select_for_update().get(pk=wallet.pk)
+                if previous is not None and wallet.current_amount != previous:
+                    return custom_user_error_response("Wallet balance has changed. Review the current balance.", 409)
+                wallet.set_balance(value)
+        except ValidationError as error:
+            return custom_user_error_response(error.messages[0], 422)
 
         return custom_success_response("Wallet's balance successfully updated!")
 
@@ -306,6 +318,25 @@ def _save_uploaded_temp_file(uploaded_file, ext: str) -> str:
         return tmp.name
 
 
+def _invoice_fingerprint(upload):
+    digest = hashlib.sha256()
+    for chunk in upload.chunks():
+        digest.update(chunk)
+    upload.seek(0)
+    return digest.hexdigest()
+
+
+def _existing_invoice_batch(wallet, key, fingerprint):
+    if key is None:
+        return None
+    batch = InvoiceImportBatch.objects.filter(wallet=wallet, key=key).first()
+    if batch is None:
+        return None
+    if batch.fingerprint != fingerprint:
+        return Response({'code': 'invoice_import_key_conflict'}, status=409)
+    return Response(batch.response)
+
+
 class ImportInvoicesAPIView(APIView):
     permission_classes = (IsAuthenticated,)
 
@@ -333,58 +364,123 @@ class ImportInvoicesAPIView(APIView):
         institution = request.query_params.get('institution')
         update_wallet = request.query_params.get('updateWallet') in ['1', 'true', 'True', True]
         transaction_type = request.query_params.get('type', None)
-        label_id = request.query_params.get('label', None)
+        label_value = request.query_params.get('label')
+        try:
+            label_id = int(label_value) if label_value else None
+        except ValueError:
+            return custom_user_error_response('Danh mục hoá đơn không hợp lệ.')
+        custom_title = request.query_params.get('title', '').strip()
 
         if update_wallet and not transaction_type:
             # Update wallet has no effect if transaction type is None
             update_wallet = False
 
-        imported_items = []
+        reviewed_data = request.data.get('reviewed_invoices')
+        key_input = request.data.get('idempotency_key')
+        try:
+            key = uuid.UUID(key_input) if key_input is not None else None
+        except (ValueError, AttributeError, TypeError):
+            return custom_user_error_response('Mã yêu cầu nhập hoá đơn không hợp lệ.')
+        wallet = request_wallet(request)
+        file_fingerprints = [_invoice_fingerprint(upload) for upload in files_list]
+        fingerprint = hashlib.sha256(json.dumps([
+            file_fingerprints, reviewed_data, update_wallet, transaction_type, label_id,
+            institution, custom_title, request.query_params.get('allow_cloud'),
+        ]).encode()).hexdigest()
 
-        for uploaded_file in files_list:
-            _, ext = os.path.splitext(uploaded_file.name)
-            ext = ext.lower() or '.pdf'
-            file_path = _save_uploaded_temp_file(uploaded_file, ext)
+        replay = _existing_invoice_batch(wallet, key, fingerprint)
+        if replay is not None:
+            return replay
 
+        invoice_data = []
+        if reviewed_data is not None:
             try:
-                optional_data = {
-                    'update_wallet': update_wallet,
-                    'wallet_id': request_wallet(request).pk,
-                    'type': transaction_type,
-                    'label_id': label_id,
-                }
-
+                reviewed = json.loads(reviewed_data)
+                if not isinstance(reviewed, list) or len(reviewed) != len(files_list):
+                    raise ValueError
+                for item in reviewed:
+                    if not isinstance(item, dict):
+                        raise ValueError
+                    title = item.get('title')
+                    if not isinstance(title, str) or not title.strip() or len(title.strip()) > 100:
+                        raise ValueError
+                    invoice_data.append({
+                        'title': title.strip(),
+                        'value': Transaction._parse_value(item.get('value')),
+                        'date': datetime.date.fromisoformat(item.get('date')),
+                    })
+            except (ValueError, TypeError, ValidationError):
+                return custom_user_error_response('Mỗi hoá đơn cần tiêu đề, số tiền và ngày giao dịch hợp lệ.')
+        else:
+            for uploaded_file in files_list:
+                ext = os.path.splitext(uploaded_file.name)[1].lower()
+                file_path = _save_uploaded_temp_file(uploaded_file, ext)
                 try:
-                    invoice_dict = InvoiceImporter(file_path, institution, allow_cloud=request.query_params.get('allow_cloud') == '1').process_file()
-                except Exception as e:
+                    invoice = InvoiceImporter(
+                        file_path, institution, allow_cloud=request.query_params.get('allow_cloud') == '1',
+                    ).process_file()
+                    if not invoice.get('value') or not invoice.get('date'):
+                        return custom_user_error_response(InvoiceProcessingException.message)
+                    invoice_data.append(invoice)
+                except Exception:
                     return custom_user_error_response(InvoiceProcessingException.message)
+                finally:
+                    if os.path.exists(file_path):
+                        os.remove(file_path)
 
-                if not invoice_dict.get('value') and not invoice_dict.get('date'):
-                    return custom_user_error_response(InvoiceProcessingException.message)
+        optional_data = {
+            'update_wallet': update_wallet,
+            'wallet_id': wallet.pk,
+            'type': transaction_type,
+            'label_id': label_id,
+            'title': custom_title if reviewed_data is None and len(files_list) == 1 else None,
+        }
+        try:
+            with db_transaction.atomic():
+                # One lock orders retries and duplicate checks for this wallet,
+                # along with every update of its balance.
+                wallet = Wallet.objects.select_for_update().get(pk=wallet.pk, user=user)
+                replay = _existing_invoice_batch(wallet, key, fingerprint)
+                if replay is not None:
+                    return replay
+                if request.data.get('allow_duplicate') != '1':
+                    seen = set(Transaction.objects.filter(
+                        wallet=wallet, invoice_fingerprint__in=file_fingerprints,
+                    ).values_list('invoice_fingerprint', flat=True))
+                    duplicates = []
+                    for upload, file_fingerprint in zip(files_list, file_fingerprints):
+                        if file_fingerprint in seen:
+                            duplicates.append(upload.name)
+                        seen.add(file_fingerprint)
+                    if duplicates:
+                        return Response({'code': 'duplicate_invoice', 'files': duplicates}, status=409)
 
-                try:
-                    tx = Transaction.create_from_import(imported_data=invoice_dict, optional_data=optional_data, user=user)
-                    val_num = float(tx.value) if tx.value is not None else 0.0
-                    val_str = f"{val_num:,.0f} đ".replace(',', '.')
-                    date_str = tx.date.strftime('%d/%m/%Y') if tx.date else ''
+                imported_items = []
+                for invoice, file_fingerprint in zip(invoice_data, file_fingerprints):
+                    tx = Transaction.create_from_import(
+                        imported_data=invoice,
+                        optional_data={**optional_data, 'invoice_fingerprint': file_fingerprint},
+                        user=user,
+                    )
+                    val_num = float(tx.value)
                     imported_items.append({
                         'id': tx.id,
                         'title': tx.title,
                         'value': val_num,
-                        'formatted_value': val_str,
-                        'date': date_str,
+                        'formatted_value': f"{val_num:,.0f} đ".replace(',', '.'),
+                        'date': tx.date.strftime('%d/%m/%Y'),
                     })
-                except Exception as e:
-                    return custom_user_error_response('Có lỗi xảy ra khi lưu giao dịch từ hoá đơn. Vui lòng thử lại.')
-            finally:
-                if os.path.exists(file_path):
-                    os.remove(file_path)
+                result = {
+                    'success': True,
+                    'message': 'Đã nhập hoá đơn thành công! Vui lòng cập nhật các thông tin còn thiếu.',
+                    'imported': imported_items,
+                }
+                if key is not None:
+                    InvoiceImportBatch.objects.create(wallet=wallet, key=key, fingerprint=fingerprint, response=result)
+        except (ValidationError, Wallet.DoesNotExist):
+            return custom_user_error_response('Có lỗi xảy ra khi lưu giao dịch từ hoá đơn. Vui lòng thử lại.')
 
-        return Response({
-            'success': True,
-            'message': 'Đã nhập hoá đơn thành công! Vui lòng cập nhật các thông tin còn thiếu.',
-            'imported': imported_items,
-        }, status=200)
+        return Response(result)
 
 
 class ImportPreviewAPIView(APIView):
@@ -429,15 +525,9 @@ class ImportPreviewAPIView(APIView):
                     invoice_dict = {'value': None, 'date': None, 'title': None}
 
                 val = invoice_dict.get('value')
-                date_val = invoice_dict.get('date')
+                date_val = parse_date(invoice_dict.get('date'))
                 title = invoice_dict.get('title')
-
-                formatted_date = ''
-                if isinstance(date_val, (datetime.date, datetime.datetime)):
-                    formatted_date = date_val.strftime('%d/%m/%Y')
-                elif date_val:
-                    d_parsed = parse_date(str(date_val))
-                    formatted_date = d_parsed.strftime('%d/%m/%Y') if d_parsed else str(date_val)
+                formatted_date = date_val.strftime('%d/%m/%Y') if date_val else ''
 
                 val_num = None
                 formatted_val = ''
@@ -453,10 +543,10 @@ class ImportPreviewAPIView(APIView):
                     'title': title or 'Giao dịch chuyển khoản',
                     'value': val_num,
                     'formatted_value': formatted_val,
-                    'date': str(date_val) if date_val else '',
+                    'date': date_val.isoformat() if date_val else '',
                     'formatted_date': formatted_date,
                     'institution': institution or 'Ngân hàng Việt Nam (Chung / VietQR)',
-                    'is_valid': bool(val_num or formatted_date),
+                    'is_valid': bool(val_num and formatted_date),
                 })
             finally:
                 if os.path.exists(file_path):
@@ -1467,6 +1557,11 @@ class CashFlowForecastAPIView(APIView):
             safety_buffer=safety_buffer,
         )
 
-        return Response(result.to_dict())
+        data = result.to_dict()
+        if wallet.wallet_type != 'CREDIT':
+            data['unassigned_credit_cards'] = CreditCardDetails.objects.filter(
+                wallet__user=user, payment_wallet__isnull=True, credit_limit__gt=F('wallet__current_amount'),
+            ).count()
+        return Response(data)
 
 

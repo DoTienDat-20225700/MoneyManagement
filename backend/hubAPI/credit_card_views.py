@@ -12,8 +12,31 @@ from hubAPI.utils import custom_user_error_response
 from .transfer_views import TransferRequestSerializer
 
 
+class PaymentWalletSerializer(serializers.Serializer):
+    wallet_id = serializers.IntegerField(min_value=1)
+    payment_wallet_id = serializers.IntegerField(min_value=1, allow_null=True)
+
+
+def _lock_wallets(user, *wallet_ids):
+    return {
+        wallet.pk: wallet for wallet in Wallet.objects.select_for_update().filter(
+            user=user, pk__in=[pk for pk in wallet_ids if pk is not None],
+        ).order_by('pk')
+    }
+
+
+def _validate_payment_wallet(payment_wallet_id, wallets):
+    if payment_wallet_id is not None:
+        wallet = wallets.get(payment_wallet_id)
+        if wallet is None or wallet.wallet_type == 'CREDIT':
+            raise serializers.ValidationError({
+                'payment_wallet_id': 'Hãy chọn một ví thanh toán của bạn.',
+            })
+
+
 class CardSettingsSerializer(serializers.Serializer):
     wallet_id = serializers.IntegerField(min_value=1, required=False)
+    payment_wallet_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     name = serializers.CharField(max_length=60, default='Thẻ tín dụng')
     credit_limit = serializers.DecimalField(max_digits=15, decimal_places=2, min_value=Decimal('0.01'))
     statement_day = serializers.IntegerField(min_value=1, max_value=28, default=20)
@@ -41,6 +64,9 @@ class CreditCardAPIView(APIView):
         data = serializer.validated_data
 
         wallet_id = data.get('wallet_id')
+        payment_wallet_id = data.get('payment_wallet_id')
+        wallets = _lock_wallets(user, wallet_id, payment_wallet_id)
+        _validate_payment_wallet(payment_wallet_id, wallets)
         name = str(data.get('name', 'Thẻ tín dụng')).strip()
         credit_limit = data.get('credit_limit')
         statement_day = data.get('statement_day', 20)
@@ -62,9 +88,8 @@ class CreditCardAPIView(APIView):
             return custom_user_error_response("Ngày chốt sao kê và hạn thanh toán phải từ 1 đến 31.", 400)
 
         if wallet_id:
-            try:
-                wallet = Wallet.objects.select_for_update().get(pk=wallet_id, user=user)
-            except Wallet.DoesNotExist:
+            wallet = wallets.get(wallet_id)
+            if wallet is None:
                 return custom_user_error_response("Ví được chỉ định không tồn tại.", 404)
             if wallet.wallet_type != 'CREDIT':
                 return custom_user_error_response('Không thể đổi một ví thường thành thẻ tín dụng.', 400)
@@ -79,15 +104,15 @@ class CreditCardAPIView(APIView):
                 current_amount=limit_dec,
             )
 
-        card, created = CreditCardDetails.objects.update_or_create(
-            wallet=wallet,
-            defaults={
-                'credit_limit': limit_dec,
-                'statement_day': statement_day_int,
-                'payment_due_day': due_day_int,
-                'interest_rate': interest_dec,
-            }
-        )
+        defaults = {
+            'credit_limit': limit_dec,
+            'statement_day': statement_day_int,
+            'payment_due_day': due_day_int,
+            'interest_rate': interest_dec,
+        }
+        if 'payment_wallet_id' in data:
+            defaults['payment_wallet_id'] = payment_wallet_id
+        card, created = CreditCardDetails.objects.update_or_create(wallet=wallet, defaults=defaults)
         wallet.wallet_type = 'CREDIT'
         wallet.save(update_fields=['wallet_type'])
 
@@ -96,6 +121,21 @@ class CreditCardAPIView(APIView):
             'message': 'Đã lưu cấu hình thẻ tín dụng thành công.',
             'card': card.get_statement_summary(),
         }, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    @transaction.atomic
+    def patch(self, request):
+        serializer = PaymentWalletSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        wallet_id = serializer.validated_data['wallet_id']
+        payment_wallet_id = serializer.validated_data['payment_wallet_id']
+        wallets = _lock_wallets(request.user, wallet_id, payment_wallet_id)
+        card = CreditCardDetails.objects.filter(wallet_id=wallet_id, wallet__user=request.user).first()
+        if card is None:
+            return custom_user_error_response('Không tìm thấy thẻ tín dụng của bạn.', 404)
+        _validate_payment_wallet(payment_wallet_id, wallets)
+        card.payment_wallet_id = payment_wallet_id
+        card.save(update_fields=['payment_wallet'])
+        return Response({'card': card.get_statement_summary()})
 
 
 class CreditCardPayAPIView(APIView):

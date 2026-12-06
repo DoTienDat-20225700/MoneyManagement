@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
 import {
   Alert,
@@ -48,7 +49,7 @@ interface FlattenedFixedEvent {
   date: string;
   title: string;
   amount: number;
-  source: "RECURRING" | "DEBT" | "INSTALLMENT";
+  source: FixedEventItem["source"];
   balanceAfter: number;
 }
 
@@ -94,6 +95,7 @@ export default function CashFlowForecast() {
     if (src === "RECURRING") return t("source_recurring");
     if (src === "DEBT") return t("source_debt");
     if (src === "INSTALLMENT") return t("source_installment");
+    if (src === "CREDIT_CARD") return t("source_credit_card");
     return src;
   };
 
@@ -487,6 +489,13 @@ export default function CashFlowForecast() {
         }}
       >
         <Alert severity="info" sx={{ mb: 2 }}>{t("forecast_limitations")}</Alert>
+        {!!forecast?.unassigned_credit_cards && (
+          <Alert severity="warning" sx={{ mb: 2 }} action={
+            <Button component={Link} to="/wallets" color="inherit" size="small">{t("forecast_link_wallets")}</Button>
+          }>
+            {t("forecast_unassigned_cards", { count: forecast.unassigned_credit_cards })}
+          </Alert>
+        )}
         <Button size="small" onClick={() => void downloadHistory().catch(() => enqueueSnackbar(t('forecast_history_error'), { variant: 'error' }))}>{t('forecast_history_export')}</Button>
         <Typography variant="caption" display="block" color="text.secondary" mb={2}>{t('forecast_history_hint')}</Typography>
         <Grid container spacing={3} alignItems="center">

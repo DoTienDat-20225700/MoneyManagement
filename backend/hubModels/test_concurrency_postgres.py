@@ -1,10 +1,12 @@
 import datetime
+import json
 from decimal import Decimal
 import threading
 import time
 import unittest
 
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection, transaction as db_transaction
 from django.test import TransactionTestCase
 
@@ -21,7 +23,7 @@ from hubModels.models import (
     Wallet,
 )
 from hubAPI.views import TransactionAPIView
-from rest_framework.test import APIRequestFactory, force_authenticate
+from rest_framework.test import APIClient, APIRequestFactory, force_authenticate
 
 
 @unittest.skipUnless(
@@ -40,6 +42,44 @@ class PostgresConcurrencyTestCase(TransactionTestCase):
 
     def setUp(self):
         self.factory = TransactionFactory()
+
+    def test_concurrent_invoice_retries_only_debit_once(self):
+        user = self.factory.create_user()
+        wallet = user.get_wallet()
+        wallet.set_balance(1000)
+        barrier = threading.Barrier(2)
+        responses = []
+        failures = []
+
+        def save():
+            try:
+                client = APIClient()
+                client.force_authenticate(user)
+                barrier.wait(timeout=5)
+                response = client.post('/api/import/?type=EXPENSE&updateWallet=1', {
+                    'files[]': SimpleUploadedFile('receipt.pdf', b'receipt fixture'),
+                    'reviewed_invoices': json.dumps([{'title': 'Receipt', 'value': '130', 'date': '2026-10-11'}]),
+                    'idempotency_key': '00000000-0000-0000-0000-000000000001',
+                }, format='multipart')
+                responses.append((response.status_code, response.data))
+            except Exception as error:
+                failures.append(error)
+            finally:
+                connection.close()
+
+        threads = [threading.Thread(target=save) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+            self.assertFalse(thread.is_alive(), 'Invoice import thread did not complete')
+        self.assertEqual(failures, [])
+        self.assertEqual(len(responses), 2)
+        self.assertEqual(responses[0], responses[1])
+        self.assertEqual(responses[0][0], 200)
+        self.assertEqual(wallet.transactions.count(), 1)
+        wallet.refresh_from_db()
+        self.assertEqual(wallet.current_amount, 870)
 
     def test_a_concurrent_payments_no_overpayment_and_wallet_consistent(self):
         """

@@ -19,6 +19,22 @@ test('Ví, số dư mặc định, chu kỳ tháng, sao lưu/khôi phục và x�
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
 
+    await expect(page.getByRole('button', { name: 'Ghi giao dịch đầu tiên' })).toBeVisible();
+    await page.getByRole('button', { name: 'Nhập số dư ban đầu' }).click();
+    const opening = page.getByRole('dialog', { name: 'Chỉnh sửa số dư' });
+    const amount = opening.getByRole('textbox', { name: 'Số dư mới' });
+    const confirm = opening.getByRole('button', { name: 'Xác nhận số dư' });
+    await expect(amount).toHaveValue('0');
+    await amount.fill('');
+    await expect(confirm).toBeDisabled();
+    await amount.fill('invalid');
+    await expect(confirm).toBeDisabled();
+    await amount.fill('1000');
+    await expect(opening.getByText('Số dư: 0đ → 1.000đ')).toBeVisible();
+    await expect(confirm).toBeEnabled();
+    await opening.getByRole('button', { name: 'Huỷ', exact: true }).click();
+
+
     await navigateTo(page, '/wallets', 'Quản lý ví');
     await page.getByRole('button', { name: 'Thêm ví', exact: true }).click();
     let dialog = page.getByRole('dialog');
@@ -68,6 +84,15 @@ test('Ví, số dư mặc định, chu kỳ tháng, sao lưu/khôi phục và x�
     await dialog.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
     const cardId = (await (await newCard).json()).card.wallet_id;
     await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'Chọn ví thanh toán' }).click();
+    await dialog.getByRole('combobox', { name: 'Ví thanh toán sao kê' }).click();
+    await page.getByRole('option', { name: 'Bank E2E', exact: true }).click();
+    const paymentWalletSaved = page.waitForResponse(response =>
+      response.url().endsWith('/credit-cards/') && response.request().method() === 'PATCH');
+    await dialog.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
+    expect((await (await paymentWalletSaved).json()).card.payment_wallet_id).toBe(wallet.id);
+    await expect(dialog).toBeHidden();
+
     expect((await request.post(`${E2E_API_URL}/transaction/`, { headers: { ...headers, 'X-Wallet-Id': String(cardId) }, data: { title: 'Card purchase', type: 'EXPENSE', value: 100, date: '2026-11-23' } })).status()).toBe(200);
     await page.reload();
     await page.getByRole('button', { name: 'Chuyển tiền', exact: true }).click();

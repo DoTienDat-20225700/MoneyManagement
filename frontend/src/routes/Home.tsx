@@ -1,6 +1,6 @@
 import AddIcon from "@mui/icons-material/Add";
 import FileUploadIcon from "@mui/icons-material/FileUpload";
-import { Box, Button, Grid, Typography } from "@mui/material";
+import { Box, Button, Grid, Skeleton, Stack, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import LatestTransactions from "../components/LatestTransactions";
@@ -8,6 +8,7 @@ import CurrentMonthChart from "../components/charts/CurrentMonthChart";
 import ProfileChart from "../components/charts/ProfileChart";
 import WalletGridRow from "../components/dashboard/WalletGridRow";
 import DashboardBudgetSummary from "../components/dashboard/DashboardBudgetSummary";
+import EditBalanceForm from "../components/forms/EditBalanceForm";
 import AddLabel from "../components/modals/AddLabel";
 import AddTransaction from "../components/modals/AddTransaction";
 import ImportInvoice from "../components/modals/ImportInvoices";
@@ -21,9 +22,16 @@ function Home() {
   const { t } = useLanguage();
   const { getTransactions } = useTransactions();
   const { getWallet } = useWallet();
-  const [_, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const { data: transactions } = useQuery({
+  function openDialog(name: "balance" | "invoice" | "transaction") {
+    setSearchParams((params) => {
+      params.set(name, "1");
+      return params;
+    });
+  }
+
+  const { data: transactions, isPending: isTransactionsPending, isError: isTransactionsError } = useQuery({
     queryKey: ["transactions"],
     queryFn: () => getTransactions(QUERY_LIMIT) as Promise<Transaction[]>,
   });
@@ -36,6 +44,8 @@ function Home() {
     queryKey: ["wallet"],
     queryFn: () => getWallet(),
   });
+
+  const showOpeningBalance = transactions?.length === 0 && wallet && Number(wallet.current_amount) === 0;
 
   return (
     <>
@@ -56,51 +66,33 @@ function Home() {
         <Typography component="h1" variant="h4" fontWeight={600}>
           {t("dashboard_title")}
         </Typography>
-        <Box sx={{ marginTop: { xs: 2, md: 0 } }}>
-          <Button
-            variant="outlined"
-            size="medium"
-            sx={{ marginRight: 2 }}
-            startIcon={<FileUploadIcon />}
-            onClick={() =>
-              setSearchParams((state) => {
-                if (!state.get("invoice")) state.set("invoice", "1");
-                return state;
-              })
-            }
-          >
+        <Stack direction="row" flexWrap="wrap" useFlexGap gap={1} sx={{ mt: { xs: 2, md: 0 } }}>
+          <Button variant="outlined" startIcon={<FileUploadIcon />} onClick={() => openDialog("invoice")}>
             {t("import_invoice")}
           </Button>
-          <Button
-            variant="contained"
-            size="medium"
-            startIcon={<AddIcon />}
-            onClick={() =>
-              setSearchParams((state) => {
-                if (!state.get("transaction")) state.set("transaction", "1");
-                return state;
-              })
-            }
-          >
-            {t("new_transaction")}
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => openDialog("transaction")}>
+            {t(showOpeningBalance ? "first_transaction" : "new_transaction")}
           </Button>
-        </Box>
+        </Stack>
       </Box>
       <Grid mt={2} container spacing={2} alignItems={"stretch"}>
+        {showOpeningBalance && (
+          <Grid item xs={12}>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }}>
+              <Typography variant="body2" color="text.secondary">{t("opening_balance_guide")}</Typography>
+              <Button variant="outlined" onClick={() => openDialog("balance")}>{t("enter_opening_balance")}</Button>
+            </Stack>
+          </Grid>
+        )}
         <WalletGridRow
+          onEditBalance={() => openDialog("balance")}
           wallet={wallet}
           isPending={isPending}
           isError={isError}
         />
         <DashboardBudgetSummary />
         <Grid item xs={12} lg={6} className="motion-slide-up stagger-5">
-          {transactions ? (
-            <CurrentMonthChart />
-          ) : (
-            <Typography component="p" variant="body1">
-              {t("unable_to_load_chart")}
-            </Typography>
-          )}
+          <CurrentMonthChart />
         </Grid>
         <Grid item xs={12} lg={6} className="motion-slide-up stagger-5">
           <ProfileChart />
@@ -110,24 +102,28 @@ function Home() {
             <Typography component="h2" variant="h6" mb={1} mt={2}>
               {t("latest_transactions")}
             </Typography>
-            {transactions && (
+            {isTransactionsPending && <Skeleton variant="rounded" height={92} />}
+            {isTransactionsError && <Typography color="error">{t("unable_to_load_data")}</Typography>}
+            {transactions && (transactions.length > 0 ? (
               <>
-                <LatestTransactions data={transactions} headOnly={true} />
-                <Link to={"/transactions"}>
-                  <Button
-                    variant="outlined"
-                    size="medium"
-                    sx={{ marginTop: 2 }}
-                  >
-                    {t("show_more")}
-                  </Button>
-                </Link>
+                <LatestTransactions data={transactions} headOnly />
+                <Button component={Link} to="/transactions" variant="outlined" sx={{ mt: 2 }}>
+                  {t("show_more")}
+                </Button>
               </>
-            )}
+            ) : (
+              <Typography color="text.secondary">{t("transaction_empty")}</Typography>
+            ))}
           </Box>
         </Grid>
       </Grid>
 
+      {wallet && searchParams.has("balance") && (
+        <EditBalanceForm wallet={wallet} onClose={() => setSearchParams((params) => {
+          params.delete("balance");
+          return params;
+        })} />
+      )}
       <ImportInvoice />
       <AddTransaction />
       <AddLabel />

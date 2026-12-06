@@ -146,6 +146,16 @@ class Wallet(models.Model):
     current_amount = models.DecimalField(decimal_places=2, max_digits=15)
 
 
+    def _validate_balance(self, amount):
+        if not amount.is_finite():
+            raise ValidationError('Wallet balance must be finite.')
+        self._meta.get_field('current_amount').run_validators(amount)
+        if self.wallet_type == 'CREDIT':
+            if not hasattr(self, 'credit_details'):
+                raise ValidationError('Thẻ chưa được cấu hình hạn mức tín dụng.')
+            if not 0 <= amount <= self.credit_details.credit_limit:
+                raise ValidationError('Số dư khả dụng của thẻ phải từ 0 đến hạn mức tín dụng.')
+
     def update_balance(self, value):
         """Atomically apply a delta and keep this instance in sync.
 
@@ -163,12 +173,7 @@ class Wallet(models.Model):
         with db_transaction.atomic():
             wallet = Wallet.objects.select_for_update().get(pk=self.pk)
             new_amount = wallet.current_amount + delta
-            if not new_amount.is_finite() or len(new_amount.as_tuple().digits) > 15 \
-                    or -new_amount.as_tuple().exponent > 2:
-                raise ValidationError('Wallet balance is outside the supported range.')
-            if wallet.wallet_type == 'CREDIT' and hasattr(wallet, 'credit_details'):
-                if new_amount < 0 or new_amount > wallet.credit_details.credit_limit:
-                    raise ValidationError('Số dư khả dụng của thẻ phải từ 0 đến hạn mức tín dụng.')
+            wallet._validate_balance(new_amount)
             wallet.current_amount = new_amount
             wallet.save(update_fields=['current_amount'])
             self.current_amount = wallet.current_amount
@@ -179,13 +184,9 @@ class Wallet(models.Model):
         except (InvalidOperation, TypeError, ValueError):
             raise ValidationError('Wallet balance must be numeric.')
 
-        if not amount.is_finite():
-            raise ValidationError('Wallet balance must be finite.')
-        if len(amount.as_tuple().digits) > 15 or -amount.as_tuple().exponent > 2:
-            raise ValidationError('Wallet balance supports at most 15 digits and 2 decimal places.')
-
         with db_transaction.atomic():
             wallet = Wallet.objects.select_for_update().get(pk=self.pk)
+            wallet._validate_balance(amount)
             wallet.current_amount = amount
             wallet.save(update_fields=['current_amount'])
             self.current_amount = wallet.current_amount
@@ -341,6 +342,7 @@ class Transaction(WalletBasedModel):
     type = models.CharField(max_length=7, choices=TRANSACTION_TYPES, null=True)
     label = models.ForeignKey(CustomLabel, on_delete=models.SET_NULL, null=True, blank=True)
     imported = models.BooleanField(default=False, null=True, blank=True)
+    invoice_fingerprint = models.CharField(max_length=64, blank=True, db_index=True, editable=False)
     is_transfer = models.BooleanField(default=False, editable=False)
     is_transfer_fee = models.BooleanField(default=False, editable=False)
     # Django convention is to avoid setting null=True to CharFields
@@ -643,9 +645,10 @@ class Transaction(WalletBasedModel):
         transaction.wallet = user_wallet
         # Imported transactions will always be flagged as imported until they have all the fields completed
         transaction.imported = True
+        transaction.invoice_fingerprint = optional_data.get('invoice_fingerprint', '')
 
         # Empty fields section
-        transaction.title = imported_data.get('title') or ''
+        transaction.title = (optional_data.get('title') or imported_data.get('title') or '')[:100]
         imported_type = optional_data.get('type')
         transaction.type = Transaction._parse_type(imported_type) if imported_type else None
         transaction.update_wallet = bool(optional_data.get('update_wallet'))
@@ -1661,8 +1664,23 @@ class DebtPayment(models.Model):
             debt.save(update_fields=['status'])
 
 
+class InvoiceImportBatch(models.Model):
+    wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE)
+    key = models.UUIDField()
+    fingerprint = models.CharField(max_length=64)
+    response = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['wallet', 'key'], name='unique_invoice_import_key_per_wallet'),
+        ]
+
+
 class CreditCardDetails(models.Model):
     wallet = models.OneToOneField(Wallet, on_delete=models.CASCADE, related_name='credit_details')
+    payment_wallet = models.ForeignKey(
+        Wallet, null=True, blank=True, on_delete=models.SET_NULL, related_name='credit_cards_to_pay',
+    )
     credit_limit = models.DecimalField(decimal_places=2, max_digits=15)
     statement_day = models.PositiveSmallIntegerField(default=20)
     payment_due_day = models.PositiveSmallIntegerField(default=5)
@@ -1721,6 +1739,7 @@ class CreditCardDetails(models.Model):
             'wallet_id': self.wallet_id,
             'wallet_name': self.wallet.name,
             'credit_limit': self.credit_limit,
+            'payment_wallet_id': self.payment_wallet_id,
             'available_credit': available_credit,
             'total_outstanding_debt': total_outstanding,
             'billed_statement_balance': billed_balance,

@@ -1,4 +1,5 @@
 import datetime
+import json
 from unittest import mock
 
 from _decimal import Decimal
@@ -1657,6 +1658,87 @@ class InvoiceImportValidationTestCase(TestCase):
         # Should return user-friendly error response, not unhandled 500
         self.assertIn(res.status_code, [400, 422])
 
+    def test_reviewed_invoice_saves_corrected_fields_without_rerunning_ocr(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        wallet = self.user.get_wallet()
+        wallet.set_balance(1000)
+        reviewed = [{'title': 'Corrected title', 'value': '350.25', 'date': '2026-10-11'}]
+        file = SimpleUploadedFile('unreadable.pdf', b'unreadable', content_type='application/pdf')
+        with mock.patch('hubAPI.views.InvoiceImporter') as importer:
+            response = self.client.post('/api/import/?type=EXPENSE&updateWallet=1', {
+                'files[]': [file], 'reviewed_invoices': json.dumps(reviewed),
+            }, format='multipart')
+            importer.assert_not_called()
+
+        self.assertEqual(response.status_code, 200)
+        transaction = Transaction.objects.get(pk=response.data['imported'][0]['id'])
+        self.assertEqual(transaction.title, 'Corrected title')
+        self.assertEqual(transaction.value, Decimal('350.25'))
+        self.assertEqual(transaction.date, datetime.date(2026, 10, 11))
+        wallet.refresh_from_db()
+        self.assertEqual(wallet.current_amount, Decimal('649.75'))
+
+    def test_invalid_review_prevents_any_invoice_in_batch_from_saving(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        files = [SimpleUploadedFile(name, b'unreadable') for name in ['first.pdf', 'second.pdf']]
+        reviewed = [
+            {'title': 'First', 'value': '100', 'date': '2026-10-11'},
+            {'title': 'Second', 'value': '90', 'date': '2026-02-30'},
+        ]
+        response = self.client.post('/api/import/?type=EXPENSE&updateWallet=1', {
+            'files[]': files, 'reviewed_invoices': json.dumps(reviewed),
+        }, format='multipart')
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Transaction.objects.filter(wallet=self.user.get_wallet()).exists())
+
+    def test_retry_returns_original_result_and_duplicate_requires_confirmation(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        wallet = self.user.get_wallet()
+        wallet.set_balance(1000)
+
+        def save(key, title='Receipt', confirm=False):
+            return self.client.post('/api/import/?type=EXPENSE&updateWallet=1', {
+                'files[]': SimpleUploadedFile('receipt.pdf', b'same receipt'),
+                'reviewed_invoices': json.dumps([{'title': title, 'value': '130', 'date': '2026-10-11'}]),
+                'idempotency_key': key,
+                'allow_duplicate': '1' if confirm else '0',
+            }, format='multipart')
+
+        key = '00000000-0000-0000-0000-000000000001'
+        new_key = '00000000-0000-0000-0000-000000000002'
+        first = save(key)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(save(key).data, first.data)
+        self.assertEqual(save(key, title='Different').data['code'], 'invoice_import_key_conflict')
+        duplicate = save(new_key)
+        self.assertEqual(duplicate.status_code, 409)
+        self.assertEqual(duplicate.data, {'code': 'duplicate_invoice', 'files': ['receipt.pdf']})
+        wallet.refresh_from_db()
+        self.assertEqual(wallet.current_amount, Decimal('870'))
+        self.assertEqual(save(new_key, confirm=True).status_code, 200)
+        self.assertEqual(wallet.transactions.count(), 2)
+        wallet.refresh_from_db()
+        self.assertEqual(wallet.current_amount, Decimal('740'))
+
+    def test_ocr_returns_partial_data_when_date_missing_or_invalid(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        for date in (None, '2026-02-30'):
+            with self.subTest(date=date), mock.patch('hubModels.importer.extract_with_gemini', return_value={
+                'value': 130, 'date': date, 'title': 'Receipt',
+            }):
+                response = self.client.post('/api/import/preview/?allow_cloud=1', {
+                    'files[]': [SimpleUploadedFile('receipt.jpg', b'fixture')],
+                }, format='multipart')
+                self.assertEqual(response.status_code, 200)
+                result = response.data['results'][0]
+                self.assertEqual(result['value'], 130)
+                self.assertEqual(result['date'], '')
+                self.assertFalse(result['is_valid'])
 
 class BoundaryAndValidationTestCase(TestCase):
     def setUp(self):
@@ -1697,6 +1779,22 @@ class BoundaryAndValidationTestCase(TestCase):
             'title': 'Bad Type', 'value': 100, 'type': 'TRANSFER', 'date': '2026-10-15'
         }, format='json')
         self.assertEqual(res_type.status_code, 400)
+
+    def test_balance_update_rejects_blank_and_stale_edit_but_accepts_explicit_zero(self):
+        self.wallet.set_balance(1000)
+
+        response = self.client.put('/api/wallet/', {'value': '', 'previous': 1000}, format='json')
+        self.assertEqual(response.status_code, 422)
+        self.wallet.update_balance(200)
+        response = self.client.put('/api/wallet/', {'value': '0', 'previous': 1000}, format='json')
+        self.assertEqual(response.status_code, 409)
+        self.wallet.refresh_from_db()
+        self.assertEqual(self.wallet.current_amount, Decimal('1200'))
+
+        response = self.client.put('/api/wallet/', {'value': '0', 'previous': 1200}, format='json')
+        self.assertEqual(response.status_code, 200)
+        self.wallet.refresh_from_db()
+        self.assertEqual(self.wallet.current_amount, Decimal('0'))
 
     def test_wallet_balance_invalid_values(self):
         res1 = self.client.put('/api/wallet/', 'not-a-number', format='json')

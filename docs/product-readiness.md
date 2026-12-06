@@ -109,10 +109,16 @@ có cửa sổ bảo trì; các lệnh trên không ghi đè database đang dùn
 
 ## OCR và dự báo
 
-- OCR mặc định xử lý trên máy chủ ứng dụng. Gemini chỉ được gọi khi request có
-  `allow_cloud=1`, sau khi người dùng chủ động bật tùy chọn trên form. Thông báo
-  nêu rõ ảnh có thể chứa số tài khoản, tên và số tiền được gửi đến Google. Có API
-  key trên server không tự bật gửi ảnh. PDF dạng văn bản vẫn đọc trên server.
+- Form nhập hoá đơn thông báo cạnh ô chọn tệp rằng ảnh có thể được xử lý bằng
+  dịch vụ nhận dạng bên ngoài. Bước xem trước tự yêu cầu Gemini cho ảnh khi máy
+  chủ đã cấu hình dịch vụ, với OCR nội bộ làm phương án dự phòng. Tệp PDF được
+  đọc trên máy chủ ứng dụng. Khi OCR thiếu ngày, người dùng phải điền ngày trước
+  khi lưu. Gửi lại cùng yêu cầu trả về kết quả lần lưu trước. Khi chọn lại tệp có
+  cùng nội dung trong một ví, ứng dụng yêu cầu xác nhận trước khi nhập tiếp.
+- Mỗi thẻ có thể chọn **Ví thanh toán sao kê** trong Quản lý ví. Khoản sao kê chỉ
+  xuất hiện trong dự báo của ví đã chọn. Thẻ hiện có chưa phân bổ sau cập nhật
+  sẽ xuất hiện trong cảnh báo dự báo nếu còn dư nợ. Sao kê quá hạn còn dư nợ
+  được tính vào ngày bắt đầu dự báo.
 - Giao diện dự báo nêu rõ kết quả chưa được kiểm chứng trên dữ liệu người dùng
   thực; dải 95% không phải bảo đảm độ bao phủ thực tế. Không đổi thuật toán chỉ
   để đạt kết quả đẹp hơn trên các kịch bản kiểm thử hiện có.
