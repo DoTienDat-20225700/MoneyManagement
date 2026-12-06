@@ -2,11 +2,14 @@ import os
 import re
 import datetime
 import calendar
+import tempfile
 import unicodedata
 from decimal import Decimal, InvalidOperation
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
-from django.db.models import QuerySet, Sum, Q
+from django.db.models import QuerySet, Sum, Q, Value
+from django.db.models.functions import TruncDate, Coalesce
+from django.utils import timezone
 from .utils import custom_server_error_response, custom_success_response, custom_user_error_response, request_wallet, wallet_payload
 from hubModels.cycles import cycle_bounds, cycle_month, current_cycle
 from hubModels.serializers import MyTokenObtainPairSerializer, MyTokenRefreshSerializer
@@ -33,7 +36,6 @@ from hubModels.serializers import LabelSerializer
 from hubModels.importer import InvoiceImporter, PDFInvoiceImporter, InvoiceProcessingException, parse_date
 from django.conf import settings
 from django.db import transaction as db_transaction
-from django.db.models.functions import TruncDate
 
 
 
@@ -231,7 +233,10 @@ class TransactionAPIView(APIView):
                     pk=transaction_pk, wallet__user=user)
             except Transaction.DoesNotExist:
                 return custom_user_error_response("Không tìm thấy giao dịch.", 404)
-            transaction.delete()
+            try:
+                transaction.delete()
+            except ValidationError as error:
+                return custom_user_error_response(error.message if hasattr(error, 'message') else str(error), 400)
 
         return custom_success_response("Transaction deleted with success!")
 
@@ -294,6 +299,13 @@ ALLOWED_UPLOAD_EXTENSIONS = {'.pdf', '.png', '.jpg', '.jpeg', '.webp', '.heic', 
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10 MB per file
 
 
+def _save_uploaded_temp_file(uploaded_file, ext: str) -> str:
+    with tempfile.NamedTemporaryFile(delete=False, suffix=ext, prefix='mm_import_') as tmp:
+        for chunk in uploaded_file.chunks():
+            tmp.write(chunk)
+        return tmp.name
+
+
 class ImportInvoicesAPIView(APIView):
     permission_classes = (IsAuthenticated,)
 
@@ -327,20 +339,14 @@ class ImportInvoicesAPIView(APIView):
             # Update wallet has no effect if transaction type is None
             update_wallet = False
 
-        os.makedirs('hubAPI/imported_files', exist_ok=True)
         imported_items = []
 
         for uploaded_file in files_list:
             _, ext = os.path.splitext(uploaded_file.name)
             ext = ext.lower() or '.pdf'
-            file_name = f"buffer_{user.pk}_{uuid.uuid4().hex}{ext}"
-            file_path = os.path.join('hubAPI', 'imported_files', file_name)
+            file_path = _save_uploaded_temp_file(uploaded_file, ext)
 
             try:
-                with open(file_path, 'wb') as file:
-                    for chunk in uploaded_file.chunks():
-                        file.write(chunk)
-
                 optional_data = {
                     'update_wallet': update_wallet,
                     'wallet_id': request_wallet(request).pk,
@@ -389,7 +395,6 @@ class ImportPreviewAPIView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def post(self, request):
-        user: HubUser = request.user
         files_list = request.FILES.getlist('files[]')
         institution = request.query_params.get('institution')
 
@@ -410,20 +415,14 @@ class ImportPreviewAPIView(APIView):
                     400
                 )
 
-        os.makedirs('hubAPI/imported_files', exist_ok=True)
         parsed_results = []
 
-        for idx, uploaded_file in enumerate(files_list):
+        for uploaded_file in files_list:
             _, ext = os.path.splitext(uploaded_file.name)
             ext = ext.lower() or '.pdf'
-            file_name = f"preview_{user.pk}_{idx}_{uuid.uuid4().hex}{ext}"
-            file_path = os.path.join('hubAPI', 'imported_files', file_name)
+            file_path = _save_uploaded_temp_file(uploaded_file, ext)
 
             try:
-                with open(file_path, 'wb') as file:
-                    for chunk in uploaded_file.chunks():
-                        file.write(chunk)
-
                 try:
                     invoice_dict = InvoiceImporter(file_path, institution, allow_cloud=request.query_params.get('allow_cloud') == '1').process_file()
                 except Exception as e:
@@ -474,23 +473,7 @@ class ImportPreviewAPIView(APIView):
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def get_routes(request):
-    routes = [
-        '/api/token',
-        '/api/token/refresh',
-        '/api/register',
-        '/api/wallet',
-        '/api/savingplans',
-        '/api/transactions',
-        '/api/transaction',
-        '/api/budgets',
-        '/api/budget',
-        '/api/budgets/summary',
-        '/api/reports/summary',
-        '/api/reports/transactions',
-        '/api/reports/export/csv',
-    ]
-
-    return Response(routes)
+    return Response({'status': 'ok', 'docs': '/api/docs/'})
 
 
 @api_view(['POST'])
@@ -717,7 +700,7 @@ class BudgetAPIView(APIView):
         month_param = request.query_params.get('month')
         year_param = request.query_params.get('year')
 
-        today = date.today()
+        today = timezone.localdate()
         default_year, default_month = cycle_month(today, user.monthly_cycle_start_day)
         try:
             month = int(month_param) if month_param else default_month
@@ -740,6 +723,7 @@ class BudgetAPIView(APIView):
             Transaction.objects.filter(
                 wallet=wallet,
                 type='EXPENSE',
+                is_transfer=False,
                 date__range=cycle_bounds(year, month, user.monthly_cycle_start_day),
                 label__isnull=False,
             ).values('label_id').annotate(total=Sum('value')).values_list('label_id', 'total')
@@ -815,7 +799,7 @@ class BudgetSummaryAPIView(APIView):
         month_param = request.query_params.get('month')
         year_param = request.query_params.get('year')
 
-        today = date.today()
+        today = timezone.localdate()
         default_year, default_month = cycle_month(today, user.monthly_cycle_start_day)
         try:
             month = int(month_param) if month_param else default_month
@@ -828,13 +812,15 @@ class BudgetSummaryAPIView(APIView):
         if year < 2000 or year > 2100:
             return custom_user_error_response("Year must be between 2000 and 2100.", 400)
 
+        cycle_range = cycle_bounds(year, month, user.monthly_cycle_start_day)
         budgets = wallet.category_budgets.filter(year=year, month=month).select_related('label')
 
         expenses_by_label = dict(
             Transaction.objects.filter(
                 wallet=wallet,
                 type='EXPENSE',
-                date__range=cycle_bounds(year, month, user.monthly_cycle_start_day),
+                is_transfer=False,
+                date__range=cycle_range,
                 label__isnull=False,
             ).values('label_id').annotate(total=Sum('value')).values_list('label_id', 'total')
         )
@@ -849,10 +835,10 @@ class BudgetSummaryAPIView(APIView):
             spent = expenses_by_label.get(b.label_id, Decimal('0.00'))
             total_budget += b.amount
             total_spent += spent
-            pct = (spent / b.amount * 100) if b.amount > 0 else 0
-            if pct > 100:
+            budget_status = CategoryBudget.summarize_spending(b.amount, spent)['status']
+            if budget_status == 'exceeded':
                 exceeded_count += 1
-            elif pct >= 80:
+            elif budget_status == 'approaching':
                 approaching_count += 1
             else:
                 normal_count += 1
@@ -864,7 +850,8 @@ class BudgetSummaryAPIView(APIView):
         total_monthly_expenses = Transaction.objects.filter(
             wallet=wallet,
             type='EXPENSE',
-            date__range=cycle_bounds(year, month, user.monthly_cycle_start_day),
+            is_transfer=False,
+            date__range=cycle_range,
         ).aggregate(total=Sum('value'))['total'] or Decimal('0.00')
 
         unbudgeted_spent = max(Decimal('0.00'), total_monthly_expenses - total_spent)
@@ -953,12 +940,12 @@ class BudgetCheckImpactAPIView(APIView):
 
         # Parse date
         date_raw = request.data.get('date')
-        target_date = date.today()
+        target_date = timezone.localdate()
         if date_raw:
             try:
                 target_date = Transaction._parse_date(date_raw)
             except Exception:
-                target_date = date.today()
+                target_date = timezone.localdate()
 
         year, month = cycle_month(target_date, user.monthly_cycle_start_day)
 
@@ -991,16 +978,8 @@ class BudgetCheckImpactAPIView(APIView):
             added_val = Decimal('0.00')
 
         spent_after = spent_before + added_val
+        after_summary = CategoryBudget.summarize_spending(budget.amount, spent_after)
         percent_before = round(float(spent_before / budget.amount) * 100, 2) if budget.amount > 0 else 0.0
-        percent_after = round(float(spent_after / budget.amount) * 100, 2) if budget.amount > 0 else 0.0
-        overspent_amount = max(Decimal('0.00'), spent_after - budget.amount)
-
-        if percent_after > 100:
-            status = 'exceeded'
-        elif percent_after >= 80:
-            status = 'approaching'
-        else:
-            status = 'normal'
 
         return Response({
             'has_budget': True,
@@ -1008,9 +987,9 @@ class BudgetCheckImpactAPIView(APIView):
             'spent_before': f"{spent_before:.2f}",
             'spent_after': f"{spent_after:.2f}",
             'percent_before': percent_before,
-            'percent_after': percent_after,
-            'overspent_amount': f"{overspent_amount:.2f}",
-            'status': status,
+            'percent_after': after_summary['percentage'],
+            'overspent_amount': f"{max(Decimal('0.00'), spent_after - budget.amount):.2f}",
+            'status': after_summary['status'],
         })
 
 
@@ -1026,9 +1005,10 @@ class BudgetRebalanceAPIView(APIView):
         data = request.data
         from_label_id = data.get('from_label_id')
         to_label_id = data.get('to_label_id')
+        default_year, default_month = cycle_month(timezone.localdate(), user.monthly_cycle_start_day)
         amount_raw = data.get('amount')
-        month_raw = data.get('month', date.today().month)
-        year_raw = data.get('year', date.today().year)
+        month_raw = data.get('month', default_month)
+        year_raw = data.get('year', default_year)
 
         if not from_label_id or not to_label_id:
             return custom_user_error_response("Vui lòng cung cấp đầy đủ danh mục nguồn và đích.", 400)
@@ -1104,7 +1084,7 @@ class BudgetRebalanceSuggestionsAPIView(APIView):
         month_param = request.query_params.get('month')
         year_param = request.query_params.get('year')
 
-        today = date.today()
+        today = timezone.localdate()
         default_year, default_month = cycle_month(today, user.monthly_cycle_start_day)
         try:
             month = int(month_param) if month_param else default_month
@@ -1142,9 +1122,19 @@ class BudgetRebalanceSuggestionsAPIView(APIView):
         if label_id:
             source_budgets_qs = source_budgets_qs.exclude(label_id=label_id)
 
+        expenses_by_label = dict(
+            Transaction.objects.filter(
+                wallet=wallet,
+                type='EXPENSE',
+                is_transfer=False,
+                date__range=(cycle_start, cycle_end),
+                label__isnull=False,
+            ).values('label_id').annotate(total=Sum('value')).values_list('label_id', 'total')
+        )
+
         candidates = []
         for b in source_budgets_qs:
-            spent = b.get_spent()
+            spent = expenses_by_label.get(b.label_id, Decimal('0.00'))
             if b.amount <= 0:
                 continue
             spent_ratio = spent / b.amount
@@ -1398,9 +1388,12 @@ class DebtSummaryAPIView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        user: HubUser = request.user
-        debts = request_wallet(request).get_debts()
-        today = date.today()
+        debts = list(
+            request_wallet(request).get_debts().annotate(
+                annotated_paid=Coalesce(Sum('payments__amount'), Value(Decimal('0.00')))
+            )
+        )
+        today = timezone.localdate()
         in_7_days = today + timedelta(days=7)
 
         total_loan_given_remaining = Decimal('0.00')
@@ -1409,7 +1402,7 @@ class DebtSummaryAPIView(APIView):
         overdue_count = 0
 
         for debt in debts:
-            remaining = debt.get_remaining_amount()
+            remaining = max(Decimal('0.00'), debt.principal_amount - debt.annotated_paid)
             if remaining > Decimal('0.00'):
                 if debt.type == 'LOAN_GIVEN':
                     total_loan_given_remaining += remaining
@@ -1427,7 +1420,7 @@ class DebtSummaryAPIView(APIView):
             'total_debt_borrowed_remaining': f"{total_debt_borrowed_remaining:.2f}",
             'due_in_7_days_count': due_in_7_days_count,
             'overdue_count': overdue_count,
-            'total_debts_count': debts.count(),
+            'total_debts_count': len(debts),
         })
 
 

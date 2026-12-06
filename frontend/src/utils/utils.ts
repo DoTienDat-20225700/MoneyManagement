@@ -29,11 +29,23 @@ export function formatCurrency(
   value: string | number | null | undefined
 ): string {
   if (value === undefined || value === null) return "";
-  const stringValue = value.toString();
-  let cleanValue = stringValue.replace(/\D/g, "");
-  if (!cleanValue) return "";
-  cleanValue = cleanValue.replace(/^0+(?!$)/, "");
-  return cleanValue.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const raw = typeof value === "number"
+    ? String(value).replace(".", ",")
+    : value.toString();
+  const commaIdx = raw.indexOf(",");
+  const intRaw = (commaIdx >= 0 ? raw.slice(0, commaIdx) : raw).replace(/\D/g, "");
+  const decRaw = commaIdx >= 0 ? raw.slice(commaIdx + 1).replace(/\D/g, "").slice(0, 2) : "";
+  if (!intRaw && commaIdx < 0) return "";
+  const normalizedInt = intRaw ? intRaw.replace(/^0+(?!$)/, "") : "0";
+  const formattedInt = normalizedInt.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return commaIdx >= 0 ? `${formattedInt},${decRaw}` : formattedInt;
+}
+
+export function parseCurrencyInput(value: string): string {
+  if (!value) return "";
+  const cleaned = value.replace(/\./g, "").replace(",", ".");
+  if (!/^\d+(?:\.\d{0,2})?$/.test(cleaned)) return "";
+  return cleaned.endsWith(".") ? cleaned.slice(0, -1) : cleaned;
 }
 
 export function getStartDate(range: BarChartRangeType | PieChartRangeType) {

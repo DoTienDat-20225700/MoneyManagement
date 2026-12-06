@@ -9,7 +9,7 @@ from hubModels.recurring import process_due_recurring_transactions
 @shared_task(name='hubModels.tasks.process_recurring_transactions_task')
 def process_recurring_transactions_task(as_of_str=None):
     """Celery background worker task to process recurring schedules."""
-    target_date = datetime.strptime(as_of_str, '%Y-%m-%d').date() if as_of_str else date.today()
+    target_date = datetime.strptime(as_of_str, '%Y-%m-%d').date() if as_of_str else timezone.localdate()
     started_at = timezone.now()
     try:
         result = process_due_recurring_transactions(as_of_date=target_date)

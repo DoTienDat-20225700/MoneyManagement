@@ -40,10 +40,6 @@ function useAxiosPrivate() {
           // Retry failed with 401 -> Session permanently invalid / user deleted
           SignOut();
           return Promise.reject(err);
-        } else if (err?.response?.status === 403) {
-          if (prevRequest) prevRequest.sent = true;
-          SignOut();
-          return Promise.reject(err);
         }
         return Promise.reject(err);
       }

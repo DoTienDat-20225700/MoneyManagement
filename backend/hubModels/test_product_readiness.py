@@ -244,6 +244,65 @@ class ProductReadinessTests(TestCase):
                          ['start_date'], start.isoformat())
         self.assertEqual(response.data['period']['end_date'], end.isoformat())
 
+    def test_budget_summary_excludes_internal_transfers_and_defaults_to_cycle(self):
+        from hubModels.cycles import cycle_month
+        from hubModels.models import CustomLabel, CategoryBudget, TransferTransaction
+        self.user.monthly_cycle_start_day = 25
+        self.user.save(update_fields=['monthly_cycle_start_day'])
+        source = self.user.get_wallet()
+        source.set_balance(5000000)
+        dest = Wallet.objects.create(user=self.user, name='Savings', wallet_type='SAVINGS', current_amount=0)
+        label = CustomLabel.objects.create(wallet=source, name='Food', color='#123456')
+
+        with patch('hubModels.models.timezone.localdate', return_value=date(2026, 12, 4)), \
+             patch('hubAPI.views.timezone.localdate', return_value=date(2026, 12, 4)):
+            created = self.client.post('/api/budgets/', {'label_id': label.pk, 'amount': 1000000}, format='json')
+            self.assertEqual(created.status_code, 201)
+            self.assertEqual((created.data['year'], created.data['month']), cycle_month(date(2026, 12, 4), 25))
+
+            TransferTransaction.execute_transfer(
+                user=self.user, from_wallet_id=source.pk, to_wallet_id=dest.pk,
+                amount=Decimal('2000000'), fee=Decimal('5000'), tx_date=date(2026, 12, 4),
+            )
+            summary = self.client.get('/api/budgets/summary/')
+            self.assertEqual(summary.status_code, 200)
+            self.assertEqual(Decimal(summary.data['total_monthly_expenses']), Decimal('5000.00'))
+            self.assertEqual(Decimal(summary.data['unbudgeted_spent']), Decimal('5000.00'))
+
+    def test_delete_transfer_transaction_returns_400_not_500(self):
+        source = self.user.get_wallet()
+        source.set_balance(1000000)
+        dest = Wallet.objects.create(user=self.user, name='Dest', current_amount=0)
+        from hubModels.models import TransferTransaction
+        TransferTransaction.execute_transfer(user=self.user, from_wallet_id=source.pk, to_wallet_id=dest.pk, amount=Decimal('100000'))
+        transfer_tx = source.transactions.filter(is_transfer=True).first()
+        response = self.client.delete(f'/api/transaction/{transfer_tx.pk}')
+        self.assertEqual(response.status_code, 400)
+
+    def test_scheduled_jobs_endpoint_requires_admin_and_validates_limit(self):
+        self.assertEqual(self.client.get('/api/scheduled-jobs/').status_code, 403)
+        self.user.is_staff = True
+        self.user.save(update_fields=['is_staff'])
+        self.assertEqual(self.client.get('/api/scheduled-jobs/?limit=-1').status_code, 200)
+        self.assertEqual(self.client.get('/api/scheduled-jobs/?limit=abc').status_code, 200)
+
+    def test_ocr_short_circuits_once_amount_and_date_found(self):
+        from hubModels.importer import InvoiceImporter
+        calls = []
+
+        def fake_passes(_path):
+            calls.append('pass1')
+            yield 'So tien: 250.000 VND Ngay: 04/12/2026'
+            calls.append('pass2')
+            yield 'So tien: 250.000 VND Ngay: 04/12/2026'
+
+        with tempfile.NamedTemporaryFile(suffix='.png') as image:
+            Image.new('RGB', (100, 50), 'white').save(image.name)
+            with patch('hubModels.importer.get_ocr_passes', side_effect=fake_passes):
+                result = InvoiceImporter(image.name).process_file()
+        self.assertEqual(result['value'], 250000.0)
+        self.assertEqual(calls, ['pass1'])
+
 
 class DatabaseBackupCommandTests(TransactionTestCase):
     def test_sqlite_snapshot_restores_original_data_and_refuses_overwrite(self):

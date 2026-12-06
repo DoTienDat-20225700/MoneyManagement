@@ -13,7 +13,7 @@ import math
 from typing import Union, Optional, List, Dict, Any
 from dateutil.relativedelta import relativedelta
 from django.utils import timezone
-from .cycles import cycle_bounds, current_cycle
+from .cycles import cycle_bounds, cycle_month, current_cycle
 
 
 class HubUser(AbstractBaseUser, PermissionsMixin):
@@ -842,7 +842,7 @@ class SavingPlan(WalletBasedModel):
             }
 
         first_date = contribs[0].date
-        today = date.today()
+        today = timezone.localdate()
         days_span = (today - first_date).days
         total_contributed = sum((c.amount for c in contribs), Decimal('0.00'))
 
@@ -925,7 +925,7 @@ class SavingPlanContribution(models.Model):
                 return existing
 
         amount = SavingPlan._parse_amount(data.get('amount'))
-        contrib_date = SavingPlan._parse_date(data.get('date')) or date.today()
+        contrib_date = SavingPlan._parse_date(data.get('date')) or timezone.localdate()
         description = data.get('description', '')
         if description and len(str(description).strip()) > 200:
             raise ValidationError({'description': 'Description must not exceed 200 characters.'})
@@ -1051,8 +1051,9 @@ class CategoryBudget(WalletBasedModel):
             raise ValidationError({'label': 'Category does not belong to this wallet.'})
 
         amount = cls._parse_amount(data.get('amount'))
-        month = cls._parse_month(data.get('month', date.today().month))
-        year = cls._parse_year(data.get('year', date.today().year))
+        default_year, default_month = cycle_month(timezone.localdate(), user.monthly_cycle_start_day)
+        month = cls._parse_month(data.get('month', default_month))
+        year = cls._parse_year(data.get('year', default_year))
 
         if cls.objects.filter(wallet=user_wallet, label=label, month=month, year=year).exists():
             raise ValidationError({'non_field_errors': 'A budget for this category and month already exists.'})
@@ -1106,23 +1107,43 @@ class CategoryBudget(WalletBasedModel):
         budget.save()
         return budget
 
+    @staticmethod
+    def summarize_spending(amount: Decimal, spent: Decimal) -> dict:
+        remaining = max(Decimal('0.00'), amount - spent)
+        percentage = round(float(spent / amount) * 100, 2) if amount > 0 else 0.0
+        if amount > 0:
+            pct = (spent / amount) * 100
+            if pct > 100:
+                status_str = 'exceeded'
+            elif pct >= 80:
+                status_str = 'approaching'
+            else:
+                status_str = 'normal'
+        else:
+            status_str = 'normal'
+        return {
+            'spent': spent,
+            'remaining': remaining,
+            'percentage': percentage,
+            'status': status_str,
+            'is_over_budget': spent > amount,
+        }
+
     def get_spent(self) -> Decimal:
         spent = Transaction.objects.filter(
             wallet=self.wallet,
             label=self.label,
             type='EXPENSE',
+            is_transfer=False,
             date__range=cycle_bounds(self.year, self.month, self.wallet.user.monthly_cycle_start_day),
         ).aggregate(total=Sum('value'))['total']
         return spent or Decimal('0.00')
 
     def get_remaining(self) -> Decimal:
-        spent = self.get_spent()
-        return max(Decimal('0.00'), self.amount - spent)
+        return self.summarize_spending(self.amount, self.get_spent())['remaining']
 
     def get_percentage(self) -> float:
-        if self.amount <= 0:
-            return 0.0
-        return round(float(self.get_spent() / self.amount) * 100, 2)
+        return self.summarize_spending(self.amount, self.get_spent())['percentage']
 
     def is_over_budget(self) -> bool:
         return self.get_spent() > self.amount
@@ -1221,7 +1242,7 @@ class DebtLoan(WalletBasedModel):
         remaining = self.principal_amount - paid
         if remaining <= Decimal('0.00'):
             return 'FULLY_PAID'
-        today = date.today()
+        today = timezone.localdate()
         if self.due_date and today > self.due_date and remaining > Decimal('0.00'):
             return 'OVERDUE'
         if paid > Decimal('0.00'):
@@ -1231,7 +1252,7 @@ class DebtLoan(WalletBasedModel):
         return 'ACTIVE'
 
     def get_overdue_days(self) -> int:
-        today = date.today()
+        today = timezone.localdate()
         remaining = self.get_remaining_amount()
         if self.due_date and today > self.due_date and remaining > Decimal('0.00'):
             return (today - self.due_date).days
@@ -1317,7 +1338,7 @@ class DebtLoan(WalletBasedModel):
             raw_principal = data.get('principal_amount', data.get('principalAmount'))
             principal_amount = cls._parse_amount(raw_principal, 'principal_amount')
 
-            start_date = cls._parse_date(data.get('start_date', data.get('startDate')), 'start_date') or date.today()
+            start_date = cls._parse_date(data.get('start_date', data.get('startDate')), 'start_date') or timezone.localdate()
             due_date = cls._parse_date(data.get('due_date', data.get('dueDate')), 'due_date')
 
             installment_months = data.get('installment_months', data.get('installmentMonths'))
@@ -1522,7 +1543,7 @@ class DebtPayment(models.Model):
             if amount > remaining:
                 raise ValidationError({'amount': f'Số tiền thanh toán ({amount}) vượt quá dư nợ còn lại ({remaining}).'})
 
-            pay_date = DebtLoan._parse_date(data.get('date'), 'date') or date.today()
+            pay_date = DebtLoan._parse_date(data.get('date'), 'date') or timezone.localdate()
             raw_update_wallet = data.get('update_wallet', data.get('updateWallet', False))
             update_wallet = DebtLoan._parse_boolean(raw_update_wallet, 'update_wallet')
             note = str(data.get('note', '')).strip()

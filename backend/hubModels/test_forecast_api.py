@@ -378,3 +378,33 @@ class CashFlowForecastAPITestCase(TestCase):
 
         # Kiểm tra ngưỡng SLA 350ms
         self.assertLess(avg_ms, 350.0, f"Benchmark exceeded 350ms: {avg_ms:.2f} ms")
+
+    def test_integration_credit_card_billed_statement_appears_on_due_date(self):
+        """Ví mặc định ghi nhận sự kiện thanh toán sao kê thẻ tín dụng đúng ngày payment_due_date."""
+        from hubModels.models import CreditCardDetails, Wallet
+
+        today = timezone.localdate()
+        # Đặt ngày sao kê đã qua (10 ngày trước) và ngày đến hạn trong horizon 30 ngày
+        stmt_day = min(28, max(1, (today - datetime.timedelta(days=5)).day))
+        due_day = min(28, max(1, (today + datetime.timedelta(days=10)).day))
+        credit_wallet = Wallet.objects.create(
+            user=self.user,
+            name="Thẻ Visa Test",
+            wallet_type="CREDIT",
+            current_amount=Decimal("8000000.00"),
+        )
+        card = CreditCardDetails.objects.create(
+            wallet=credit_wallet,
+            credit_limit=Decimal("10000000.00"),
+            statement_day=stmt_day,
+            payment_due_day=due_day,
+        )
+        summary = card.get_statement_summary(as_of_date=today)
+        due_date = datetime.date.fromisoformat(summary['payment_due_date'])
+
+        res = CashFlowForecastService.forecast(self.wallet, days=30)
+        self.assertGreater(summary['billed_statement_balance'], Decimal('0.00'))
+        self.assertTrue(today <= due_date <= today + datetime.timedelta(days=30))
+        pt = next((p for p in res.daily_timeline if p['date'] == due_date), None)
+        self.assertIsNotNone(pt)
+        self.assertIn('CREDIT_CARD', [e['source'] for e in pt['fixed_events']])

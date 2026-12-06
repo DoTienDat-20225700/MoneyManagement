@@ -7,6 +7,10 @@ import {
   Chip,
   CircularProgress,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   IconButton,
   List,
@@ -49,6 +53,7 @@ function Settings() {
   const [_, setSearchParams] = useSearchParams();
 
   const [activeTab, setActiveTab] = useState<"general" | "labels">("general");
+  const [deleteLabelTarget, setDeleteLabelTarget] = useState<{ id: number; name: string } | null>(null);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editFirstName, setEditFirstName] = useState("");
@@ -266,7 +271,7 @@ function Settings() {
         {/* Content Container */}
         <Container disableGutters sx={{ flex: 1, minWidth: 0 }}>
           {activeTab === "general" && (
-            <Stack spacing={5}>
+            <Stack spacing={5} className="motion-fade-in">
               {/* Profile Section */}
               <Box>
                 <Box
@@ -546,7 +551,7 @@ function Settings() {
           )}
 
           {activeTab === "labels" && (
-            <Box>
+            <Box className="motion-fade-in">
               <Box
                 sx={{
                   display: "flex",
@@ -625,9 +630,10 @@ function Settings() {
                 </Box>
               ) : (
                 <Stack spacing={1.5}>
-                  {labels.map((item) => (
+                  {labels.map((item, index) => (
                     <Box
                       key={item.id}
+                      className={`motion-slide-up stagger-${(index % 4) + 1} interactive-card`}
                       sx={{
                         display: "flex",
                         alignItems: "center",
@@ -672,7 +678,7 @@ function Settings() {
                       <Tooltip title={t("delete_label")}>
                         <IconButton
                           size="small"
-                          onClick={() => deleteLabelMutate(item.id)}
+                          onClick={() => setDeleteLabelTarget({ id: item.id, name: item.name })}
                           disabled={isDeleting}
                           aria-label={`${t("delete_label")}: ${item.name}`}
                           sx={{
@@ -697,6 +703,38 @@ function Settings() {
 
       {/* Modal for adding a new label */}
       <AddLabel />
+
+      <Dialog
+        open={!!deleteLabelTarget}
+        onClose={() => !isDeleting && setDeleteLabelTarget(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>{t("delete_label")}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            {t("delete_label")}: <strong>{deleteLabelTarget?.name}</strong>?
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteLabelTarget(null)} disabled={isDeleting}>
+            {t("cancel")}
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={isDeleting}
+            onClick={() => {
+              if (!deleteLabelTarget) return;
+              deleteLabelMutate(deleteLabelTarget.id, {
+                onSettled: () => setDeleteLabelTarget(null),
+              });
+            }}
+          >
+            {isDeleting ? <CircularProgress size={18} color="inherit" /> : t("delete")}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 }

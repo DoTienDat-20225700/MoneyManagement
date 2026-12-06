@@ -100,6 +100,7 @@ export default function Debts() {
   const {
     data: summary,
     isLoading: isSummaryLoading,
+    isError: isSummaryError,
   } = useQuery({
     queryKey: ["debt_summary"],
     queryFn: getDebtSummary,
@@ -108,7 +109,8 @@ export default function Debts() {
   // Modal / Drawer states
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [paymentModalDebt, setPaymentModalDebt] = useState<DebtLoan | null>(null);
-  const [detailDrawerDebt, setDetailDrawerDebt] = useState<DebtLoan | null>(null);
+  const [detailDrawerDebtId, setDetailDrawerDebtId] = useState<number | null>(null);
+  const detailDrawerDebt = debts?.find((d) => d.id === detailDrawerDebtId) ?? null;
   const [deleteTargetDebt, setDeleteTargetDebt] = useState<DebtLoan | null>(null);
   const [deleteTargetPayment, setDeleteTargetPayment] = useState<{
     debtId: number;
@@ -204,10 +206,10 @@ export default function Debts() {
     mutationFn: (id: number) => deleteDebt(id),
     onSuccess: () => {
       enqueueSnackbar(t("contract_deleted_success"), { variant: "success" });
-      setDeleteTargetDebt(null);
-      if (detailDrawerDebt?.id === deleteTargetDebt?.id) {
-        setDetailDrawerDebt(null);
+      if (detailDrawerDebtId === deleteTargetDebt?.id) {
+        setDetailDrawerDebtId(null);
       }
+      setDeleteTargetDebt(null);
       invalidateAll();
     },
     onError: (err: any) => {
@@ -235,22 +237,11 @@ export default function Debts() {
           note: data.note,
         },
       }),
-    onSuccess: (_, vars) => {
+    onSuccess: () => {
       enqueueSnackbar(t("payment_recorded_success"), { variant: "success" });
       setPaymentModalDebt(null);
       resetPayment();
       invalidateAll();
-      if (detailDrawerDebt && detailDrawerDebt.id === vars.debtId) {
-        queryClient
-          .fetchQuery({
-            queryKey: ["debts", currentTabType],
-            queryFn: () => getDebts(currentTabType),
-          })
-          .then((updatedList) => {
-            const fresh = updatedList.find((d) => d.id === vars.debtId);
-            if (fresh) setDetailDrawerDebt(fresh);
-          });
-      }
     },
     onError: (err: any) => {
       const msg =
@@ -272,21 +263,10 @@ export default function Debts() {
       debtId: number;
       paymentId: number;
     }) => deletePayment({ debtId, paymentId }),
-    onSuccess: (_, vars) => {
+    onSuccess: () => {
       enqueueSnackbar(t("payment_deleted_success"), { variant: "success" });
       setDeleteTargetPayment(null);
       invalidateAll();
-      if (detailDrawerDebt && detailDrawerDebt.id === vars.debtId) {
-        queryClient
-          .fetchQuery({
-            queryKey: ["debts", currentTabType],
-            queryFn: () => getDebts(currentTabType),
-          })
-          .then((updatedList) => {
-            const fresh = updatedList.find((d) => d.id === vars.debtId);
-            if (fresh) setDetailDrawerDebt(fresh);
-          });
-      }
     },
     onError: (err: any) => {
       enqueueSnackbar(err?.response?.data?.error || t("err_payment_delete"), {
@@ -458,6 +438,7 @@ export default function Debts() {
         {/* 1. Tổng người khác nợ bạn */}
         <Grid item xs={12} sm={6} lg={3}>
           <Box
+            className="motion-slide-up stagger-1 interactive-card"
             border="1px solid"
             borderColor={paletteTokens.divider}
             borderRadius={2}
@@ -490,6 +471,7 @@ export default function Debts() {
         {/* 2. Tổng bạn đang nợ */}
         <Grid item xs={12} sm={6} lg={3}>
           <Box
+            className="motion-slide-up stagger-2 interactive-card"
             border="1px solid"
             borderColor={paletteTokens.divider}
             borderRadius={2}
@@ -522,6 +504,7 @@ export default function Debts() {
         {/* 3. Đến hạn trong 7 ngày */}
         <Grid item xs={12} sm={6} lg={3}>
           <Box
+            className="motion-slide-up stagger-3 interactive-card"
             border="1px solid"
             borderColor={paletteTokens.divider}
             borderRadius={2}
@@ -549,6 +532,7 @@ export default function Debts() {
         {/* 4. Khoản quá hạn */}
         <Grid item xs={12} sm={6} lg={3}>
           <Box
+            className="motion-slide-up stagger-4 interactive-card"
             border="1px solid"
             borderColor={paletteTokens.divider}
             borderRadius={2}
@@ -580,6 +564,11 @@ export default function Debts() {
       </Grid>
 
       {/* Overdue alert banner if any exist */}
+      {isSummaryError && (
+        <Alert severity="error" sx={{ mt: 2 }}>
+          {t("unable_to_load_data")}
+        </Alert>
+      )}
       {(summary?.overdue_count ?? 0) > 0 && (
         <Alert severity="error" role="alert" sx={{ mt: 2, backgroundColor: paletteTokens.tint.error12, color: paletteTokens.error, border: `1px solid ${paletteTokens.error}`, "& .MuiAlert-icon": { color: paletteTokens.error } }}>
           <strong>{summary?.overdue_count} {t("status_overdue").toLowerCase()}</strong>
@@ -637,14 +626,15 @@ export default function Debts() {
           </Alert>
         ) : debts && debts.length > 0 ? (
           <Grid container spacing={2}>
-            {debts.map((debt) => {
+            {debts.map((debt, index) => {
               const isOverdue = debt.status === "OVERDUE" || debt.overdue_days > 0;
-              const isFullyPaid = debt.status === "FULLY_PAID";
+              const isPaymentDisabled = debt.status === "FULLY_PAID" || debt.status === "CLOSED";
               const progressColor = getProgressColor(debt.status, debt.overdue_days);
 
               return (
                 <Grid item xs={12} sm={6} lg={4} key={debt.id}>
                   <Box
+                    className={`motion-slide-up stagger-${(index % 4) + 1} interactive-card`}
                     border="1px solid"
                     borderColor={paletteTokens.divider}
                     borderRadius={2}
@@ -855,7 +845,7 @@ export default function Debts() {
                         size="small"
                         variant="outlined"
                         startIcon={<PaymentIcon fontSize="small" />}
-                        disabled={isFullyPaid}
+                        disabled={isPaymentDisabled}
                         onClick={() => handleOpenPaymentDialog(debt)}
                         sx={{
                           fontSize: "12px",
@@ -875,7 +865,7 @@ export default function Debts() {
                       <Button
                         size="small"
                         variant="text"
-                        onClick={() => setDetailDrawerDebt(debt)}
+                        onClick={() => setDetailDrawerDebtId(debt.id)}
                         sx={{
                           fontSize: "12px",
                           height: 32,
@@ -990,10 +980,7 @@ export default function Debts() {
                   size="small"
                   fullWidth
                   value={value ? formatCurrency(value) : ""}
-                  onChange={(e) => {
-                    const raw = e.target.value.replace(/\D/g, "");
-                    onChange(raw ? Number(raw) : "");
-                  }}
+                  onChange={(e) => onChange(formatCurrency(e.target.value))}
                   InputProps={{
                     endAdornment: <InputAdornment position="end">đ</InputAdornment>,
                   }}
@@ -1165,10 +1152,7 @@ export default function Debts() {
                     size="small"
                     fullWidth
                     value={value ? formatCurrency(value) : ""}
-                    onChange={(e) => {
-                      const raw = e.target.value.replace(/\D/g, "");
-                      onChange(raw ? Number(raw) : "");
-                    }}
+                    onChange={(e) => onChange(formatCurrency(e.target.value))}
                     InputProps={{
                       endAdornment: <InputAdornment position="end">đ</InputAdornment>,
                     }}
@@ -1253,7 +1237,7 @@ export default function Debts() {
       <Drawer
         anchor="right"
         open={!!detailDrawerDebt}
-        onClose={() => setDetailDrawerDebt(null)}
+        onClose={() => setDetailDrawerDebtId(null)}
         PaperProps={{
           sx: {
             width: { xs: "100%", sm: 540 },
@@ -1276,7 +1260,7 @@ export default function Debts() {
                   {detailDrawerDebt.contact_info || t("contract_details")}
                 </Typography>
               </Box>
-              <IconButton onClick={() => setDetailDrawerDebt(null)} size="small" aria-label={t("close")} sx={{ color: "text.secondary" }}>
+              <IconButton onClick={() => setDetailDrawerDebtId(null)} size="small" aria-label={t("close")} sx={{ color: "text.secondary" }}>
                 <CloseIcon fontSize="small" />
               </IconButton>
             </Box>
@@ -1360,7 +1344,7 @@ export default function Debts() {
                 <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                   {t("payment_history")} ({detailDrawerDebt.payments?.length || 0})
                 </Typography>
-                {detailDrawerDebt.status !== "FULLY_PAID" && (
+                {detailDrawerDebt.status !== "FULLY_PAID" && detailDrawerDebt.status !== "CLOSED" && (
                   <Button
                     size="small"
                     variant="outlined"

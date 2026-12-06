@@ -57,11 +57,13 @@ class WalletSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def get_monthly_earnings(obj):
-        return obj.get_monthly_earnings()
+        cached = getattr(obj, '_monthly_earnings', None)
+        return cached if cached is not None else obj.get_monthly_earnings()
 
     @staticmethod
     def get_monthly_expenses(obj):
-        return obj.get_monthly_expenses()
+        cached = getattr(obj, '_monthly_expenses', None)
+        return cached if cached is not None else obj.get_monthly_expenses()
 
 
 class TransactionSerializer(serializers.ModelSerializer):
@@ -177,34 +179,23 @@ class CategoryBudgetSerializer(serializers.ModelSerializer):
             return expenses_by_label.get(obj.label_id, Decimal('0.00'))
         return obj.get_spent()
 
+    def _summary(self, obj):
+        return CategoryBudget.summarize_spending(obj.amount, self._get_spent(obj))
+
     def get_spent(self, obj):
         return f"{self._get_spent(obj):.2f}"
 
     def get_remaining(self, obj):
-        spent = self._get_spent(obj)
-        remaining = max(Decimal('0.00'), obj.amount - spent)
-        return f"{remaining:.2f}"
+        return f"{self._summary(obj)['remaining']:.2f}"
 
     def get_percentage(self, obj):
-        if obj.amount <= 0:
-            return 0.0
-        spent = self._get_spent(obj)
-        return round(float(spent / obj.amount) * 100, 2)
+        return self._summary(obj)['percentage']
 
     def get_status(self, obj):
-        if obj.amount <= 0:
-            return "normal"
-        spent = self._get_spent(obj)
-        pct = (spent / obj.amount) * 100
-        if pct > 100:
-            return "exceeded"
-        elif pct >= 80:
-            return "approaching"
-        return "normal"
+        return self._summary(obj)['status']
 
     def get_is_over_budget(self, obj):
-        spent = self._get_spent(obj)
-        return spent > obj.amount
+        return self._summary(obj)['is_over_budget']
 
 
 class DebtPaymentSerializer(serializers.ModelSerializer):

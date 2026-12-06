@@ -27,7 +27,7 @@ class Command(BaseCommand):
             except ValueError:
                 raise CommandError('Invalid date format for --as-of. Expected YYYY-MM-DD.')
 
-        target_date = as_of_date or date.today()
+        target_date = as_of_date or timezone.localdate()
         self.stdout.write(f"Processing recurring transactions up to {target_date}...")
         started_at = timezone.now()
 

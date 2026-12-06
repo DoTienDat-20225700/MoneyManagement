@@ -106,3 +106,15 @@ test('a refresh finishing after logout cannot restore the user', async ({ page }
   await expect(page.locator('#auth-result')).toHaveText('refresh failed');
   await expect(page.locator('#auth-user')).toHaveText('anonymous');
 });
+
+test('non-refresh HTTP 403 does not sign out the active user', async ({ page }) => {
+  await harness(page);
+  await page.route('**/api/token/', route => route.fulfill({ json: { access: token } }));
+  await page.route('**/api/reports/summary/**', route => route.fulfill({ status: 403, json: { message: 'Forbidden' } }));
+  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await expect(page.locator('#auth-user')).toHaveText('test@example.com');
+  await page.getByRole('button', { name: 'Call403', exact: true }).click();
+  await expect(page.locator('#auth-result')).toHaveText('status:403');
+  await expect(page.locator('#auth-user')).toHaveText('test@example.com');
+  await expect(page.locator('#auth-tokens')).toHaveText(JSON.stringify({ access: token }));
+});

@@ -113,22 +113,12 @@ class CreditCardPayAPIView(APIView):
         if not CreditCardDetails.objects.filter(wallet_id=values['to_wallet_id'], wallet__user=user).exists():
             return custom_user_error_response('Không tìm thấy thẻ tín dụng của bạn.', 404)
 
-        source_wallet_id = data.get('from_wallet_id')
-        credit_wallet_id = data.get('credit_wallet_id')
-        amount = data.get('amount')
-        tx_date = data.get('date')
-
-        if not source_wallet_id or not credit_wallet_id:
-            return custom_user_error_response("from_wallet_id và credit_wallet_id là bắt buộc.", 400)
-        if not amount:
-            return custom_user_error_response("Số tiền thanh toán nợ thẻ là bắt buộc.", 400)
-
         try:
             transfer = TransferTransaction.execute_transfer(
                 user=user,
-                from_wallet_id=int(source_wallet_id),
-                to_wallet_id=int(credit_wallet_id),
-                amount=amount,
+                from_wallet_id=values['from_wallet_id'],
+                to_wallet_id=values['to_wallet_id'],
+                amount=values['amount'],
                 tx_date=values.get('date'),
                 description="Thanh toán dư nợ thẻ tín dụng",
             )
@@ -140,5 +130,3 @@ class CreditCardPayAPIView(APIView):
         except ValidationError as ve:
             msg = ve.message_dict if hasattr(ve, 'message_dict') else str(ve)
             return custom_user_error_response(msg, 400)
-        except Exception as e:
-            raise

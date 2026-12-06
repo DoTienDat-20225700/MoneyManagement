@@ -249,17 +249,20 @@ def calculate_daily_burn_rate(
 
     low_confidence = history_days_used < 14
 
+    active_values = values[first_spending_idx:]
+    active_n = len(active_values)
+
     # Outlier handling: Winsorization or Raw values
     if winsorize:
-        processed_values = _winsorized_values(values)
+        processed_values = _winsorized_values(active_values)
     else:
-        processed_values = list(values)
+        processed_values = list(active_values)
 
     # Estimator selection
     if estimator == "mean":
-        d_val = sum(processed_values) / Decimal(len(processed_values))
+        d_val = sum(processed_values) / Decimal(active_n)
     elif estimator == "ewma":
-        k = min(7, n)
+        k = min(7, active_n)
         init_avg = sum(processed_values[:k]) / Decimal(k)
         ewma = init_avg
         for x in processed_values[k:]:
@@ -375,9 +378,14 @@ def simulate_cashflow(
         except Exception:
             pass
 
-    if len(hist_amounts) >= 2:
-        mean_amt = sum(hist_amounts) / Decimal(len(hist_amounts))
-        variance = sum((x - mean_amt) ** 2 for x in hist_amounts) / Decimal(len(hist_amounts) - 1)
+    first_active_idx = next((i for i, v in enumerate(hist_amounts) if v > Decimal('0.00')), None)
+    active_hist = hist_amounts[first_active_idx:] if first_active_idx is not None else []
+    if winsorize and active_hist:
+        active_hist = _winsorized_values(active_hist)
+
+    if len(active_hist) >= 2:
+        mean_amt = sum(active_hist) / Decimal(len(active_hist))
+        variance = sum((x - mean_amt) ** 2 for x in active_hist) / Decimal(len(active_hist) - 1)
         sigma_daily = Decimal(str(math.sqrt(float(variance))))
     else:
         sigma_daily = Decimal('0.00')
@@ -550,7 +558,7 @@ class CashFlowForecastService:
         """
         Executes a cash flow forecast for the given wallet.
         """
-        inputs = get_forecast_inputs(wallet, days=days)
+        inputs = get_forecast_inputs(wallet, days=days, filter_outliers=True)
         return simulate_cashflow(
             current_balance=inputs.current_balance,
             events=inputs.events,
@@ -558,4 +566,5 @@ class CashFlowForecastService:
             today=inputs.today,
             days=days,
             safety_buffer=safety_buffer,
+            estimator='ewma_adaptive',
         )

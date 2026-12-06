@@ -49,31 +49,12 @@ class TransferAPIView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        from_wallet_id = data.get('from_wallet_id')
-        to_wallet_id = data.get('to_wallet_id')
-        amount = data.get('amount')
+        from_wallet_id = data['from_wallet_id']
+        to_wallet_id = data['to_wallet_id']
+        amount = data['amount']
         fee = data.get('fee', 0)
-        tx_date = data.get('date')
+        parsed_date = data.get('date')
         description = str(data.get('description', '')).strip()
-
-        if not from_wallet_id or not to_wallet_id:
-            return custom_user_error_response("from_wallet_id và to_wallet_id là bắt buộc.", 400)
-        if not amount:
-            return custom_user_error_response("Số tiền chuyển (amount) là bắt buộc.", 400)
-
-        try:
-            from_wallet_id = int(from_wallet_id)
-            to_wallet_id = int(to_wallet_id)
-        except (ValueError, TypeError):
-            return custom_user_error_response("ID ví phải là số nguyên.", 400)
-
-        parsed_date = None
-        if tx_date:
-            try:
-                from datetime import date
-                parsed_date = tx_date
-            except ValueError:
-                return custom_user_error_response("Ngày chuyển phải có định dạng YYYY-MM-DD.", 400)
 
         try:
             transfer = TransferTransaction.execute_transfer(
@@ -101,5 +82,3 @@ class TransferAPIView(APIView):
         except ValidationError as ve:
             msg = ve.message_dict if hasattr(ve, 'message_dict') else str(ve)
             return custom_user_error_response(msg, 400)
-        except Exception as e:
-            raise

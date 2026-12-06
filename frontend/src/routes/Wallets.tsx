@@ -7,7 +7,7 @@ import { useFinance } from '../context/FinanceContext';
 import { useLanguage } from '../context/LanguageContext';
 import useAxiosPrivate from '../hooks/useAxiosPrivate';
 import { Wallet } from '../models/Wallet';
-import { formatValue, formatCurrency } from '../utils/utils';
+import { formatValue, formatCurrency, parseCurrencyInput } from '../utils/utils';
 import { paletteTokens } from '../theme';
 
 interface CardSummary { wallet_id: number; total_outstanding_debt: string; payment_due_date: string; }
@@ -35,13 +35,17 @@ export default function Wallets() {
   const transfers = useQuery({ queryKey: ['transfers'], queryFn: async () => (await api.get<{ transfers: Transfer[] }>('/transfers/')).data.transfers });
 
   function open(next: typeof dialog, wallet?: Wallet) {
+    const transferSources = wallets.filter(w => w.wallet_type !== 'CREDIT');
+    const defaultFrom = transferSources.some(w => w.id === walletId)
+      ? walletId
+      : (transferSources[0]?.id ?? walletId);
     setTarget(wallet || null); setName(wallet?.name || ''); setKind('REGULAR');
-    setAmount(''); setFee('0'); setFrom(walletId); setTo(''); setError(''); setDialog(next);
+    setAmount(''); setFee('0'); setFrom(defaultFrom); setTo(''); setError(''); setDialog(next);
   }
   const close = () => { if (!busy) { setDialog(null); setError(''); } };
-  const amountValue = amount.replace(/\./g, '');
-  const feeValue = fee.replace(/\./g, '') || '0';
-  const moneyValid = /^\d+$/.test(amountValue);
+  const amountValue = parseCurrencyInput(amount);
+  const feeValue = parseCurrencyInput(fee) || '0';
+  const moneyValid = /^\d+(?:\.\d{1,2})?$/.test(amountValue);
   async function submit() {
     setBusy(true); setError('');
     try {
@@ -77,10 +81,10 @@ export default function Wallets() {
       </Stack>
     </Stack>
     <Grid container spacing={2}>
-      {wallets.map(wallet => {
+      {wallets.map((wallet, index) => {
         const card = cards.data?.find(item => item.wallet_id === wallet.id);
         return <Grid item xs={12} md={6} lg={4} key={wallet.id}>
-          <Box sx={{ p: 3, bgcolor: paletteTokens.bgCard, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+          <Box className={`motion-slide-up stagger-${(index % 4) + 1} interactive-card`} sx={{ p: 3, bgcolor: paletteTokens.bgCard, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
             <Stack direction="row" spacing={1} justifyContent="space-between"><Typography component="h2" variant="h6">{wallet.name}</Typography><Chip size="small" label={typeLabel(wallet.wallet_type)} /></Stack>
             <Typography color="text.secondary" variant="body2" mt={2}>{t(wallet.wallet_type === 'CREDIT' ? 'credit_available' : 'balance')}</Typography>
             <Typography variant="h5" my={1}>{formatValue(Number(wallet.current_amount))}</Typography>
@@ -98,7 +102,7 @@ export default function Wallets() {
     {transfers.isError && <Alert severity="error">{t('unable_to_load_data')}</Alert>}
     {cards.isError && <Alert severity="error">{t('unable_to_load_data')}</Alert>}
     {!transfers.isLoading && !transfers.data?.length && <Typography color="text.secondary">{t('no_transfers')}</Typography>}
-    <Stack spacing={1}>{transfers.data?.map(transfer => <Box key={transfer.id} sx={{ p: 2, bgcolor: paletteTokens.bgCard, borderRadius: 1 }}>
+    <Stack spacing={1}>{transfers.data?.map((transfer, index) => <Box key={transfer.id} className={`motion-slide-up stagger-${(index % 4) + 1}`} sx={{ p: 2, bgcolor: paletteTokens.bgCard, borderRadius: 1 }}>
       <Typography>{transfer.from_wallet_name} → {transfer.to_wallet_name}: {formatValue(Number(transfer.amount))}</Typography>
       <Typography variant="caption" color="text.secondary">{dayjs(transfer.date).format('DD/MM/YYYY')} · {t('transfer_fee')}: {formatValue(Number(transfer.fee))}</Typography>
     </Box>)}</Stack>

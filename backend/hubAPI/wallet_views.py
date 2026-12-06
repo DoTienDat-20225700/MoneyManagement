@@ -1,10 +1,14 @@
+from decimal import Decimal
 from django.db import transaction
+from django.db.models import Q, Sum, Value
+from django.db.models.functions import Coalesce
 from rest_framework import serializers
 from rest_framework.exceptions import NotFound, MethodNotAllowed
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from hubModels.cycles import current_cycle
 from hubModels.models import Wallet
 from hubModels.serializers import WalletSerializer
 
@@ -21,7 +25,12 @@ class WalletListAPIView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request, wallet_pk=None):
-        wallets = Wallet.objects.filter(user=request.user).order_by('id')
+        start, end = current_cycle(request.user.monthly_cycle_start_day)
+        tx_range = Q(transactions__is_transfer=False, transactions__date__range=(start, end))
+        wallets = Wallet.objects.filter(user=request.user).prefetch_related('labels').annotate(
+            _monthly_earnings=Coalesce(Sum('transactions__value', filter=tx_range & Q(transactions__type='EARNING')), Value(Decimal('0.00'))),
+            _monthly_expenses=Coalesce(Sum('transactions__value', filter=tx_range & Q(transactions__type='EXPENSE')), Value(Decimal('0.00'))),
+        ).order_by('id')
         if wallet_pk is not None:
             wallet = wallets.filter(pk=wallet_pk).first()
             if not wallet:

@@ -31,3 +31,24 @@ class ReportPDFExportTestCase(TestCase):
         self.assertEqual(resp["Content-Type"], "application/pdf")
         self.assertIn("attachment; filename=", resp["Content-Disposition"])
         self.assertGreater(len(resp.content), 1000)
+
+    def test_pdf_export_escapes_xml_characters_in_user_strings(self):
+        from django.utils import timezone
+        from hubModels.models import CustomLabel
+        self.user.first_name = "A & B"
+        self.user.last_name = "<VIP>"
+        self.user.save(update_fields=["first_name", "last_name"])
+        self.wallet.name = "Ví <Chính> & Dự phòng"
+        self.wallet.save(update_fields=["name"])
+        label = CustomLabel.objects.create(wallet=self.wallet, name="Ăn & Uống <Ngoài>", color="#123456")
+        self.factory.create_transaction_filled(
+            wallet=self.wallet,
+            title="Cà phê A & B <Note>",
+            label=label,
+            value=100000,
+            type="EXPENSE",
+            date=timezone.localdate(),
+        )
+        resp = self.client.get("/api/reports/export/pdf/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "application/pdf")

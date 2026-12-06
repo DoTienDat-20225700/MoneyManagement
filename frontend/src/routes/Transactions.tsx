@@ -46,7 +46,7 @@ function Transactions() {
       <Typography component="h1" variant="h4" fontWeight={600} mb={4}>
         {t("transactions")}
       </Typography>
-      <Box>
+      <Box className="motion-slide-up stagger-1">
         <Box component="form" onSubmit={(e) => e.preventDefault()} sx={{ mb: 2 }}>
           <TextField
             fullWidth

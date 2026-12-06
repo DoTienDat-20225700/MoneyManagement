@@ -41,7 +41,7 @@ import { useSnackbar } from "notistack";
 import { useSavingPlans } from "../hooks/api/useSavingPlans";
 import { SavingPlan, SavingPlanContribution } from "../models/SavingPlan";
 import { useLanguage } from "../context/LanguageContext";
-import { formatCurrency, formatValue } from "../utils/utils";
+import { formatCurrency, formatValue, parseCurrencyInput } from "../utils/utils";
 import { paletteTokens } from "../theme";
 
 export default function SavingPlans() {
@@ -81,24 +81,28 @@ export default function SavingPlans() {
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "completed" | "closed">("all");
 
   // Add Contribution Modal state
-  const [contributionModalPlan, setContributionModalPlan] = useState<SavingPlan | null>(null);
+  const [contributionModalPlanId, setContributionModalPlanId] = useState<number | null>(null);
   const [contribAmount, setContribAmount] = useState("");
   const [contribDate, setContribDate] = useState<Dayjs | null>(dayjs());
   const [contribDesc, setContribDesc] = useState("");
   const [contribError, setContribError] = useState("");
 
   // Contribution History Drawer / Modal state
-  const [historyModalPlan, setHistoryModalPlan] = useState<SavingPlan | null>(null);
+  const [historyModalPlanId, setHistoryModalPlanId] = useState<number | null>(null);
   const [editingContrib, setEditingContrib] = useState<SavingPlanContribution | null>(null);
   const [editContribAmount, setEditContribAmount] = useState("");
   const [editContribDate, setEditContribDate] = useState<Dayjs | null>(dayjs());
   const [editContribDesc, setEditContribDesc] = useState("");
   const [deleteTargetContrib, setDeleteTargetContrib] = useState<SavingPlanContribution | null>(null);
 
+  const contributionModalPlan = plans?.find((p) => p.id === contributionModalPlanId) ?? null;
+  const historyModalPlan = plans?.find((p) => p.id === historyModalPlanId) ?? null;
+
   // Contributions query for active history modal
   const {
     data: planContributions,
     isLoading: isContributionsLoading,
+    isError: isContributionsError,
   } = useQuery({
     queryKey: ["contributions", historyModalPlan?.id],
     queryFn: () => (historyModalPlan ? getContributions(historyModalPlan.id) : Promise.resolve([])),
@@ -246,7 +250,7 @@ export default function SavingPlans() {
   function handleOpenEdit(plan: SavingPlan) {
     setEditingPlan(plan);
     setTitle(plan.title);
-    setAmount(formatCurrency(Math.round(Number(plan.amount))));
+    setAmount(formatCurrency(Number(plan.amount)));
     setGoalDate(plan.goal_date ? dayjs(plan.goal_date) : null);
     setDescription(plan.description || "");
     setFormError("");
@@ -263,7 +267,7 @@ export default function SavingPlans() {
       setFormError(t("err_title_req"));
       return;
     }
-    const cleanNum = Number(amount.replace(/\D/g, ""));
+    const cleanNum = Number(parseCurrencyInput(amount));
     if (!cleanNum || cleanNum <= 0) {
       setFormError(t("err_amount_req"));
       return;
@@ -285,7 +289,7 @@ export default function SavingPlans() {
 
   // Contribution handlers
   function handleOpenAddContrib(plan: SavingPlan) {
-    setContributionModalPlan(plan);
+    setContributionModalPlanId(plan.id);
     setContribAmount("");
     setContribDate(dayjs());
     setContribDesc("");
@@ -293,7 +297,7 @@ export default function SavingPlans() {
   }
 
   function handleCloseContribModal() {
-    setContributionModalPlan(null);
+    setContributionModalPlanId(null);
     setContribAmount("");
     setContribDesc("");
     setContribError("");
@@ -301,7 +305,7 @@ export default function SavingPlans() {
 
   function handleSaveContribution() {
     if (!contributionModalPlan) return;
-    const cleanNum = Number(contribAmount.replace(/\D/g, ""));
+    const cleanNum = Number(parseCurrencyInput(contribAmount));
     if (!cleanNum || cleanNum <= 0) {
       setContribError(t("err_amount_req"));
       return;
@@ -326,22 +330,25 @@ export default function SavingPlans() {
 
   // Contribution history modal handlers
   function handleOpenHistory(plan: SavingPlan) {
-    setHistoryModalPlan(plan);
+    setHistoryModalPlanId(plan.id);
     setEditingContrib(null);
     setDeleteTargetContrib(null);
   }
 
   function handleStartEditContrib(contrib: SavingPlanContribution) {
     setEditingContrib(contrib);
-    setEditContribAmount(formatCurrency(Math.round(Number(contrib.amount))));
+    setEditContribAmount(formatCurrency(Number(contrib.amount)));
     setEditContribDate(contrib.date ? dayjs(contrib.date) : dayjs());
     setEditContribDesc(contrib.description || "");
   }
 
   function handleSaveEditContrib() {
     if (!historyModalPlan || !editingContrib) return;
-    const cleanNum = Number(editContribAmount.replace(/\D/g, ""));
-    if (!cleanNum || cleanNum <= 0) return;
+    const cleanNum = Number(parseCurrencyInput(editContribAmount));
+    if (!cleanNum || cleanNum <= 0) {
+      enqueueSnackbar(t("err_amount_req"), { variant: "error" });
+      return;
+    }
 
     updateContribMutation.mutate({
       planId: historyModalPlan.id,
@@ -883,6 +890,7 @@ export default function SavingPlans() {
                       <Tooltip title={plan.active ? t("close_plan") : t("activate_plan")}>
                         <IconButton
                           size="small"
+                          disabled={toggleMutation.isPending}
                           aria-label={plan.active ? `${t("pause")}: ${plan.title}` : `${t("resume")}: ${plan.title}`}
                           sx={{ color: grey[500], "&:hover": { color: "#fff" } }}
                           onClick={() =>
@@ -1088,7 +1096,7 @@ export default function SavingPlans() {
         {/* Modal 3: Contribution History Dialog */}
         <Dialog
           open={!!historyModalPlan}
-          onClose={() => setHistoryModalPlan(null)}
+          onClose={() => setHistoryModalPlanId(null)}
           fullWidth
           maxWidth="sm"
         >
@@ -1122,6 +1130,10 @@ export default function SavingPlans() {
               <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
                 <CircularProgress size={24} />
               </Box>
+            ) : isContributionsError ? (
+              <Alert severity="error" sx={{ my: 2 }}>
+                {t("unable_to_load_data")}
+              </Alert>
             ) : planContributions && planContributions.length > 0 ? (
               <TableContainer sx={{ border: `1px solid ${paletteTokens.divider}`, borderRadius: 1.5 }}>
                 <Table size="small">
@@ -1235,7 +1247,7 @@ export default function SavingPlans() {
             )}
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button onClick={() => setHistoryModalPlan(null)}>
+            <Button onClick={() => setHistoryModalPlanId(null)}>
               {t("close")}
             </Button>
           </DialogActions>

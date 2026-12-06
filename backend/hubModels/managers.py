@@ -3,6 +3,7 @@ from datetime import timedelta, date
 
 from django.contrib.auth.base_user import BaseUserManager
 from django.apps import apps
+from django.utils import timezone
 
 from django.db import models
 from django.db.models import QuerySet, Sum, F
@@ -70,7 +71,9 @@ class TransactionsQueryset(models.QuerySet):
     def values_dates(self):
         return self.values('date')
 
-    def values_months(self, year=datetime.datetime.now().year):
+    def values_months(self, year=None):
+        if year is None:
+            year = timezone.localdate().year
         return self.filter(date__year=year).annotate(month=TruncMonth('date')).values('month')
 
     def annotate_values(self):

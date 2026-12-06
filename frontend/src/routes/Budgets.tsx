@@ -122,9 +122,8 @@ export default function Budgets() {
   };
 
   const handleCurrentMonth = () => {
-    const now = new Date();
-    setSelectedMonth(now.getMonth() + 1);
-    setSelectedYear(now.getFullYear());
+    setSelectedMonth(cycle.month);
+    setSelectedYear(cycle.year);
   };
 
   const isCurrentMonth =
@@ -330,11 +329,15 @@ export default function Budgets() {
               inputProps={{ "aria-label": t("year") }}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
             >
-              {[2024, 2025, 2026, 2027, 2028].map((y) => (
-                <MenuItem key={y} value={y}>
-                  {y}
-                </MenuItem>
-              ))}
+              {Array.from(
+                new Set([cycle.year - 2, cycle.year - 1, cycle.year, cycle.year + 1, cycle.year + 2, selectedYear])
+              )
+                .sort((a, b) => a - b)
+                .map((y) => (
+                  <MenuItem key={y} value={y}>
+                    {y}
+                  </MenuItem>
+                ))}
             </Select>
           </FormControl>
 

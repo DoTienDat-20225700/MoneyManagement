@@ -4,7 +4,8 @@ import logging
 import os
 import re
 from abc import abstractmethod, ABC
-from typing import Dict, Optional, Tuple, List
+from typing import Dict, Optional, Iterator
+from django.utils import timezone
 
 from pypdf import PdfReader
 from PIL import Image, ImageEnhance
@@ -202,14 +203,14 @@ Nếu không tìm thấy trường nào, hãy đặt null. Luôn ưu tiên tìm 
         return None
 
 
-def get_ocr_passes(image_path: str) -> List[str]:
+def get_ocr_passes(image_path: str) -> Iterator[str]:
     """
-    Chạy OCR đa giai đoạn (Multi-pass OCR):
+    Sinh lần lượt các pass OCR (lazy generator) để có thể dừng sớm ngay khi trích xuất đủ thông tin:
     - Giai đoạn 1: Ảnh gốc RGB (độ nét trung thực nhất cho font số)
     - Giai đoạn 2: Phóng to x2 mượt (LANCZOS) cho ảnh chụp kích thước nhỏ
     - Giai đoạn 3: Grayscale tăng tương phản nhẹ
+    - Giai đoạn 4 & 5: OpenCV CLAHE + Bilateral + Adaptive Thresholding
     """
-    results = []
     try:
         orig = Image.open(image_path)
         if orig.mode != 'RGB':
@@ -219,7 +220,7 @@ def get_ocr_passes(image_path: str) -> List[str]:
         try:
             t1 = pytesseract.image_to_string(orig, lang='vie+eng')
             if t1 and t1.strip():
-                results.append(t1)
+                yield t1
         except Exception:
             pass
 
@@ -231,7 +232,7 @@ def get_ocr_passes(image_path: str) -> List[str]:
             try:
                 t2 = pytesseract.image_to_string(up_img, lang='vie+eng')
                 if t2 and t2.strip():
-                    results.append(t2)
+                    yield t2
             except Exception:
                 pass
 
@@ -242,7 +243,7 @@ def get_ocr_passes(image_path: str) -> List[str]:
         try:
             t3 = pytesseract.image_to_string(enhanced, lang='vie+eng')
             if t3 and t3.strip():
-                results.append(t3)
+                yield t3
         except Exception:
             pass
 
@@ -262,7 +263,7 @@ def get_ocr_passes(image_path: str) -> List[str]:
                     try:
                         t4 = pytesseract.image_to_string(denoised_cv, lang='vie+eng')
                         if t4 and t4.strip():
-                            results.append(t4)
+                            yield t4
                     except Exception:
                         pass
 
@@ -273,7 +274,7 @@ def get_ocr_passes(image_path: str) -> List[str]:
                     try:
                         t5 = pytesseract.image_to_string(thresh_cv, lang='vie+eng')
                         if t5 and t5.strip():
-                            results.append(t5)
+                            yield t5
                     except Exception:
                         pass
             except Exception as cv_err:
@@ -281,8 +282,6 @@ def get_ocr_passes(image_path: str) -> List[str]:
 
     except Exception as e:
         logger.error(f"Failed to prepare OCR passes: {e}")
-
-    return results
 
 
 class InvoiceProcessor(ABC):
@@ -298,23 +297,29 @@ class InvoiceProcessor(ABC):
                 if gemini_result.get('title'):
                     invoice_dict['title'] = gemini_result.get('title')
             else:
-                # 2. Fallback sang Tesseract Multi-pass OCR
-                passes = get_ocr_passes(file_path)
-                if not passes:
-                    raise InvoiceProcessingException()
-
-                found_valid = False
-                for ocr_text in passes:
+                # 2. Fallback sang Tesseract Multi-pass OCR (dừng sớm khi đã có cả số tiền và ngày)
+                any_pass = False
+                best_candidate = None
+                first_candidate = None
+                for ocr_text in get_ocr_passes(file_path):
+                    any_pass = True
                     candidate_dict = self.generate_dict(ocr_text, dict(invoice_dict))
+                    if first_candidate is None:
+                        first_candidate = candidate_dict
                     parsed_val = parse_amount(candidate_dict.get('value'))
                     if parsed_val > 0:
-                        invoice_dict.update(candidate_dict)
-                        found_valid = True
-                        break
+                        if best_candidate is None:
+                            best_candidate = candidate_dict
+                        if parse_date(candidate_dict.get('date')):
+                            best_candidate = candidate_dict
+                            break
 
-                if not found_valid:
-                    # Thử lấy kết quả từ pass đầu tiên nếu có
-                    invoice_dict = self.generate_dict(passes[0], invoice_dict)
+                if not any_pass:
+                    raise InvoiceProcessingException()
+                if best_candidate is not None:
+                    invoice_dict.update(best_candidate)
+                elif first_candidate is not None:
+                    invoice_dict.update(first_candidate)
         else:
             # File PDF
             try:
@@ -334,12 +339,13 @@ class InvoiceProcessor(ABC):
         if invoice_dict.get('value') is not None:
             invoice_dict['value'] = parse_amount(invoice_dict.get('value'))
 
-        # Chuẩn hoá ngày giao dịch (nếu ảnh không có ngày thì lấy ngày hiện tại)
+        # Chuẩn hoá ngày giao dịch (nếu ảnh không có ngày thì lấy ngày hiện tại theo múi giờ ứng dụng)
+        today = timezone.localdate()
         if invoice_dict.get('date') is not None:
             parsed = parse_date(invoice_dict.get('date'))
-            invoice_dict['date'] = parsed if parsed else datetime.date.today()
+            invoice_dict['date'] = parsed if parsed else today
         else:
-            invoice_dict['date'] = datetime.date.today()
+            invoice_dict['date'] = today
 
         # Kiểm tra tính hợp lệ của số tiền
         if not invoice_dict.get('value') or invoice_dict.get('value') <= 0:

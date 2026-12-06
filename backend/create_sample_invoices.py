@@ -1,9 +1,14 @@
 import os
 import json
+import hashlib
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance
 from hubModels.importer import InvoiceImporter
+
+
+def _deterministic_tx_code(file_path: str) -> str:
+    return "VN" + hashlib.sha256(file_path.encode("utf-8")).hexdigest()[:10].upper()
 
 def create_sample_pdf(file_path, bank_name, details):
     os.makedirs(os.path.dirname(file_path), exist_ok=True)
@@ -42,16 +47,22 @@ def create_sample_image(file_path, bank_name, amount, recipient, content, date_s
     img = Image.new("RGB", (720, 960), color="#f8f9fa")
     draw = ImageDraw.Draw(img)
 
+    font_header = get_benchmark_font(28, bold=True)
+    font_pill = get_benchmark_font(18, bold=True)
+    font_amount = get_benchmark_font(34, bold=True)
+    font_label = get_benchmark_font(18, bold=True)
+    font_val = get_benchmark_font(18, bold=False)
+
     # Top Brand Bar
     draw.rectangle([(0, 0), (720, 110)], fill=header_color)
-    draw.text((45, 42), bank_name.upper(), fill="#ffffff")
+    draw.text((45, 38), bank_name.upper(), fill="#ffffff", font=font_header)
 
     # Status Pill
-    draw.rectangle([(210, 140), (510, 185)], fill="#d1e7dd")
-    draw.text((230, 153), "GIAO DICH THANH CONG", fill="#0f5132")
+    draw.rectangle([(180, 140), (540, 190)], fill="#d1e7dd")
+    draw.text((215, 153), "GIAO DICH THANH CONG", fill="#0f5132", font=font_pill)
 
     # Amount Display
-    draw.text((220, 220), f"{amount} VND", fill="#111111")
+    draw.text((220, 220), f"{amount} VND", fill="#111111", font=font_amount)
 
     # Card Box
     draw.rectangle([(40, 290), (680, 870)], fill="#ffffff", outline="#dee2e6", width=2)
@@ -62,14 +73,14 @@ def create_sample_image(file_path, bank_name, amount, recipient, content, date_s
         ("Nguoi nhan", recipient),
         ("So tien", f"{amount} VND"),
         ("Noi dung", content),
-        ("Ma giao dich", "VN" + "".join([c for c in str(abs(hash(file_path)))[:10]])),
+        ("Ma giao dich", _deterministic_tx_code(file_path)),
         ("Trang thai", "Thanh cong"),
     ]
 
     y = 320
     for label, val in rows:
-        draw.text((70, y), f"{label}:", fill="#6c757d")
-        draw.text((270, y), str(val), fill="#212529")
+        draw.text((70, y), f"{label}:", fill="#6c757d", font=font_label)
+        draw.text((270, y), str(val), fill="#212529", font=font_val)
         draw.line([(70, y + 50), (650, y + 50)], fill="#f1f3f5", width=1)
         y += 75
 
@@ -114,7 +125,7 @@ def create_benchmark_pdf(file_path, bank_name, amount, recipient, content, date_
     formatted_amount = f"{int(amount):,} VND".replace(",", ".")
     details = [
         ("Ngan hang", bank_name),
-        ("Ma giao dich", "VN" + "".join([ch for ch in str(abs(hash(file_path)))[:10]])),
+        ("Ma giao dich", _deterministic_tx_code(file_path)),
         ("Ngay giao dich", date_str),
         ("So tien giao dich", formatted_amount),
         ("Nguoi nhan", recipient),
@@ -174,7 +185,7 @@ def create_benchmark_image(file_path, bank_name, amount, recipient, content, dat
         ("Nguoi nhan", recipient),
         ("So tien", f"{formatted_amount}"),
         ("Noi dung", content),
-        ("Ma giao dich", "VN" + "".join([c for c in str(abs(hash(file_path)))[:10]])),
+        ("Ma giao dich", _deterministic_tx_code(file_path)),
         ("Trang thai", "Thanh cong"),
     ]
 

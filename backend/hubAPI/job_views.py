@@ -1,5 +1,5 @@
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -7,11 +7,14 @@ from hubModels.models import ScheduledJobLog
 
 
 class ScheduledJobsLogAPIView(APIView):
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAdminUser,)
 
     def get(self, request):
         """Lấy danh sách nhật ký thực thi các tác vụ nền định kỳ (Cron / Scheduled Jobs)."""
-        limit = min(50, int(request.query_params.get('limit', 20)))
+        try:
+            limit = max(1, min(50, int(request.query_params.get('limit', 20))))
+        except (TypeError, ValueError):
+            limit = 20
         logs = ScheduledJobLog.objects.all()[:limit]
 
         data = [

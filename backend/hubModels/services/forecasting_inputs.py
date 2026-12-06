@@ -19,11 +19,11 @@ from typing import List, Optional, Tuple
 from django.db.models import Sum
 from django.utils import timezone
 
-from hubModels.models import DebtLoan, Transaction, Wallet, calculate_installment_schedule_data
+from hubModels.models import CreditCardDetails, DebtLoan, Transaction, Wallet, calculate_installment_schedule_data
 from hubModels.recurring import calculate_next_occurrence
 
 
-VALID_SOURCES = {'RECURRING', 'DEBT', 'INSTALLMENT'}
+VALID_SOURCES = {'RECURRING', 'DEBT', 'INSTALLMENT', 'CREDIT_CARD'}
 
 
 @dataclass(frozen=True)
@@ -380,6 +380,39 @@ def filter_spending_outliers_iqr(
     return cleaned, outliers_detected
 
 
+def get_credit_card_events(
+    wallet: Wallet,
+    start: date,
+    end: date,
+    today: Optional[date] = None,
+) -> List[FixedEvent]:
+    """
+    Generate upcoming credit card statement payment outflows on a REGULAR wallet.
+    """
+    if wallet.wallet_type != 'REGULAR':
+        return []
+    if today is None:
+        today = timezone.localdate()
+
+    events: List[FixedEvent] = []
+    cards = CreditCardDetails.objects.filter(wallet__user_id=wallet.user_id).select_related('wallet')
+    for card in cards:
+        summary = card.get_statement_summary(as_of_date=today)
+        billed = summary['billed_statement_balance']
+        if billed <= Decimal('0.00'):
+            continue
+        due_date = date.fromisoformat(summary['payment_due_date'])
+        if start <= due_date <= end:
+            events.append(FixedEvent(
+                date=due_date,
+                title=f"Thanh toán sao kê {card.wallet.name}",
+                amount=-billed,
+                source='CREDIT_CARD',
+                source_id=card.id,
+            ))
+    return events
+
+
 def get_forecast_inputs(
     wallet: Wallet,
     days: int,
@@ -413,8 +446,9 @@ def get_forecast_inputs(
 
     recurring_events = get_recurring_events(wallet, start=today, end=horizon_end, today=today)
     debt_events = get_debt_events(wallet, start=today, end=horizon_end, include_receivables=include_receivables, today=today)
+    credit_events = get_credit_card_events(wallet, start=today, end=horizon_end, today=today)
 
-    all_events = sorted(recurring_events + debt_events, key=lambda e: (e.date, e.source, e.source_id))
+    all_events = sorted(recurring_events + debt_events + credit_events, key=lambda e: (e.date, e.source, e.source_id))
     history = get_daily_variable_spending(wallet, end=today, days=history_days)
     if filter_outliers:
         history, _ = filter_spending_outliers_iqr(history)

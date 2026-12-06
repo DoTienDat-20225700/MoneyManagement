@@ -2,13 +2,15 @@ from dateutil.relativedelta import relativedelta
 from .utils import request_wallet
 from hubModels.cycles import cycle_bounds, cycle_month, current_cycle
 import csv
-from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from datetime import date, timedelta
+from decimal import Decimal
 from io import BytesIO, StringIO
+from xml.sax.saxutils import escape
 
 from django.db import models
 from django.db.models import Count, Q, Sum
 from django.http import HttpResponse
+from django.utils import timezone
 import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
@@ -42,6 +44,42 @@ def sanitize_csv_cell(value):
     return val_str
 
 
+def _parse_report_filters(request, wallet: Wallet, user: HubUser, *, default_to_cycle: bool = True):
+    start_date_str = request.query_params.get('start_date')
+    end_date_str = request.query_params.get('end_date')
+    tx_type = request.query_params.get('type')
+    label_id_param = request.query_params.get('label_id') or request.query_params.get('label')
+
+    start_date = end_date = None
+    if not start_date_str and not end_date_str:
+        if default_to_cycle:
+            start_date, end_date = current_cycle(user.monthly_cycle_start_day, timezone.localdate())
+    elif bool(start_date_str) != bool(end_date_str):
+        return None, custom_user_error_response(
+            "Both start_date and end_date are required when specifying a date range.", 400
+        )
+    else:
+        try:
+            start_date = date.fromisoformat(start_date_str)
+            end_date = date.fromisoformat(end_date_str)
+        except ValueError:
+            return None, custom_user_error_response("Dates must use YYYY-MM-DD format.", 400)
+        if start_date > end_date:
+            return None, custom_user_error_response("start_date must not be after end_date.", 400)
+
+    label_id = None
+    if label_id_param:
+        try:
+            label_id = int(label_id_param)
+        except (ValueError, TypeError):
+            return None, custom_user_error_response("Invalid label_id.", 400)
+        if not CustomLabel.objects.filter(pk=label_id, wallet=wallet).exists():
+            return None, custom_user_error_response("Category was not found in your wallet.", 404)
+
+    normalized_type = tx_type.upper() if tx_type and tx_type.upper() in ('EXPENSE', 'EARNING') else None
+    return (start_date, end_date, normalized_type, label_id), None
+
+
 class ReportSummaryAPIView(APIView):
     permission_classes = (IsAuthenticated,)
 
@@ -51,10 +89,6 @@ class ReportSummaryAPIView(APIView):
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
-        start_date_str = request.query_params.get('start_date')
-        end_date_str = request.query_params.get('end_date')
-        tx_type = request.query_params.get('type')  # ALL, EXPENSE, EARNING
-        label_id_param = request.query_params.get('label_id') or request.query_params.get('label')
         wallet_id_param = request.query_params.get('wallet_id') or request.query_params.get('wallet')
 
         # Wallet validation if provided
@@ -66,37 +100,15 @@ class ReportSummaryAPIView(APIView):
             except (ValueError, TypeError):
                 return custom_user_error_response("Invalid wallet_id.", 400)
 
-        # Date parsing and defaults
-        today = date.today()
-        if not start_date_str and not end_date_str:
-            start_date, end_date = current_cycle(user.monthly_cycle_start_day, today)
-        elif bool(start_date_str) != bool(end_date_str):
-            return custom_user_error_response("Both start_date and end_date are required when specifying a date range.", 400)
-        else:
-            try:
-                start_date = date.fromisoformat(start_date_str)
-                end_date = date.fromisoformat(end_date_str)
-            except ValueError:
-                return custom_user_error_response("Dates must use YYYY-MM-DD format.", 400)
-
-            if start_date > end_date:
-                return custom_user_error_response("start_date must not be after end_date.", 400)
+        filters, err = _parse_report_filters(request, wallet, user, default_to_cycle=True)
+        if err:
+            return err
+        start_date, end_date, _, label_id = filters
 
         days_count = (end_date - start_date).days + 1
 
         # Current period base queryset
         tx_base = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date])
-
-        # Optional label filtering
-        label_id = None
-        if label_id_param:
-            try:
-                label_id = int(label_id_param)
-                # Verify label belongs to user's wallet
-                if not CustomLabel.objects.filter(pk=label_id, wallet=wallet).exists():
-                    return custom_user_error_response("Category was not found in your wallet.", 404)
-            except (ValueError, TypeError):
-                return custom_user_error_response("Invalid label_id.", 400)
 
         # Income & Expense Totals
         income_qs = tx_base.filter(type='EARNING')
@@ -280,33 +292,20 @@ class ReportTransactionsAPIView(APIView):
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
-        start_date_str = request.query_params.get('start_date')
-        end_date_str = request.query_params.get('end_date')
-        tx_type = request.query_params.get('type')
-        label_id_param = request.query_params.get('label_id') or request.query_params.get('label')
+        filters, err = _parse_report_filters(request, wallet, user, default_to_cycle=False)
+        if err:
+            return err
+        start_date, end_date, tx_type, label_id = filters
         search = request.query_params.get('search') or request.query_params.get('q')
 
         tx_qs = wallet.transactions.filter(is_transfer=False)
 
-        if start_date_str and end_date_str:
-            try:
-                start_date = date.fromisoformat(start_date_str)
-                end_date = date.fromisoformat(end_date_str)
-                if start_date > end_date:
-                    return custom_user_error_response("start_date must not be after end_date.", 400)
-                tx_qs = tx_qs.filter(date__range=[start_date, end_date])
-            except ValueError:
-                return custom_user_error_response("Dates must use YYYY-MM-DD format.", 400)
-
-        if tx_type and tx_type.upper() in ['EXPENSE', 'EARNING']:
-            tx_qs = tx_qs.filter(type=tx_type.upper())
-
-        if label_id_param:
-            try:
-                label_id = int(label_id_param)
-                tx_qs = tx_qs.filter(label_id=label_id)
-            except ValueError:
-                return custom_user_error_response("Invalid label_id.", 400)
+        if start_date and end_date:
+            tx_qs = tx_qs.filter(date__range=[start_date, end_date])
+        if tx_type:
+            tx_qs = tx_qs.filter(type=tx_type)
+        if label_id:
+            tx_qs = tx_qs.filter(label_id=label_id)
 
         if search and search.strip():
             term = search.strip()
@@ -326,36 +325,18 @@ class ReportExportCSVAPIView(APIView):
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
-        start_date_str = request.query_params.get('start_date')
-        end_date_str = request.query_params.get('end_date')
-        tx_type = request.query_params.get('type')
-        label_id_param = request.query_params.get('label_id') or request.query_params.get('label')
-
-        today = date.today()
-        if not start_date_str and not end_date_str:
-            start_date, end_date = current_cycle(user.monthly_cycle_start_day, today)
-        elif bool(start_date_str) != bool(end_date_str):
-            return custom_user_error_response("Both start_date and end_date are required.", 400)
-        else:
-            try:
-                start_date = date.fromisoformat(start_date_str)
-                end_date = date.fromisoformat(end_date_str)
-                if start_date > end_date:
-                    return custom_user_error_response("start_date must not be after end_date.", 400)
-            except ValueError:
-                return custom_user_error_response("Dates must use YYYY-MM-DD format.", 400)
+        filters, err = _parse_report_filters(request, wallet, user, default_to_cycle=True)
+        if err:
+            return err
+        start_date, end_date, tx_type, label_id = filters
 
         tx_qs = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date])
 
-        if tx_type and tx_type.upper() in ['EXPENSE', 'EARNING']:
-            tx_qs = tx_qs.filter(type=tx_type.upper())
+        if tx_type:
+            tx_qs = tx_qs.filter(type=tx_type)
 
-        if label_id_param:
-            try:
-                label_id = int(label_id_param)
-                tx_qs = tx_qs.filter(label_id=label_id)
-            except ValueError:
-                return custom_user_error_response("Invalid label_id.", 400)
+        if label_id:
+            tx_qs = tx_qs.filter(label_id=label_id)
 
         tx_qs = tx_qs.select_related('label').order_by('-date', '-id')
 
@@ -373,7 +354,7 @@ class ReportExportCSVAPIView(APIView):
         # Report Header metadata
         writer.writerow(["BÁO CÁO TÀI CHÍNH MONEYMANAGER"])
         writer.writerow([f"Kỳ báo cáo: {start_date.strftime('%d/%m/%Y')} đến {end_date.strftime('%d/%m/%Y')}"])
-        writer.writerow([f"Ngày xuất báo cáo: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}"])
+        writer.writerow([f"Ngày xuất báo cáo: {timezone.localtime().strftime('%d/%m/%Y %H:%M:%S')}"])
         writer.writerow([f"Người dùng: {sanitize_csv_cell(user.first_name + ' ' + user.last_name)} ({sanitize_csv_cell(user.email)})"])
         writer.writerow([f"Tổng thu nhập: {total_income:,.0f} đ".replace(',', '.')])
         writer.writerow([f"Tổng chi tiêu: {total_expense:,.0f} đ".replace(',', '.')])
@@ -426,36 +407,18 @@ class ReportExportExcelAPIView(APIView):
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
-        start_date_str = request.query_params.get('start_date')
-        end_date_str = request.query_params.get('end_date')
-        tx_type = request.query_params.get('type')
-        label_id_param = request.query_params.get('label_id') or request.query_params.get('label')
-
-        today = date.today()
-        if not start_date_str and not end_date_str:
-            start_date, end_date = current_cycle(user.monthly_cycle_start_day, today)
-        elif bool(start_date_str) != bool(end_date_str):
-            return custom_user_error_response("Both start_date and end_date are required.", 400)
-        else:
-            try:
-                start_date = date.fromisoformat(start_date_str)
-                end_date = date.fromisoformat(end_date_str)
-                if start_date > end_date:
-                    return custom_user_error_response("start_date must not be after end_date.", 400)
-            except ValueError:
-                return custom_user_error_response("Dates must use YYYY-MM-DD format.", 400)
+        filters, err = _parse_report_filters(request, wallet, user, default_to_cycle=True)
+        if err:
+            return err
+        start_date, end_date, tx_type, label_id = filters
 
         tx_qs = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date])
 
-        if tx_type and tx_type.upper() in ['EXPENSE', 'EARNING']:
-            tx_qs = tx_qs.filter(type=tx_type.upper())
+        if tx_type:
+            tx_qs = tx_qs.filter(type=tx_type)
 
-        if label_id_param:
-            try:
-                label_id = int(label_id_param)
-                tx_qs = tx_qs.filter(label_id=label_id)
-            except ValueError:
-                return custom_user_error_response("Invalid label_id.", 400)
+        if label_id:
+            tx_qs = tx_qs.filter(label_id=label_id)
 
         tx_qs = tx_qs.select_related('label').order_by('-date', '-id')
 
@@ -490,9 +453,9 @@ class ReportExportExcelAPIView(APIView):
         meta_data = [
             ("Kỳ báo cáo:", f"{start_date.strftime('%d/%m/%Y')} đến {end_date.strftime('%d/%m/%Y')}",
              "Tổng thu nhập:", f"+{total_income:,.0f} đ".replace(',', '.'), "15803D"),
-            ("Ngày xuất:", datetime.now().strftime('%d/%m/%Y %H:%M:%S'),
+            ("Ngày xuất:", timezone.localtime().strftime('%d/%m/%Y %H:%M:%S'),
              "Tổng chi tiêu:", f"-{total_expense:,.0f} đ".replace(',', '.'), "DC2626"),
-            ("Người dùng:", f"{user.first_name} {user.last_name} ({user.email})".strip(),
+            ("Người dùng:", sanitize_csv_cell(f"{user.first_name} {user.last_name} ({user.email})".strip()),
              "Dòng tiền ròng:", f"{net_flow:,.0f} đ".replace(',', '.'), "15803D" if net_flow >= 0 else "DC2626"),
         ]
 
@@ -564,7 +527,7 @@ class ReportExportExcelAPIView(APIView):
                 (tx.date.strftime('%d/%m/%Y'), Alignment(horizontal="center", vertical="center"), Font(name=font_family, size=10)),
                 (sanitize_csv_cell(tx.title), Alignment(horizontal="left", vertical="center"), Font(name=font_family, size=10)),
                 (type_display, Alignment(horizontal="center", vertical="center"), Font(name=font_family, size=10, bold=True, color=type_color)),
-                (label_name, Alignment(horizontal="left", vertical="center"), Font(name=font_family, size=10)),
+                (sanitize_csv_cell(label_name), Alignment(horizontal="left", vertical="center"), Font(name=font_family, size=10)),
                 (float(tx.value), Alignment(horizontal="right", vertical="center"), Font(name=font_family, size=10, bold=True)),
                 ("Có" if tx.recurrent else "Không", Alignment(horizontal="center", vertical="center"), Font(name=font_family, size=10)),
                 ("Có" if tx.imported else "Không", Alignment(horizontal="center", vertical="center"), Font(name=font_family, size=10)),
@@ -654,7 +617,7 @@ class NumberedCanvas(canvas.Canvas):
         self.line(40, 45, 555, 45)
         page_text = f"Trang {self._pageNumber} / {page_count}"
         self.drawRightString(555, 32, page_text)
-        self.drawString(40, 32, f"Hệ thống Quản lý Tài chính Cá nhân | Xuất lúc: {datetime.now().strftime('%d/%m/%Y %H:%M')}")
+        self.drawString(40, 32, f"Hệ thống Quản lý Tài chính Cá nhân | Xuất lúc: {timezone.localtime().strftime('%d/%m/%Y %H:%M')}")
         self.restoreState()
 
 
@@ -765,8 +728,8 @@ class ReportExportPDFAPIView(APIView):
         elements.append(Paragraph("BAO CAO TAI CHINH CA NHAN (FINANCIAL STATEMENT)", title_style))
         sub_text = (
             f"Ky bao cao: {start_date.strftime('%d/%m/%Y')} - {end_date.strftime('%d/%m/%Y')} | "
-            f"Nguoi dung: {user.first_name} {user.last_name} ({user.email}) | "
-            f"Vi: {wallet.name}"
+            f"Nguoi dung: {escape(user.first_name)} {escape(user.last_name)} ({escape(user.email)}) | "
+            f"Vi: {escape(wallet.name)}"
         )
         elements.append(Paragraph(sub_text, subtitle_style))
 
@@ -814,7 +777,7 @@ class ReportExportPDFAPIView(APIView):
             ]
         ]
         for c in cat_qs:
-            c_name = c['label__name'] or 'Khong phan loai'
+            c_name = escape(c['label__name'] or 'Khong phan loai')
             c_tot = c['total'] or Decimal('0.00')
             c_pct = (c_tot / total_expense * 100) if total_expense > 0 else 0
             cat_rows.append([
@@ -843,7 +806,9 @@ class ReportExportPDFAPIView(APIView):
         elements.append(Spacer(1, 14))
 
         # Detailed Transactions Table
-        elements.append(Paragraph(f"2. Sao Ke Chi Tiet Giao Dich ({tx_qs.count()} giao dich)", h2_style))
+        total_tx_count = tx_qs.count()
+        trunc_note = ", hien thi 150 giao dich gan nhat" if total_tx_count > 150 else ""
+        elements.append(Paragraph(f"2. Sao Ke Chi Tiet Giao Dich ({total_tx_count} giao dich{trunc_note})", h2_style))
         tx_rows = [
             [
                 Paragraph("<b>STT</b>", cell_bold),
@@ -862,8 +827,8 @@ class ReportExportPDFAPIView(APIView):
             tx_rows.append([
                 Paragraph(str(idx), cell_style),
                 Paragraph(tx.date.strftime('%d/%m/%Y'), cell_style),
-                Paragraph(tx.title[:38], cell_style),
-                Paragraph(tx.label.name if tx.label else "-", cell_style),
+                Paragraph(escape(tx.title[:38]), cell_style),
+                Paragraph(escape(tx.label.name) if tx.label else "-", cell_style),
                 Paragraph("Thu" if is_inc else "Chi", cell_style),
                 Paragraph(amt_text, cell_style),
             ])

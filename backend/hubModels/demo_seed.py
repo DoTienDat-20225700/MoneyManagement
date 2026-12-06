@@ -99,7 +99,7 @@ def calculate_expected_wallet_balance(wallet: Wallet) -> Decimal:
         expected += tx.wallet_effect()
 
     # 2. Debts initial contracts
-    for debt in wallet.debts.all():
+    for debt in wallet.debts.prefetch_related('payments'):
         if debt.wallet_applied:
             if debt.type == 'LOAN_GIVEN':
                 expected -= debt.principal_amount
@@ -113,6 +113,12 @@ def calculate_expected_wallet_balance(wallet: Wallet) -> Decimal:
                     expected += pay.amount
                 elif debt.type in ('DEBT_BORROWED', 'INSTALLMENT'):
                     expected -= pay.amount
+
+    # 4. Wallet transfers
+    for transfer in wallet.transfers_out.all():
+        expected -= (transfer.amount + transfer.fee)
+    for transfer in wallet.transfers_in.all():
+        expected += transfer.amount
 
     return expected
 

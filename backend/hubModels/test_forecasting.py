@@ -503,7 +503,7 @@ class ForecastingServiceIntegrationTestCase(TestCase):
         # get_debt_events = 2 queries
         # get_daily_variable_spending = 1 query
         # Tổng = 5 queries
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             CashFlowForecastService.forecast(self.wallet, days=30)
 
         # Thêm 18 cái nữa (tổng 20 recurring + 20 debts)
@@ -542,7 +542,7 @@ class ForecastingServiceIntegrationTestCase(TestCase):
                 update_wallet=False,
             )
 
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             CashFlowForecastService.forecast(self.wallet, days=30)
 
 
@@ -655,3 +655,21 @@ class AdaptiveAlphaTestCase(UnitTestCase):
         d = res.to_dict()
         self.assertIn('lower_80', d['daily_timeline'][1])
         self.assertIn('upper_95', d['daily_timeline'][1])
+
+    def test_leading_zeros_do_not_bias_burn_rate_or_confidence_spread(self):
+        """Leading zero days before first recorded spending must not dilute D_variable or inflate sigma_daily."""
+        today = datetime.date(2026, 3, 1)
+        history = [
+            (today - datetime.timedelta(days=i - 1), Decimal("150000.00") if i <= 15 else Decimal("0.00"))
+            for i in range(60, 0, -1)
+        ]
+        res = simulate_cashflow(
+            current_balance=Decimal("5000000.00"),
+            events=[],
+            daily_history=history,
+            today=today,
+            days=10,
+        )
+        self.assertEqual(res.daily_burn_rate, Decimal("150000.00"))
+        self.assertEqual(res.daily_timeline[5]['lower_95'], res.daily_timeline[5]['balance'])
+        self.assertEqual(res.daily_timeline[5]['upper_95'], res.daily_timeline[5]['balance'])

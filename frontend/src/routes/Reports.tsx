@@ -645,7 +645,7 @@ export default function Reports() {
       </Box>
 
       {activeTab === "forecast" ? (
-        <Box className="no-print" sx={{ mt: 2 }}>
+        <Box className="no-print motion-fade-in" sx={{ mt: 2 }}>
           <CashFlowForecast />
         </Box>
       ) : (
@@ -785,7 +785,7 @@ export default function Reports() {
             {/* Total Income */}
             <Grid item xs={12} sm={6} lg={3}>
               <Box
-                className="print-card print-avoid-break"
+                className="print-card print-avoid-break motion-slide-up stagger-1 interactive-card"
                 border="1px solid"
                 borderColor={paletteTokens.divider}
                 borderRadius={2}
@@ -820,7 +820,7 @@ export default function Reports() {
             {/* Total Expenses */}
             <Grid item xs={12} sm={6} lg={3}>
               <Box
-                className="print-card print-avoid-break"
+                className="print-card print-avoid-break motion-slide-up stagger-2 interactive-card"
                 border="1px solid"
                 borderColor={paletteTokens.divider}
                 borderRadius={2}
@@ -855,7 +855,7 @@ export default function Reports() {
             {/* Net Cash Flow */}
             <Grid item xs={12} sm={6} lg={3}>
               <Box
-                className="print-card print-avoid-break"
+                className="print-card print-avoid-break motion-slide-up stagger-3 interactive-card"
                 border="1px solid"
                 borderColor={paletteTokens.divider}
                 borderRadius={2}
@@ -890,7 +890,7 @@ export default function Reports() {
             {/* Average Daily Spending */}
             <Grid item xs={12} sm={6} lg={3}>
               <Box
-                className="print-card print-avoid-break"
+                className="print-card print-avoid-break motion-slide-up stagger-4 interactive-card"
                 border="1px solid"
                 borderColor={paletteTokens.divider}
                 borderRadius={2}
@@ -906,7 +906,7 @@ export default function Reports() {
                   </Typography>
                 </Box>
                 <Typography component="p" variant="caption" color="text.secondary" sx={{ mt: 1 }}>
-                  {reportSummary?.period?.days_count || 1}{" "}
+                  {reportSummary?.period?.days_count || 0}{" "}
                   {language === "vi" ? "ngày trong kỳ" : "days in period"}
                 </Typography>
               </Box>
@@ -918,7 +918,7 @@ export default function Reports() {
         {/* Monthly Trends */}
         <Grid item xs={12} lg={6}>
           <Box
-            className="print-card print-chart-container print-avoid-break"
+            className="print-card print-chart-container print-avoid-break motion-slide-up stagger-5"
             border="1px solid"
             borderColor={paletteTokens.divider}
             borderRadius={2}
@@ -936,7 +936,9 @@ export default function Reports() {
                 {t("monthly_trends_chart")}
               </Typography>
             </Box>
-            {reportSummary?.monthly_trends && reportSummary.monthly_trends.length > 0 ? (
+            {isSummaryLoading ? (
+              <Skeleton variant="rectangular" height={300} sx={{ borderRadius: 1 }} />
+            ) : reportSummary?.monthly_trends && reportSummary.monthly_trends.length > 0 ? (
               <Chart
                 options={monthlyTrendsChart.options}
                 series={monthlyTrendsChart.series}
@@ -963,7 +965,7 @@ export default function Reports() {
         {/* Category Breakdown (Pie chart matching ProfileChart.tsx) */}
         <Grid item xs={12} lg={6}>
           <Box
-            className="print-card print-chart-container print-avoid-break"
+            className="print-card print-chart-container print-avoid-break motion-slide-up stagger-5"
             border="1px solid"
             borderColor={paletteTokens.divider}
             borderRadius={2}
@@ -981,7 +983,9 @@ export default function Reports() {
                 {t("category_breakdown_chart")}
               </Typography>
             </Box>
-            {categoryBreakdownChart.series.length > 0 ? (
+            {isSummaryLoading ? (
+              <Skeleton variant="rectangular" height={300} sx={{ borderRadius: 1 }} />
+            ) : categoryBreakdownChart.series.length > 0 ? (
               <Chart
                 options={categoryBreakdownChart.options}
                 series={categoryBreakdownChart.series}
@@ -1009,7 +1013,7 @@ export default function Reports() {
         {/* 3. Largest Spending Increases Section */}
         <Grid item xs={12}>
           <Box
-            className="print-card print-avoid-break"
+            className="print-card print-avoid-break motion-slide-up stagger-6"
             border="1px solid"
             borderColor={paletteTokens.divider}
             borderRadius={2}
@@ -1031,7 +1035,9 @@ export default function Reports() {
               </Typography>
             </Box>
 
-            {reportSummary?.largest_spending_increases &&
+            {isSummaryLoading ? (
+              <Skeleton variant="rectangular" height={96} sx={{ borderRadius: 1 }} />
+            ) : reportSummary?.largest_spending_increases &&
             reportSummary.largest_spending_increases.length > 0 ? (
               <Grid container spacing={2}>
                 {reportSummary.largest_spending_increases.map((item, idx) => (
@@ -1175,11 +1181,11 @@ export default function Reports() {
                           <td style={{ textAlign: "center" }}>{idx + 1}</td>
                           <td style={{ textAlign: "center" }}>{dayjs(tx.date).format(dateFormat)}</td>
                           <td>{tx.title}</td>
-                          <td style={{ textAlign: "center", fontWeight: 600, color: isIncome ? paletteTokens.primary : "text.primary" }}>
+                          <td style={{ textAlign: "center", fontWeight: 600, color: isIncome ? paletteTokens.primary : "#1e293b" }}>
                             {isIncome ? (language === "vi" ? "Khoản thu" : "Earning") : (language === "vi" ? "Khoản chi" : "Expense")}
                           </td>
                           <td>{tx.label?.name || (language === "vi" ? "Chưa phân loại" : "Uncategorized")}</td>
-                          <td style={{ textAlign: "right", fontWeight: 600, color: isIncome ? paletteTokens.primary : "text.primary" }}>
+                          <td style={{ textAlign: "right", fontWeight: 600, color: isIncome ? paletteTokens.primary : "#1e293b" }}>
                             {isIncome ? `+${formatValue(Number(tx.value))}` : `-${formatValue(Number(tx.value))}`}
                           </td>
                           <td style={{ textAlign: "center" }}>{tx.recurrent ? (language === "vi" ? "Có" : "Yes") : "-"}</td>
