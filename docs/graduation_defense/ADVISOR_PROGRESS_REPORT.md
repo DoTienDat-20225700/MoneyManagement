@@ -2,15 +2,15 @@
 
 ## Hệ thống quản lý tài chính cá nhân, dự báo dòng tiền và bóc tách biên lai ngân hàng — MoneyManagement
 
-> **Kính gửi:** Thầy/Cô cán bộ hướng dẫn *(điền tên giảng viên theo mẫu của trường trước khi nộp)*
+> **Kính gửi** TS. Bùi Quốc Trung
 >
 > **Sinh viên thực hiện:** Đỗ Tiến Đạt — **MSSV:** `20225700` — **Email:** `dat.dt225700@sis.hust.edu.vn`
 >
 > **Đơn vị:** Đại học Bách Khoa Hà Nội (HUST)
 >
-> **Ngày cập nhật:** 04/12/2026
+> **Ngày cập nhật** 15/12/2026
 >
-> **Phạm vi:** Mã nguồn nhánh `develop`, kiểm thử và ảnh minh họa trên môi trường local.
+> **Phạm vi** Mã ứng dụng tại commit `bd0974e0` của nhánh `develop`, kiểm thử và ảnh minh họa cục bộ.
 >
 > **Thời gian đọc ước tính:** 5–7 phút.
 
@@ -83,7 +83,7 @@ Ngân sách được tổng hợp theo kỳ của tài khoản. Người dùng c
 
 Báo cáo lịch sử hỗ trợ thống kê, Excel và PDF. Tab dự báo hiển thị đường số dư dự kiến, số dư thấp nhất, cảnh báo thanh khoản và dải bất định; có thể chọn 30/60/90 ngày.
 
-API hiện dùng EWMA mặc định kết hợp xử lý ngoại lai trong tính chi tiêu biến đổi. Adaptive Mean/EWMA là nhánh đối sánh trong backtest; không mô tả nhánh này như thuật toán mặc định đang chạy. Dải 95% dựa trên giả định của mô hình, chưa có bằng chứng rằng 95% số dư thực tế của người dùng sẽ nằm trong dải.
+API dùng EWMA cố định với hệ số 0,2 và chặn ngoại lai ở ngưỡng trung bình cộng ba độ lệch chuẩn. Đây là nhánh D trong backtest. Adaptive Mean/EWMA là nhánh đối sánh E. Dải 95% là ước lượng theo giả định của mô hình. Độ phủ trên số dư của người dùng thực còn cần được đo.
 
 ![Dự báo dòng tiền](screenshots/05_reports_and_forecast.png)
 *Hình 9. Tab dự báo được mở thực tế; ảnh chụp toàn trang để bao gồm biểu đồ và dải bất định.*
@@ -97,7 +97,7 @@ Trang Cài đặt hỗ trợ thông tin cá nhân, ngôn ngữ, danh mục và n
 
 ## 4. Kết quả nghiên cứu và giới hạn
 
-Các số liệu bên dưới được đối chiếu với artifact đã lưu trong repository; không phải một lần chạy lại benchmark ngày 30/11/2026.
+Hai bộ đánh giá được chạy lại ngày 15/12/2026 trên dữ liệu mô phỏng và biên lai sinh bằng mã.
 
 ### 4.1. Dự báo dòng tiền
 
@@ -112,7 +112,7 @@ Thiết kế dùng chuỗi mô phỏng 365 ngày, lịch sử 60 ngày, horizon 
 | Thất thường, có ngoại lai | 1.797.841,40 | 1.430.016,52 | 1.122.452,90 |
 | Chi nhiều cuối tuần | 156.451,09 | 338.363,50 | 161.977,95 |
 | Thay đổi thói quen | 615.068,45 | 315.813,52 | 273.681,51 |
-| Chi tiêu thưa | 582.077,05 | 882.665,86 | 939.585,37 |
+| Chi tiêu thưa | 599.613,48 | 882.351,43 | 977.309,95 |
 
 Sai số nhỏ hơn là tốt hơn. Không có mô hình tốt nhất trong mọi kịch bản: E tốt hơn D trên các kịch bản ổn định, ngoại lai, cuối tuần và đổi thói quen, nhưng kém A trong kịch bản chi tiêu thưa. Chưa có đánh giá mới trên dữ liệu người dùng thực, nên không suy rộng kết quả mô phỏng thành độ chính xác sản phẩm.
 
@@ -125,26 +125,27 @@ Bộ 24 mẫu được sinh bằng mã, mô phỏng sáu ngân hàng/ví với b
 | Chỉ số lưu trong báo cáo benchmark | Kết quả |
 |---|---:|
 | Đúng số tiền | 100,0% (24/24) |
-| Đúng ngày | 79,2% (19/24) |
-| Khớp cả số tiền và ngày | 79,2% (19/24) |
-| Độ trễ trung bình | 1.778,4 ms/mẫu |
-| Đúng ngày trên ảnh thu nhỏ | 16,7% (1/6) |
+| Đúng ngày | 100,0% (24/24) |
+| Khớp cả số tiền và ngày | 100,0% (24/24) |
+| Độ trễ trung bình | 1.231,7 ms/mẫu |
+| Đúng ngày trên ảnh thu nhỏ | 100,0% (6/6) |
 
-Nhóm ảnh tương phản thấp đạt khớp hoàn toàn 6/6 trong bộ mẫu này. Cần bổ sung ảnh chụp thực tế, ánh sáng/góc chụp và mẫu ngoài tập phát triển để đánh giá khả năng khái quát. Bước xem trước giúp người dùng phát hiện lỗi trước khi lưu, nhưng không bảo đảm dữ liệu luôn đúng.
+Phép đo chạy cục bộ trên macOS x86_64 với Python 3.10.7 và Tesseract 5.5.1. Cần thêm ảnh chụp độc lập để đo độ chính xác ngoài bộ mẫu sinh. Giao diện cho phép sửa tiêu đề, số tiền, ngày và xác nhận trước khi lưu cả lô.
 
-## 5. Kiểm chứng local ngày 04/12/2026
+## 5. Kiểm chứng cục bộ ngày 15/12/2026
 
 | Kiểm tra | Kết quả |
 |---|---|
 | Migration check | Không có thay đổi model thiếu migration |
-| Backend SQLite | 283 test được thu thập: 271 đạt, 12 bỏ qua do cần PostgreSQL |
-| PostgreSQL concurrency trên PostgreSQL 15 tạm | 9/9 đạt (23,87 giây) |
+| Backend SQLite | 300 ca được thu thập, 287 đạt và 13 bỏ qua |
+| Backend PostgreSQL 15 | 300 ca được thu thập, 299 đạt và 1 bỏ qua |
 | TypeScript E2E, ESLint và production build | Đạt |
-| Kiểm tra accessibility tự động có sẵn | 20/20 đạt; không thay thế đánh giá toàn diện WCAG |
-| Playwright toàn bộ, gồm bộ 10 ảnh | 47/47 đạt trong 3,0 phút (37 bài chức năng/hợp đồng và 10 bài chụp ảnh) |
-| Playwright khôi phục mật khẩu, hộp thư file tạm | 4/4 đạt trong 23,4 giây; không gửi SMTP thật |
+| Kiểm tra khả năng truy cập tự động | 19/19 đạt |
+| Playwright toàn bộ | 51/51 đạt, gồm 41 ca chức năng hoặc hợp đồng và 10 ca chụp ảnh |
+| Playwright khôi phục mật khẩu | 4/4 đạt với hộp thư tệp tạm |
+| Tổng duyệt bản build Docker Compose | Database PostgreSQL mới, tạo được dữ liệu demo. Đăng nhập, ghi giao dịch, lưu biên lai đã sửa, xem dự báo 30 ngày và xuất Excel/PDF thành công. |
 
-Kết quả bộ 10 ảnh và quy trình kiểm chứng chi tiết trước đó được ghi trong [biên bản kiểm chứng ngày 30/11/2026](../verification-2026-11-30.md) (đã chạy lại toàn bộ E2E, password reset và PostgreSQL concurrency ngày 04/12/2026). Các bài khóa đồng thời xác nhận các tình huống trong suite trên PostgreSQL, không dùng SQLite để kết luận về khóa dòng.
+Các ca kiểm tra khóa dòng chạy trên PostgreSQL. Bộ ảnh cục bộ dùng SQLite và dữ liệu thử. Hộp thư phục hồi mật khẩu lưu ra tệp tạm.
 
 ## 6. Kế hoạch demo và phần còn lại
 
@@ -155,4 +156,4 @@ Kịch bản demo khoảng ba phút:
 3. Xem ngân sách, mở dự báo và giải thích ý nghĩa dải bất định.
 4. Xem kế hoạch tiết kiệm/công nợ, xuất báo cáo PDF và mở Swagger UI.
 
-Trước khi nộp hoặc bảo vệ cần điền tên Giảng viên hướng dẫn theo mẫu của trường (và cập nhật nếu có thay đổi thông tin bìa luận văn). Các việc chưa được xác nhận ngoài local gồm deploy production, SMTP thật, lịch sao lưu và diễn tập phục hồi trên hạ tầng triển khai, cùng đợt dùng thử 5–10 người. Tiêu chí dùng thử nằm trong [product-readiness.md](../product-readiness.md).
+Các việc cần kiểm tra khi đưa lên môi trường công khai gồm SMTP thật, lịch sao lưu và phục hồi dữ liệu. Đợt dùng thử độc lập vẫn cần thực hiện theo các tiêu chí trong [product-readiness.md](../product-readiness.md).

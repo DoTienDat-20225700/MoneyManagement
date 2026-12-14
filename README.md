@@ -257,6 +257,10 @@ Thay đổi này không triển khai hay bật demo trên Render.
 
 ---
 
+## Nguồn mã kế thừa
+
+MoneyManagement phát triển từ [FinancialHub](https://github.com/fun-projects-hub/financialhub-django) của Isabella Aquino và Pedro Dell’Olio. Phần kế thừa gồm nền tảng Django/React, luồng giao dịch và biểu đồ thu chi. Phần mở rộng của đồ án gồm nhiều ví với kiểm soát số dư, ngân sách và công nợ, dự báo dòng tiền, nhập biên lai Việt Nam có đối chiếu, cùng các bộ kiểm thử nghiệp vụ.
+
 ## 📄 License
 
-Dự án được phát triển phục vụ mục đích học tập và nghiên cứu cá nhân.
+Dự án được phát triển phục vụ mục đích học tập và nghiên cứu cá nhân. Điều kiện đối với phần kế thừa được công bố tại [kho FinancialHub](https://github.com/fun-projects-hub/financialhub-django#license).
