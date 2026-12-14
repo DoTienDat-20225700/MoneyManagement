@@ -15,6 +15,7 @@ from hubModels.models import (
     TransactionRecurrency,
 )
 from hubModels.services import CashFlowForecastService
+from hubModels.services.forecasting import simulate_cashflow
 
 
 class CashFlowForecastAPITestCase(TestCase):
@@ -54,6 +55,29 @@ class CashFlowForecastAPITestCase(TestCase):
         self.assertIn('daily_timeline', data)
         self.assertEqual(len(data['daily_timeline']), 31)
         self.assertIn('recommendations', data)
+
+    def test_api_uses_the_fixed_ewma_benchmark_configuration(self):
+        today = timezone.localdate()
+        history = [
+            (today - datetime.timedelta(days=29 - day), Decimal(100 if day < 29 else 10_000))
+            for day in range(30)
+        ]
+        Transaction.objects.bulk_create([
+            Transaction(wallet=self.wallet, title="Expense", type="EXPENSE", date=day,
+                        value=amount, update_wallet=True)
+            for day, amount in history
+        ])
+
+        expected = simulate_cashflow(
+            current_balance=self.wallet.current_amount, events=[],
+            daily_history=history, today=today, days=30,
+            estimator='ewma', alpha=Decimal('0.2'), winsorize=True,
+        ).to_dict()
+
+        response = self.client.get('/api/forecast/cashflow/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json()['daily_burn_rate'], expected['daily_burn_rate'])
+        self.assertEqual(response.json()['daily_timeline'], expected['daily_timeline'])
 
     def test_invalid_days_param_returns_400(self):
         """days không phải 30, 60, 90 trả 400 kèm thông điệp tiếng Việt."""

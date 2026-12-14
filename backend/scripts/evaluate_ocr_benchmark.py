@@ -11,8 +11,11 @@ Script đánh giá đối chuẩn (Benchmark Evaluation) bộ bóc tách Hóa đ
 import datetime
 import json
 import os
+import platform
 import sys
 import time
+
+import pytesseract
 
 backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if backend_dir not in sys.path:
@@ -147,7 +150,9 @@ def run_ocr_benchmark():
     lines.append("# BÁO CÁO KẾT QUẢ ĐỐI CHUẨN TRÍCH XUẤT HÓA ĐƠN & BIÊN LAI (OCR BENCHMARK REPORT)")
     lines.append("")
     lines.append("## 1. Tổng Quan Kết Quả Toàn Hệ Thống")
-    lines.append(f"- **Tổng số mẫu kiểm thử:** {total_samples} hóa đơn/biên lai thực tế.")
+    lines.append(f"- **Tập kiểm thử:** {total_samples} biên lai sinh bằng mã từ các mẫu tổ chức đã biết.")
+    lines.append(f"- **Môi trường:** {platform.system()} ({platform.machine()}), Python {platform.python_version()}, Tesseract {pytesseract.get_tesseract_version()}.")
+    lines.append("- **Chế độ:** Đọc PDF và OCR cục bộ, mẫu tổ chức được chọn từ tên tệp.")
     lines.append(f"- **Độ chính xác bóc tách Số tiền (Value Accuracy):** **{total_val_acc:.1f}%**")
     lines.append(f"- **Độ chính xác bóc tách Ngày tháng (Date Accuracy):** **{total_date_acc:.1f}%**")
     lines.append(f"- **Độ chính xác trích xuất hoàn hảo (Exact Match - cả tiền & ngày):** **{total_all_acc:.1f}%**")
@@ -188,13 +193,10 @@ def run_ocr_benchmark():
         lines.append(f"| **{c_label}** | {c['total']} | {v_pct:.1f}% | {d_pct:.1f}% | **{a_pct:.1f}%** | {lat:.1f} ms |")
 
     lines.append("")
-    lines.append("## 4. Đánh Giá Kỹ Thuật Đóng Góp Vào Luận Văn")
-    lines.append("1. **Đột phá với Tiền xử lý OpenCV (CLAHE + Bilateral Filter + Adaptive Thresholding):**")
-    lines.append("   - Các biên lai bị mờ nền, lóa flash hoặc tương phản thấp (`bm_*_low_contrast.png`) trước đây thường bị Tesseract bỏ sót số tiền.")
-    lines.append("   - Nhờ tiền xử lý cân bằng lược đồ tương phản cục bộ CLAHE và phân ngưỡng thích nghi Gaussian, các cạnh số được tái tạo rõ nét, nâng tỷ lệ nhận dạng số tiền trên ảnh khó đạt mức tin cậy cao.")
-    lines.append("2. **Quy trình Human-in-the-Loop Đảm Bảo Tuyệt Đối Tính Toàn Vẹn:**")
-    lines.append("   - Hệ thống áp dụng cơ chế xác nhận 2 bước: Bóc tách tự động bằng Computer Vision -> Người dùng xem trước (Preview Modal) và chỉnh sửa nhanh -> Phê duyệt ghi vào sổ cái.")
-    lines.append("   - Điều này giải quyết triệt để rủi ro nhầm lẫn giữa số 0 và 8 hoặc các ký tự đặc biệt trong kế toán tài chính.")
+    lines.append("## 4. Phạm vi phép đo")
+    lines.append("Phép đo gọi bộ trích xuất trực tiếp. Độ trễ chỉ bao gồm xử lý tệp cục bộ.")
+    lines.append("Tập mẫu sinh chưa đủ để đánh giá độ chính xác trên biên lai thu thập độc lập.")
+    lines.append("Cần đối chứng riêng để ước lượng mức đóng góp của từng bước tiền xử lý ảnh.")
 
     out_file = os.path.join(backend_dir, "evaluation_results", "ocr_benchmark_report.md")
     with open(out_file, "w", encoding="utf-8") as f:

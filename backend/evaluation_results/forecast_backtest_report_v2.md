@@ -60,11 +60,11 @@ Số seed theo từng kịch bản: 1. Chi tiêu ổn định có nhiễu (Stabl
 | 5. Thay đổi thói quen giữa chừng | C: EWMA (Raw) | 311,835.70 ± 15,507.78 | 848,004.03 ± 29,217.73 | 706,026.84 ± 28,119.14 | 510,236.34 ± 23,034.43 |
 | 5. Thay đổi thói quen giữa chừng | D: EWMA (Winsorized) - Fixed | 315,813.52 ± 15,531.99 | 855,981.13 ± 29,618.51 | 713,726.31 ± 28,322.07 | 518,050.54 ± 22,615.52 |
 | 5. Thay đổi thói quen giữa chừng | E: Adaptive Mean/EWMA (Winsorized) | 273,681.51 ± 17,473.93 | 815,974.37 ± 28,643.07 | 629,713.86 ± 31,818.30 | 445,924.71 ± 33,160.48 |
-| 6. Chi tiêu thưa | A: Mean (Raw) - Baseline | 582,077.05 ± 81,144.88 | 765,349.77 ± 120,434.26 | 906,642.19 ± 176,278.47 | -37,927.56 ± 142,403.66 |
-| 6. Chi tiêu thưa | B: Mean (Winsorized) | 584,615.22 ± 81,347.88 | 769,418.84 ± 121,016.50 | 912,206.41 ± 177,704.96 | -28,305.79 ± 142,197.53 |
-| 6. Chi tiêu thưa | C: EWMA (Raw) | 882,926.02 ± 101,234.59 | 1,229,300.90 ± 144,843.21 | 1,582,980.35 ± 189,545.77 | -96,756.96 ± 139,549.57 |
-| 6. Chi tiêu thưa | D: EWMA (Winsorized) - Fixed | 882,665.86 ± 100,910.86 | 1,228,602.96 ± 143,806.78 | 1,582,868.26 ± 188,832.53 | -87,391.93 ± 138,451.43 |
-| 6. Chi tiêu thưa | E: Adaptive Mean/EWMA (Winsorized) | 939,585.37 ± 208,068.19 | 1,432,353.03 ± 333,706.63 | 1,688,100.81 ± 415,892.12 | 118,633.42 ± 311,449.37 |
+| 6. Chi tiêu thưa | A: Mean (Raw) - Baseline | 599,613.48 ± 85,114.28 | 784,694.59 ± 121,706.62 | 946,432.44 ± 188,371.69 | -214,903.09 ± 132,225.05 |
+| 6. Chi tiêu thưa | B: Mean (Winsorized) | 601,308.04 ± 85,154.67 | 787,328.46 ± 122,139.71 | 950,172.50 ± 188,822.35 | -208,066.23 ± 132,092.36 |
+| 6. Chi tiêu thưa | C: EWMA (Raw) | 882,922.40 ± 101,235.93 | 1,229,296.42 ± 144,844.95 | 1,582,971.36 ± 189,546.34 | -96,814.11 ± 139,542.83 |
+| 6. Chi tiêu thưa | D: EWMA (Winsorized) - Fixed | 882,351.43 ± 101,019.88 | 1,228,360.61 ± 144,104.40 | 1,582,090.40 ± 188,774.47 | -90,635.48 ± 138,661.91 |
+| 6. Chi tiêu thưa | E: Adaptive Mean/EWMA (Winsorized) | 977,309.95 ± 212,734.53 | 1,464,741.26 ± 323,254.38 | 1,768,289.85 ± 419,618.31 | -263,377.90 ± 301,169.47 |
 
 ## 4. Bảng So Sánh Theo Cặp (Paired Comparison) & Kiểm Định Bootstrap 95% CI
 
@@ -172,26 +172,26 @@ Hiệu số được tính bằng **Nhánh X - Nhánh Y**. Với MAE và RMSE, h
 | 5. Thay đổi thói quen giữa chừng | E vs D (Adaptive vs Fixed EWMA) | MAE_end | -84,012.45 | [-94,141.27, -73,910.83] | 100.0% |
 | 5. Thay đổi thói quen giữa chừng | E vs D (Adaptive vs Fixed EWMA) | RMSE_daily | -40,006.77 | [-46,426.59, -33,679.64] | 100.0% |
 | 5. Thay đổi thói quen giữa chừng | E vs D (Adaptive vs Fixed EWMA) | Bias_end | -72,125.83 | [-81,344.53, -62,405.69] | 100.0% |
-| 6. Chi tiêu thưa | D vs A (Proposed vs Baseline) | MAE_daily | 300,588.82 | [268,010.43, 333,722.42] | 0.0% |
-| 6. Chi tiêu thưa | D vs A (Proposed vs Baseline) | MAE_end | 676,226.07 | [607,790.61, 749,423.26] | 0.0% |
-| 6. Chi tiêu thưa | D vs A (Proposed vs Baseline) | RMSE_daily | 463,253.19 | [420,743.32, 509,541.86] | 0.0% |
-| 6. Chi tiêu thưa | D vs A (Proposed vs Baseline) | Bias_end | -49,464.37 | [-100,189.31, 2,523.42] | 40.0% |
-| 6. Chi tiêu thưa | D vs B (Effect of EWMA with Winsorize) | MAE_daily | 298,050.64 | [264,997.29, 331,629.52] | 0.0% |
-| 6. Chi tiêu thưa | D vs B (Effect of EWMA with Winsorize) | MAE_end | 670,661.84 | [601,550.23, 745,157.29] | 0.0% |
-| 6. Chi tiêu thưa | D vs B (Effect of EWMA with Winsorize) | RMSE_daily | 459,184.12 | [415,878.44, 506,430.28] | 0.0% |
-| 6. Chi tiêu thưa | D vs B (Effect of EWMA with Winsorize) | Bias_end | -59,086.14 | [-109,459.87, -7,996.64] | 36.7% |
-| 6. Chi tiêu thưa | D vs C (Effect of Winsorize with EWMA) | MAE_daily | -260.15 | [-1,530.02, 970.61] | 53.3% |
-| 6. Chi tiêu thưa | D vs C (Effect of Winsorize with EWMA) | MAE_end | -112.09 | [-3,475.14, 3,428.09] | 56.7% |
-| 6. Chi tiêu thưa | D vs C (Effect of Winsorize with EWMA) | RMSE_daily | -697.93 | [-2,587.71, 1,128.60] | 50.0% |
-| 6. Chi tiêu thưa | D vs C (Effect of Winsorize with EWMA) | Bias_end | 9,365.03 | [5,673.15, 13,611.85] | 80.0% |
-| 6. Chi tiêu thưa | E vs A (Adaptive vs Mean) | MAE_daily | 357,508.33 | [290,870.57, 430,456.94] | 0.0% |
-| 6. Chi tiêu thưa | E vs A (Adaptive vs Mean) | MAE_end | 781,458.62 | [641,735.73, 933,445.49] | 0.0% |
-| 6. Chi tiêu thưa | E vs A (Adaptive vs Mean) | RMSE_daily | 667,003.26 | [553,324.23, 786,359.91] | 0.0% |
-| 6. Chi tiêu thưa | E vs A (Adaptive vs Mean) | Bias_end | 156,560.98 | [54,381.43, 258,709.08] | 30.0% |
-| 6. Chi tiêu thưa | E vs D (Adaptive vs Fixed EWMA) | MAE_daily | 56,919.51 | [-5,366.97, 122,019.39] | 40.0% |
-| 6. Chi tiêu thưa | E vs D (Adaptive vs Fixed EWMA) | MAE_end | 105,232.56 | [-21,733.07, 242,685.21] | 43.3% |
-| 6. Chi tiêu thưa | E vs D (Adaptive vs Fixed EWMA) | RMSE_daily | 203,750.07 | [103,986.43, 306,871.92] | 20.0% |
-| 6. Chi tiêu thưa | E vs D (Adaptive vs Fixed EWMA) | Bias_end | 206,025.35 | [119,680.80, 289,122.19] | 40.0% |
+| 6. Chi tiêu thưa | D vs A (Proposed vs Baseline) | MAE_daily | 282,737.95 | [247,671.30, 319,021.90] | 0.0% |
+| 6. Chi tiêu thưa | D vs A (Proposed vs Baseline) | MAE_end | 635,657.97 | [561,034.95, 716,255.03] | 0.0% |
+| 6. Chi tiêu thưa | D vs A (Proposed vs Baseline) | RMSE_daily | 443,666.01 | [399,825.73, 493,318.73] | 0.0% |
+| 6. Chi tiêu thưa | D vs A (Proposed vs Baseline) | Bias_end | 124,267.61 | [74,150.68, 176,392.20] | 63.3% |
+| 6. Chi tiêu thưa | D vs B (Effect of EWMA with Winsorize) | MAE_daily | 281,043.39 | [245,715.42, 317,708.11] | 0.0% |
+| 6. Chi tiêu thưa | D vs B (Effect of EWMA with Winsorize) | MAE_end | 631,917.90 | [557,786.49, 713,102.39] | 0.0% |
+| 6. Chi tiêu thưa | D vs B (Effect of EWMA with Winsorize) | RMSE_daily | 441,032.15 | [396,502.70, 491,016.09] | 0.0% |
+| 6. Chi tiêu thưa | D vs B (Effect of EWMA with Winsorize) | Bias_end | 117,430.76 | [66,995.62, 169,202.02] | 63.3% |
+| 6. Chi tiêu thưa | D vs C (Effect of Winsorize with EWMA) | MAE_daily | -570.97 | [-1,544.43, 297.95] | 40.0% |
+| 6. Chi tiêu thưa | D vs C (Effect of Winsorize with EWMA) | MAE_end | -880.96 | [-3,464.06, 1,544.01] | 43.3% |
+| 6. Chi tiêu thưa | D vs C (Effect of Winsorize with EWMA) | RMSE_daily | -935.82 | [-2,485.53, 453.54] | 40.0% |
+| 6. Chi tiêu thưa | D vs C (Effect of Winsorize with EWMA) | Bias_end | 6,178.63 | [3,434.60, 9,365.49] | 73.3% |
+| 6. Chi tiêu thưa | E vs A (Adaptive vs Mean) | MAE_daily | 377,696.47 | [309,446.86, 451,849.14] | 0.0% |
+| 6. Chi tiêu thưa | E vs A (Adaptive vs Mean) | MAE_end | 821,857.42 | [682,282.74, 974,699.02] | 0.0% |
+| 6. Chi tiêu thưa | E vs A (Adaptive vs Mean) | RMSE_daily | 680,046.66 | [568,043.75, 797,928.84] | 0.0% |
+| 6. Chi tiêu thưa | E vs A (Adaptive vs Mean) | Bias_end | -48,474.81 | [-150,316.10, 52,115.46] | 43.3% |
+| 6. Chi tiêu thưa | E vs D (Adaptive vs Fixed EWMA) | MAE_daily | 94,958.52 | [32,769.72, 164,818.05] | 36.7% |
+| 6. Chi tiêu thưa | E vs D (Adaptive vs Fixed EWMA) | MAE_end | 186,199.45 | [53,131.40, 332,545.36] | 36.7% |
+| 6. Chi tiêu thưa | E vs D (Adaptive vs Fixed EWMA) | RMSE_daily | 236,380.65 | [137,887.55, 337,217.61] | 13.3% |
+| 6. Chi tiêu thưa | E vs D (Adaptive vs Fixed EWMA) | Bias_end | -172,742.42 | [-254,947.17, -89,874.26] | 26.7% |
 
 ## 5. Phân Tích Độ Nhạy Tham Số Alpha (Nhánh D: EWMA + Winsorize)
 
@@ -217,10 +217,10 @@ Hiệu số được tính bằng **Nhánh X - Nhánh Y**. Với MAE và RMSE, h
 | 5. Thay đổi thói quen giữa chừng | 0.2 | 315,814 ± 15,532 | 713,726 ± 28,322 |
 | 5. Thay đổi thói quen giữa chừng | 0.3 | 318,434 ± 17,918 | 720,187 ± 33,869 |
 | 5. Thay đổi thói quen giữa chừng | 0.5 | 345,956 ± 23,620 | 772,091 ± 46,140 |
-| 6. Chi tiêu thưa | 0.1 | 718,447 ± 88,217 | 1,218,441 ± 179,782 |
-| 6. Chi tiêu thưa | 0.2 | 882,666 ± 100,911 | 1,582,868 ± 188,833 |
-| 6. Chi tiêu thưa | 0.3 | 1,040,977 ± 117,934 | 1,920,882 ± 219,218 |
-| 6. Chi tiêu thưa | 0.5 | 1,339,096 ± 178,887 | 2,539,665 ± 345,321 |
+| 6. Chi tiêu thưa | 0.1 | 718,031 ± 88,188 | 1,217,285 ± 178,967 |
+| 6. Chi tiêu thưa | 0.2 | 882,351 ± 101,020 | 1,582,090 ± 188,774 |
+| 6. Chi tiêu thưa | 0.3 | 1,041,360 ± 117,794 | 1,921,761 ± 218,829 |
+| 6. Chi tiêu thưa | 0.5 | 1,340,077 ± 178,471 | 2,541,657 ± 344,399 |
 
 ## 6. Thảo Luận Kết Quả & Giới Hạn Nghiên Cứu
 
@@ -303,21 +303,21 @@ Cải thiện = (tham chiếu - nhánh đang xét) / tham chiếu × 100; giá t
 - **5. Thay đổi thói quen giữa chừng — E vs D, MAE_daily:** Cải thiện: 13.34%; Win Rate: 100.0% (30 seed); hiệu trung bình E - tham chiếu: -42,132.01 đ; CI 95%: [-47,309.98, -36,733.95] đ. Kết luận: tốt hơn có ý nghĩa.
 - **5. Thay đổi thói quen giữa chừng — E vs D, MAE_end:** Cải thiện: 11.77%; Win Rate: 100.0% (30 seed); hiệu trung bình E - tham chiếu: -84,012.45 đ; CI 95%: [-94,141.27, -73,910.83] đ. Kết luận: tốt hơn có ý nghĩa.
 - **5. Thay đổi thói quen giữa chừng — E vs D, RMSE_daily:** Cải thiện: 4.67%; Win Rate: 100.0% (30 seed); hiệu trung bình E - tham chiếu: -40,006.77 đ; CI 95%: [-46,426.59, -33,679.64] đ. Kết luận: tốt hơn có ý nghĩa.
-- **6. Chi tiêu thưa — D vs A, MAE_daily:** Cải thiện: -51.64%; Win Rate: 0.0% (30 seed); hiệu trung bình D - tham chiếu: 300,588.82 đ; CI 95%: [268,010.43, 333,722.42] đ. Kết luận: kém hơn.
-- **6. Chi tiêu thưa — D vs A, MAE_end:** Cải thiện: -74.59%; Win Rate: 0.0% (30 seed); hiệu trung bình D - tham chiếu: 676,226.07 đ; CI 95%: [607,790.61, 749,423.26] đ. Kết luận: kém hơn.
-- **6. Chi tiêu thưa — D vs A, RMSE_daily:** Cải thiện: -60.53%; Win Rate: 0.0% (30 seed); hiệu trung bình D - tham chiếu: 463,253.19 đ; CI 95%: [420,743.32, 509,541.86] đ. Kết luận: kém hơn.
-- **6. Chi tiêu thưa — D vs B, MAE_daily:** Cải thiện: -50.98%; Win Rate: 0.0% (30 seed); hiệu trung bình D - tham chiếu: 298,050.64 đ; CI 95%: [264,997.29, 331,629.52] đ. Kết luận: kém hơn.
-- **6. Chi tiêu thưa — D vs B, MAE_end:** Cải thiện: -73.52%; Win Rate: 0.0% (30 seed); hiệu trung bình D - tham chiếu: 670,661.84 đ; CI 95%: [601,550.23, 745,157.29] đ. Kết luận: kém hơn.
-- **6. Chi tiêu thưa — D vs B, RMSE_daily:** Cải thiện: -59.68%; Win Rate: 0.0% (30 seed); hiệu trung bình D - tham chiếu: 459,184.12 đ; CI 95%: [415,878.44, 506,430.28] đ. Kết luận: kém hơn.
-- **6. Chi tiêu thưa — D vs C, MAE_daily:** Cải thiện: 0.03%; Win Rate: 53.3% (30 seed); hiệu trung bình D - tham chiếu: -260.15 đ; CI 95%: [-1,530.02, 970.61] đ. Kết luận: chưa kết luận được.
-- **6. Chi tiêu thưa — D vs C, MAE_end:** Cải thiện: 0.01%; Win Rate: 56.7% (30 seed); hiệu trung bình D - tham chiếu: -112.09 đ; CI 95%: [-3,475.14, 3,428.09] đ. Kết luận: chưa kết luận được.
-- **6. Chi tiêu thưa — D vs C, RMSE_daily:** Cải thiện: 0.06%; Win Rate: 50.0% (30 seed); hiệu trung bình D - tham chiếu: -697.93 đ; CI 95%: [-2,587.71, 1,128.60] đ. Kết luận: chưa kết luận được.
-- **6. Chi tiêu thưa — E vs A, MAE_daily:** Cải thiện: -61.42%; Win Rate: 0.0% (30 seed); hiệu trung bình E - tham chiếu: 357,508.33 đ; CI 95%: [290,870.57, 430,456.94] đ. Kết luận: kém hơn.
-- **6. Chi tiêu thưa — E vs A, MAE_end:** Cải thiện: -86.19%; Win Rate: 0.0% (30 seed); hiệu trung bình E - tham chiếu: 781,458.62 đ; CI 95%: [641,735.73, 933,445.49] đ. Kết luận: kém hơn.
-- **6. Chi tiêu thưa — E vs A, RMSE_daily:** Cải thiện: -87.15%; Win Rate: 0.0% (30 seed); hiệu trung bình E - tham chiếu: 667,003.26 đ; CI 95%: [553,324.23, 786,359.91] đ. Kết luận: kém hơn.
-- **6. Chi tiêu thưa — E vs D, MAE_daily:** Cải thiện: -6.45%; Win Rate: 40.0% (30 seed); hiệu trung bình E - tham chiếu: 56,919.51 đ; CI 95%: [-5,366.97, 122,019.39] đ. Kết luận: chưa kết luận được.
-- **6. Chi tiêu thưa — E vs D, MAE_end:** Cải thiện: -6.65%; Win Rate: 43.3% (30 seed); hiệu trung bình E - tham chiếu: 105,232.56 đ; CI 95%: [-21,733.07, 242,685.21] đ. Kết luận: chưa kết luận được.
-- **6. Chi tiêu thưa — E vs D, RMSE_daily:** Cải thiện: -16.58%; Win Rate: 20.0% (30 seed); hiệu trung bình E - tham chiếu: 203,750.07 đ; CI 95%: [103,986.43, 306,871.92] đ. Kết luận: kém hơn.
+- **6. Chi tiêu thưa — D vs A, MAE_daily:** Cải thiện: -47.15%; Win Rate: 0.0% (30 seed); hiệu trung bình D - tham chiếu: 282,737.95 đ; CI 95%: [247,671.30, 319,021.90] đ. Kết luận: kém hơn.
+- **6. Chi tiêu thưa — D vs A, MAE_end:** Cải thiện: -67.16%; Win Rate: 0.0% (30 seed); hiệu trung bình D - tham chiếu: 635,657.97 đ; CI 95%: [561,034.95, 716,255.03] đ. Kết luận: kém hơn.
+- **6. Chi tiêu thưa — D vs A, RMSE_daily:** Cải thiện: -56.54%; Win Rate: 0.0% (30 seed); hiệu trung bình D - tham chiếu: 443,666.01 đ; CI 95%: [399,825.73, 493,318.73] đ. Kết luận: kém hơn.
+- **6. Chi tiêu thưa — D vs B, MAE_daily:** Cải thiện: -46.74%; Win Rate: 0.0% (30 seed); hiệu trung bình D - tham chiếu: 281,043.39 đ; CI 95%: [245,715.42, 317,708.11] đ. Kết luận: kém hơn.
+- **6. Chi tiêu thưa — D vs B, MAE_end:** Cải thiện: -66.51%; Win Rate: 0.0% (30 seed); hiệu trung bình D - tham chiếu: 631,917.90 đ; CI 95%: [557,786.49, 713,102.39] đ. Kết luận: kém hơn.
+- **6. Chi tiêu thưa — D vs B, RMSE_daily:** Cải thiện: -56.02%; Win Rate: 0.0% (30 seed); hiệu trung bình D - tham chiếu: 441,032.15 đ; CI 95%: [396,502.70, 491,016.09] đ. Kết luận: kém hơn.
+- **6. Chi tiêu thưa — D vs C, MAE_daily:** Cải thiện: 0.06%; Win Rate: 40.0% (30 seed); hiệu trung bình D - tham chiếu: -570.97 đ; CI 95%: [-1,544.43, 297.95] đ. Kết luận: chưa kết luận được.
+- **6. Chi tiêu thưa — D vs C, MAE_end:** Cải thiện: 0.06%; Win Rate: 43.3% (30 seed); hiệu trung bình D - tham chiếu: -880.96 đ; CI 95%: [-3,464.06, 1,544.01] đ. Kết luận: chưa kết luận được.
+- **6. Chi tiêu thưa — D vs C, RMSE_daily:** Cải thiện: 0.08%; Win Rate: 40.0% (30 seed); hiệu trung bình D - tham chiếu: -935.82 đ; CI 95%: [-2,485.53, 453.54] đ. Kết luận: chưa kết luận được.
+- **6. Chi tiêu thưa — E vs A, MAE_daily:** Cải thiện: -62.99%; Win Rate: 0.0% (30 seed); hiệu trung bình E - tham chiếu: 377,696.47 đ; CI 95%: [309,446.86, 451,849.14] đ. Kết luận: kém hơn.
+- **6. Chi tiêu thưa — E vs A, MAE_end:** Cải thiện: -86.84%; Win Rate: 0.0% (30 seed); hiệu trung bình E - tham chiếu: 821,857.42 đ; CI 95%: [682,282.74, 974,699.02] đ. Kết luận: kém hơn.
+- **6. Chi tiêu thưa — E vs A, RMSE_daily:** Cải thiện: -86.66%; Win Rate: 0.0% (30 seed); hiệu trung bình E - tham chiếu: 680,046.66 đ; CI 95%: [568,043.75, 797,928.84] đ. Kết luận: kém hơn.
+- **6. Chi tiêu thưa — E vs D, MAE_daily:** Cải thiện: -10.76%; Win Rate: 36.7% (30 seed); hiệu trung bình E - tham chiếu: 94,958.52 đ; CI 95%: [32,769.72, 164,818.05] đ. Kết luận: kém hơn.
+- **6. Chi tiêu thưa — E vs D, MAE_end:** Cải thiện: -11.77%; Win Rate: 36.7% (30 seed); hiệu trung bình E - tham chiếu: 186,199.45 đ; CI 95%: [53,131.40, 332,545.36] đ. Kết luận: kém hơn.
+- **6. Chi tiêu thưa — E vs D, RMSE_daily:** Cải thiện: -19.24%; Win Rate: 13.3% (30 seed); hiệu trung bình E - tham chiếu: 236,380.65 đ; CI 95%: [137,887.55, 337,217.61] đ. Kết luận: kém hơn.
 
 ### 6.2. Các giới hạn còn lại (Limitations):
 
@@ -387,12 +387,12 @@ Cohort risk dùng số dư gốc; cohort stress đặt số dư tại mỗi orig
 | habit_shift | arm_E | risk | 0 | 0 | 0 | 1200 | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 |
 | habit_shift | arm_E | stress | 941 | 3 | 39 | 217 | 0.997 | 0.960 | -0.027 | 4.039 | 941 | 80 | 61 | 0 |
 | sparse_spending | arm_A | risk | 0 | 0 | 0 | 1200 | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 |
-| sparse_spending | arm_A | stress | 618 | 64 | 80 | 438 | 0.906 | 0.885 | 0.283 | 4.736 | 618 | 12 | 66 | 0 |
+| sparse_spending | arm_A | stress | 626 | 82 | 72 | 420 | 0.884 | 0.897 | 0.286 | 4.773 | 626 | 18 | 70 | 0 |
 | sparse_spending | arm_B | risk | 0 | 0 | 0 | 1200 | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 |
-| sparse_spending | arm_B | stress | 618 | 63 | 80 | 439 | 0.907 | 0.885 | 0.285 | 4.736 | 618 | 12 | 66 | 0 |
+| sparse_spending | arm_B | stress | 626 | 81 | 72 | 421 | 0.885 | 0.897 | 0.288 | 4.773 | 626 | 18 | 70 | 0 |
 | sparse_spending | arm_C | risk | 0 | 0 | 0 | 1200 | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 |
 | sparse_spending | arm_C | stress | 622 | 78 | 76 | 424 | 0.889 | 0.891 | -0.027 | 4.772 | 622 | 51 | 50 | 0 |
 | sparse_spending | arm_D | risk | 0 | 0 | 0 | 1200 | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 |
 | sparse_spending | arm_D | stress | 621 | 78 | 77 | 424 | 0.888 | 0.890 | -0.027 | 4.765 | 621 | 50 | 50 | 0 |
 | sparse_spending | arm_E | risk | 0 | 0 | 0 | 1200 | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 |
-| sparse_spending | arm_E | stress | 609 | 54 | 89 | 448 | 0.919 | 0.872 | 0.005 | 4.670 | 609 | 40 | 49 | 0 |
+| sparse_spending | arm_E | stress | 631 | 88 | 67 | 414 | 0.878 | 0.904 | 0.006 | 4.816 | 631 | 55 | 58 | 0 |

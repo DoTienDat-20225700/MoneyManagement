@@ -558,7 +558,7 @@ class CashFlowForecastService:
         """
         Executes a cash flow forecast for the given wallet.
         """
-        inputs = get_forecast_inputs(wallet, days=days, filter_outliers=True)
+        inputs = get_forecast_inputs(wallet, days=days)
         return simulate_cashflow(
             current_balance=inputs.current_balance,
             events=inputs.events,
@@ -566,5 +566,4 @@ class CashFlowForecastService:
             today=inputs.today,
             days=days,
             safety_buffer=safety_buffer,
-            estimator='ewma_adaptive',
         )

@@ -99,23 +99,23 @@ habit_shift,5. Thay đổi thói quen giữa chừng,E vs D (Adaptive vs Fixed E
 habit_shift,5. Thay đổi thói quen giữa chừng,E vs D (Adaptive vs Fixed EWMA),MAE_end,-84012.45,-94141.27,-73910.83,100.0,30
 habit_shift,5. Thay đổi thói quen giữa chừng,E vs D (Adaptive vs Fixed EWMA),RMSE_daily,-40006.77,-46426.59,-33679.64,100.0,30
 habit_shift,5. Thay đổi thói quen giữa chừng,E vs D (Adaptive vs Fixed EWMA),Bias_end,-72125.83,-81344.53,-62405.69,100.0,30
-sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),MAE_daily,300588.82,268010.43,333722.42,0.0,30
-sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),MAE_end,676226.07,607790.61,749423.26,0.0,30
-sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),RMSE_daily,463253.19,420743.32,509541.86,0.0,30
-sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),Bias_end,-49464.37,-100189.31,2523.42,40.0,30
-sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),MAE_daily,298050.64,264997.29,331629.52,0.0,30
-sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),MAE_end,670661.84,601550.23,745157.29,0.0,30
-sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),RMSE_daily,459184.12,415878.44,506430.28,0.0,30
-sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),Bias_end,-59086.14,-109459.87,-7996.64,36.7,30
-sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),MAE_daily,-260.15,-1530.02,970.61,53.3,30
-sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),MAE_end,-112.09,-3475.14,3428.09,56.7,30
-sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),RMSE_daily,-697.93,-2587.71,1128.6,50.0,30
-sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),Bias_end,9365.03,5673.15,13611.85,80.0,30
-sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),MAE_daily,357508.33,290870.57,430456.94,0.0,30
-sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),MAE_end,781458.62,641735.73,933445.49,0.0,30
-sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),RMSE_daily,667003.26,553324.23,786359.91,0.0,30
-sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),Bias_end,156560.98,54381.43,258709.08,30.0,30
-sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),MAE_daily,56919.51,-5366.97,122019.39,40.0,30
-sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),MAE_end,105232.56,-21733.07,242685.21,43.3,30
-sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),RMSE_daily,203750.07,103986.43,306871.92,20.0,30
-sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),Bias_end,206025.35,119680.8,289122.19,40.0,30
+sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),MAE_daily,282737.95,247671.3,319021.9,0.0,30
+sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),MAE_end,635657.97,561034.95,716255.03,0.0,30
+sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),RMSE_daily,443666.01,399825.73,493318.73,0.0,30
+sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),Bias_end,124267.61,74150.68,176392.2,63.3,30
+sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),MAE_daily,281043.39,245715.42,317708.11,0.0,30
+sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),MAE_end,631917.9,557786.49,713102.39,0.0,30
+sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),RMSE_daily,441032.15,396502.7,491016.09,0.0,30
+sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),Bias_end,117430.76,66995.62,169202.02,63.3,30
+sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),MAE_daily,-570.97,-1544.43,297.95,40.0,30
+sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),MAE_end,-880.96,-3464.06,1544.01,43.3,30
+sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),RMSE_daily,-935.82,-2485.53,453.54,40.0,30
+sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),Bias_end,6178.63,3434.6,9365.49,73.3,30
+sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),MAE_daily,377696.47,309446.86,451849.14,0.0,30
+sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),MAE_end,821857.42,682282.74,974699.02,0.0,30
+sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),RMSE_daily,680046.66,568043.75,797928.84,0.0,30
+sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),Bias_end,-48474.81,-150316.1,52115.46,43.3,30
+sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),MAE_daily,94958.52,32769.72,164818.05,36.7,30
+sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),MAE_end,186199.45,53131.4,332545.36,36.7,30
+sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),RMSE_daily,236380.65,137887.55,337217.61,13.3,30
+sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),Bias_end,-172742.42,-254947.17,-89874.26,26.7,30

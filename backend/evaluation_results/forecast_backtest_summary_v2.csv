@@ -24,8 +24,8 @@ habit_shift,5. Thay đổi thói quen giữa chừng,arm_B,B: Mean (Winsorized),
 habit_shift,5. Thay đổi thói quen giữa chừng,arm_C,C: EWMA (Raw),30,311835.7,15507.78,848004.03,29217.73,706026.84,28119.14,510236.34,23034.43
 habit_shift,5. Thay đổi thói quen giữa chừng,arm_D,D: EWMA (Winsorized) - Fixed,30,315813.52,15531.99,855981.13,29618.51,713726.31,28322.07,518050.54,22615.52
 habit_shift,5. Thay đổi thói quen giữa chừng,arm_E,E: Adaptive Mean/EWMA (Winsorized),30,273681.51,17473.93,815974.37,28643.07,629713.86,31818.3,445924.71,33160.48
-sparse_spending,6. Chi tiêu thưa,arm_A,A: Mean (Raw) - Baseline,30,582077.05,81144.88,765349.77,120434.26,906642.19,176278.47,-37927.56,142403.66
-sparse_spending,6. Chi tiêu thưa,arm_B,B: Mean (Winsorized),30,584615.22,81347.88,769418.84,121016.5,912206.41,177704.96,-28305.79,142197.53
-sparse_spending,6. Chi tiêu thưa,arm_C,C: EWMA (Raw),30,882926.02,101234.59,1229300.9,144843.21,1582980.35,189545.77,-96756.96,139549.57
-sparse_spending,6. Chi tiêu thưa,arm_D,D: EWMA (Winsorized) - Fixed,30,882665.86,100910.86,1228602.96,143806.78,1582868.26,188832.53,-87391.93,138451.43
-sparse_spending,6. Chi tiêu thưa,arm_E,E: Adaptive Mean/EWMA (Winsorized),30,939585.37,208068.19,1432353.03,333706.63,1688100.81,415892.12,118633.42,311449.37
+sparse_spending,6. Chi tiêu thưa,arm_A,A: Mean (Raw) - Baseline,30,599613.48,85114.28,784694.59,121706.62,946432.44,188371.69,-214903.09,132225.05
+sparse_spending,6. Chi tiêu thưa,arm_B,B: Mean (Winsorized),30,601308.04,85154.67,787328.46,122139.71,950172.5,188822.35,-208066.23,132092.36
+sparse_spending,6. Chi tiêu thưa,arm_C,C: EWMA (Raw),30,882922.4,101235.93,1229296.42,144844.95,1582971.36,189546.34,-96814.11,139542.83
+sparse_spending,6. Chi tiêu thưa,arm_D,D: EWMA (Winsorized) - Fixed,30,882351.43,101019.88,1228360.61,144104.4,1582090.4,188774.47,-90635.48,138661.91
+sparse_spending,6. Chi tiêu thưa,arm_E,E: Adaptive Mean/EWMA (Winsorized),30,977309.95,212734.53,1464741.26,323254.38,1768289.85,419618.31,-263377.9,301169.47
