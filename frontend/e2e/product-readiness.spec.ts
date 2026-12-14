@@ -34,6 +34,18 @@ test('Ví, số dư mặc định, chu kỳ tháng, sao lưu/khôi phục và x�
     await expect(confirm).toBeEnabled();
     await opening.getByRole('button', { name: 'Huỷ', exact: true }).click();
 
+    await page.getByRole('button', { name: 'Nhập số dư ban đầu' }).click();
+    await expect(amount).toHaveValue('0');
+    await amount.fill('1234,50');
+    const openingBalanceSaved = page.waitForResponse(response =>
+      response.url().endsWith('/wallet/') && response.request().method() === 'PUT');
+    await confirm.click();
+    const balanceResponse = await openingBalanceSaved;
+    expect(balanceResponse.status()).toBe(200);
+    expect(balanceResponse.request().postDataJSON()).toEqual({ value: '1234.50', previous: 0 });
+    await expect(opening).toBeHidden();
+    const updatedWallet = await request.get(`${E2E_API_URL}/wallet/`, { headers });
+    expect((await updatedWallet.json()).current_amount).toBe('1234.50');
 
     await navigateTo(page, '/wallets', 'Quản lý ví');
     await page.getByRole('button', { name: 'Thêm ví', exact: true }).click();
@@ -71,7 +83,7 @@ test('Ví, số dư mặc định, chu kỳ tháng, sao lưu/khôi phục và x�
     await dialog.getByLabel('Phí chuyển', { exact: true }).fill('10');
     await dialog.getByRole('button', { name: 'Xác nhận chuyển tiền' }).click();
     await expect(dialog).toBeHidden();
-    expect(Number((await (await request.get(`${E2E_API_URL}/wallet/`, { headers })).json()).current_amount)).toBe(500);
+    expect(Number((await (await request.get(`${E2E_API_URL}/wallet/`, { headers })).json()).current_amount)).toBe(1734.5);
     expect(Number((await (await request.get(`${E2E_API_URL}/wallet/`, { headers: { ...headers, 'X-Wallet-Id': String(wallet.id) } })).json()).current_amount)).toBe(4390);
 
     await page.getByRole('button', { name: 'Thêm ví', exact: true }).click();

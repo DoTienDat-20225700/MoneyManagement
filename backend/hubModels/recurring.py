@@ -43,7 +43,8 @@ def process_due_recurring_transactions(as_of_date: date = None) -> dict:
 
     for rec_pk in active_recurrencies:
         with db_transaction.atomic():
-            rec = TransactionRecurrency.objects.select_for_update(skip_locked=True).select_related(
+            # The optional label join may be NULL. Lock only the schedule row.
+            rec = TransactionRecurrency.objects.select_for_update(of=('self',), skip_locked=True).select_related(
                 'transaction', 'transaction__wallet', 'transaction__label'
             ).filter(pk=rec_pk, active=True, transaction__recurrent=True).first()
             if not rec:
