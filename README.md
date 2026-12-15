@@ -1,10 +1,10 @@
-# MoneyManagement - Ứng Dụng Quản Lý Chi Tiêu Cá Nhân (FinancialHub)
+# Hệ thống quản lý chi tiêu và tài chính cá nhân (MoneyManager)
 
-![FinancialHub Dashboard](https://github.com/isabellaaquino/financialhub/assets/76221367/7b7dc6e9-4279-4fff-9e19-04b4394252e9)
+![Dashboard MoneyManager](docs/graduation_defense/screenshots/02_dashboard.png)
 
 ## 📌 Tổng Quan (Overview)
 
-**MoneyManagement (FinancialHub)** là ứng dụng web quản lý tài chính cá nhân toàn diện được xây dựng bằng **Django** (Backend) và **React.js** (Frontend). Hệ thống cung cấp giải pháp trực quan, thân thiện giúp người dùng theo dõi các khoản thu chi, quản lý dòng tiền, lập kế hoạch tiết kiệm và phân tích xu hướng tài chính thông qua biểu đồ phân tích.
+**MoneyManager** là ứng dụng web quản lý tài chính cá nhân toàn diện được xây dựng bằng **Django** (Backend) và **React.js** (Frontend). Hệ thống cung cấp giải pháp trực quan, thân thiện giúp người dùng theo dõi các khoản thu chi, quản lý dòng tiền, lập kế hoạch tiết kiệm và phân tích xu hướng tài chính thông qua biểu đồ phân tích.
 
 ---
 
@@ -259,7 +259,7 @@ Thay đổi này không triển khai hay bật demo trên Render.
 
 ## Nguồn mã kế thừa
 
-MoneyManagement phát triển từ [FinancialHub](https://github.com/fun-projects-hub/financialhub-django) của Isabella Aquino và Pedro Dell’Olio. Phần kế thừa gồm nền tảng Django/React, luồng giao dịch và biểu đồ thu chi. Phần mở rộng của đồ án gồm nhiều ví với kiểm soát số dư, ngân sách và công nợ, dự báo dòng tiền, nhập biên lai Việt Nam có đối chiếu, cùng các bộ kiểm thử nghiệp vụ.
+MoneyManager phát triển từ [FinancialHub](https://github.com/fun-projects-hub/financialhub-django) của Isabella Aquino và Pedro Dell’Olio. Phần kế thừa gồm nền tảng Django/React, luồng giao dịch và biểu đồ thu chi. Phần mở rộng của đồ án gồm nhiều ví với kiểm soát số dư, ngân sách và công nợ, dự báo dòng tiền, nhập biên lai Việt Nam có đối chiếu, cùng các bộ kiểm thử nghiệp vụ.
 
 ## 📄 License
 

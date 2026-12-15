@@ -1,8 +1,8 @@
-# Tài liệu Thiết kế Giao diện (DESIGN.md) - MoneyManagement
+# Tài liệu Thiết kế Giao diện (DESIGN.md) - MoneyManager
 
 ## 1. Hệ thống Màu sắc & Token Thiết kế Tối giản (Quy tắc 90/8/2)
 
-Hệ thống giao diện MoneyManagement được chuẩn hoá theo quy tắc thiết kế tối giản **90/8/2**:
+Hệ thống giao diện MoneyManager được chuẩn hoá theo quy tắc thiết kế tối giản **90/8/2**:
 - **~90% Trung tính (Neutral)**: Chiếm phần lớn diện tích giao diện (nền, thẻ card, đường phân chia, chữ và số liệu thông thường).
 - **~8% Xanh thương hiệu / Thu nhập (Brand Emerald & Income)**: Điểm nhấn nhận diện thương hiệu, nút hành động chính, dòng tiền dương (+), chỉ báo điều hướng.
 - **~2% Cảnh báo & Trạng thái nghiêm trọng (Warning & Danger)**: Chỉ xuất hiện khi có vấn đề cần lưu ý (ngân sách tiệm cận/vượt hạn mức, nợ quá hạn, dự báo cạn dòng tiền).

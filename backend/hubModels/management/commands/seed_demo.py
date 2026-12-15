@@ -243,7 +243,7 @@ class Command(BaseCommand):
         due_soon_rem = due_soon_debt.get_remaining_amount() if due_soon_debt else Decimal('2000000.00')
         due_soon_days = (due_soon_debt.due_date - today).days if due_soon_debt and due_soon_debt.due_date else 6
 
-        content = f"""# KỊCH BẢN DEMO TỪNG BƯỚC (MONEYMANAGEMENT)
+        content = f"""# KỊCH BẢN DEMO TỪNG BƯỚC (MONEYMANAGER)
 
 **Ngày chạy dữ liệu:** {today.strftime('%d/%m/%Y')}  
 **Mật khẩu dùng chung:** `{pwd}`

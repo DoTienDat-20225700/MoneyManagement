@@ -1,5 +1,5 @@
 # KỊCH BẢN BẢO VỆ ĐATN & BỘ CÂU HỎI PHẢN BIỆN HỘI ĐỒNG (DEFENSE SCRIPT & Q&A)
-**Đồ án tốt nghiệp:** Hệ thống Quản lý Tài chính Cá nhân, Dự báo Dòng tiền & Bóc tách Biên lai Ngân hàng (`MoneyManagement`)
+**Đồ án tốt nghiệp:** Hệ thống quản lý chi tiêu và tài chính cá nhân (MoneyManager)
 
 ---
 

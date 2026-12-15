@@ -1,4 +1,4 @@
-# KỊCH BẢN DEMO TỪNG BƯỚC (MONEYMANAGEMENT)
+# KỊCH BẢN DEMO TỪNG BƯỚC (MONEYMANAGER)
 
 **Ngày chạy dữ liệu:** 22/10/2026  
 **Mật khẩu dùng chung:** `Demo@12345`

@@ -1,5 +1,5 @@
 # HỆ THỐNG BIỂU ĐỒ KIẾN TRÚC UML & THIẾT KẾ DỮ LIỆU ĐATN
-**Đồ án tốt nghiệp:** Hệ thống Quản lý Tài chính Cá nhân, Dự báo Dòng tiền & Bóc tách Biên lai Ngân hàng (`MoneyManagement`)
+**Đồ án tốt nghiệp:** Hệ thống quản lý chi tiêu và tài chính cá nhân (MoneyManager)
 
 ---
 
@@ -10,7 +10,7 @@ flowchart TD
     User(["Người dùng cá nhân (HubUser)"])
     Cron(["Tác vụ định kỳ (Celery / Cron Worker)"])
 
-    subgraph MM["Hệ Thống MoneyManagement"]
+    subgraph MM["Hệ Thống MoneyManager"]
         UC1(["Quản lý Ví đa nguồn<br/>(Tiền mặt, Tiết kiệm, Thẻ tín dụng)"])
         UC2(["Chuyển tiền liên ví ACID<br/>(Inter-wallet Transfer)"])
         UC3(["Quản lý Chu kỳ & Dư nợ Thẻ tín dụng<br/>(Statement Billing Cycle)"])

@@ -1,4 +1,4 @@
-# Báo cáo Kiểm thử Tiếp cận (ACCESSIBILITY_AUDIT.md) - MoneyManagement
+# Báo cáo Kiểm thử Tiếp cận (ACCESSIBILITY_AUDIT.md) - MoneyManager
 
 ## 1. Mục tiêu & Tiêu chuẩn Kiểm định
 Kiểm định toàn diện thành phần điều hướng Sidebar mới theo tiêu chuẩn **WCAG 2.2 Cấp độ AA** (Web Content Accessibility Guidelines 2.2 Level AA).

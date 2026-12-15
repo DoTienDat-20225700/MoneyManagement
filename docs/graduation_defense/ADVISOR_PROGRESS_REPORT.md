@@ -1,6 +1,6 @@
 # BÁO CÁO TIẾN ĐỘ & KẾT QUẢ ĐỒ ÁN TỐT NGHIỆP
 
-## Hệ thống quản lý tài chính cá nhân, dự báo dòng tiền và bóc tách biên lai ngân hàng — MoneyManagement
+## Hệ thống quản lý chi tiêu và tài chính cá nhân (MoneyManager)
 
 > **Kính gửi** TS. Bùi Quốc Trung
 >
