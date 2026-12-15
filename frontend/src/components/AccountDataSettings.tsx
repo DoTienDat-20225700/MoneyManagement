@@ -29,7 +29,7 @@ export default function AccountDataSettings() {
       const url = URL.createObjectURL(response.data);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `moneymanagement-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      link.download = `moneymanager-backup-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
     } catch { enqueueSnackbar(t('operation_failed'), { variant: 'error' }); }
     finally { setBusy(false); }

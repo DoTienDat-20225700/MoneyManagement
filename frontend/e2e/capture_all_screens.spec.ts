@@ -126,7 +126,8 @@ test.describe('Chụp bộ ảnh màn hình toàn bộ các luồng giao diện 
 
   test('10 - Chụp Swagger UI Tài liệu API (API Docs)', async ({ page }) => {
     await page.goto(`${E2E_API_URL}/docs/`);
-    await expect(page.locator('.swagger-ui .info .title')).toContainText('MoneyManagement API');
+    await expect(page.locator('.swagger-ui .info .title')).toContainText('MoneyManager API');
+    await expect(page.locator('.swagger-ui .info')).toContainText('Hệ thống quản lý chi tiêu và tài chính cá nhân (MoneyManager)');
     await expect(page.locator('.swagger-ui .opblock').first()).toBeVisible();
     await capture(page, '10_swagger_api.png', '/api/docs/');
   });

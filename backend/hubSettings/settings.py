@@ -69,8 +69,8 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'MoneyManagement API - Đồ Án Tốt Nghiệp',
-    'DESCRIPTION': 'Hệ thống Quản lý Chi tiêu Cá nhân, Dự báo Dòng tiền & Bóc tách Biên lai Ngân hàng',
+    'TITLE': 'MoneyManager API - Đồ Án Tốt Nghiệp',
+    'DESCRIPTION': 'Hệ thống quản lý chi tiêu và tài chính cá nhân (MoneyManager)',
     'VERSION': '2.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
     'COMPONENT_SPLIT_REQUEST': True,

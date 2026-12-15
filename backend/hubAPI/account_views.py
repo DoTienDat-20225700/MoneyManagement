@@ -51,7 +51,7 @@ class AccountBackupAPIView(APIView):
             data = export_account(user)
         response = HttpResponse(json.dumps(
             data, ensure_ascii=False), content_type='application/json')
-        response['Content-Disposition'] = f'attachment; filename="moneymanagement-backup-{timezone.localdate()}.json"'
+        response['Content-Disposition'] = f'attachment; filename="moneymanager-backup-{timezone.localdate()}.json"'
         response['Cache-Control'] = 'no-store'
         return response
 

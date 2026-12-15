@@ -656,7 +656,7 @@ const testPairs = [
 // Helper to run contrast calculation
 function runContrastChecks() {
   console.log("=========================================================================================");
-  console.log("                KIỂM TRA TƯƠNG PHẢN MÀU WCAG 2.2 AA (MONEYMANAGEMENT)                   ");
+  console.log("                KIỂM TRA TƯƠNG PHẢN MÀU WCAG 2.2 AA (MONEYMANAGER)                   ");
   console.log("=========================================================================================\n");
 
   let totalCount = 0;

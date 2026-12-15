@@ -611,7 +611,7 @@ class NumberedCanvas(canvas.Canvas):
         self.setStrokeColor(colors.HexColor("#CBD5E1"))
         self.setLineWidth(0.5)
         self.line(40, 810, 555, 810)
-        self.drawString(40, 815, "MoneyManagement - Báo cáo tài chính chuẩn hóa")
+        self.drawString(40, 815, "MoneyManager - Báo cáo tài chính chuẩn hóa")
 
         # Footer line & page number
         self.line(40, 45, 555, 45)
