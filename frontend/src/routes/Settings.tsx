@@ -1,5 +1,7 @@
 import { useFinance } from '../context/FinanceContext';
 import AccountDataSettings from '../components/AccountDataSettings';
+import WalletSettings from '../components/wallets/WalletSettings';
+import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import { useState } from "react";
 import {
   Box,
@@ -32,7 +34,7 @@ import { grey } from "@mui/material/colors";
 import { LocalizationProvider, DatePicker } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import dayjs, { Dayjs } from "dayjs";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSnackbar } from "notistack";
 import { useAuth } from "../hooks/useAuth";
@@ -50,9 +52,9 @@ function Settings() {
   const queryClient = useQueryClient();
   const { getLabels, deleteLabel } = useLabels();
   const { enqueueSnackbar } = useSnackbar();
-  const [_, setSearchParams] = useSearchParams();
-
-  const [activeTab, setActiveTab] = useState<"general" | "labels">("general");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const section = searchParams.get("tab");
+  const activeTab = section === "wallets" || section === "labels" ? section : "general";
   const [deleteLabelTarget, setDeleteLabelTarget] = useState<{ id: number; name: string } | null>(null);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -190,86 +192,35 @@ function Settings() {
           }}
         >
           <List disablePadding>
-            <ListItem disablePadding sx={{ mb: 0.5 }}>
-              <ListItemButton
-                selected={activeTab === "general"}
-                onClick={() => setActiveTab("general")}
-                sx={{
-                  borderRadius: 2,
-                  py: 1.2,
-                  px: 2,
-                  color: activeTab === "general" ? paletteTokens.primary : paletteTokens.textSecondary,
-                  bgcolor:
-                    activeTab === "general"
-                      ? `${paletteTokens.tint.primary12} !important`
-                      : "transparent",
-                  "&:hover": {
-                    bgcolor: "rgba(255, 255, 255, 0.04)",
-                    color: paletteTokens.textPrimary,
-                  },
-                  transition: "all 0.2s ease",
-                }}
-              >
-                <ListItemIcon
+            {([
+              { id: 'general', label: 'general', to: '/settings', Icon: PersonIcon },
+              { id: 'wallets', label: 'wallet_settings', to: '/settings?tab=wallets', Icon: AccountBalanceWalletOutlinedIcon },
+              { id: 'labels', label: 'labels', to: '/settings?tab=labels', Icon: LocalOfferIcon },
+            ] as const).map(({ id, label, to, Icon }) => (
+              <ListItem key={id} disablePadding sx={{ mb: 0.5 }}>
+                <ListItemButton component={Link} to={to} selected={activeTab === id}
+                  aria-current={activeTab === id ? 'page' : undefined}
                   sx={{
-                    color: "inherit",
-                    minWidth: 40,
-                  }}
-                >
-                  <PersonIcon />
-                </ListItemIcon>
-                <ListItemText
-                  primary={t("general")}
-                  primaryTypographyProps={{
-                    fontWeight: activeTab === "general" ? 600 : 400,
-                    fontSize: "0.95rem",
-                  }}
-                />
-              </ListItemButton>
-            </ListItem>
-
-            <ListItem disablePadding>
-              <ListItemButton
-                selected={activeTab === "labels"}
-                onClick={() => setActiveTab("labels")}
-                sx={{
-                  borderRadius: 2,
-                  py: 1.2,
-                  px: 2,
-                  color: activeTab === "labels" ? paletteTokens.primary : paletteTokens.textSecondary,
-                  bgcolor:
-                    activeTab === "labels"
-                      ? `${paletteTokens.tint.primary12} !important`
-                      : "transparent",
-                  "&:hover": {
-                    bgcolor: "rgba(255, 255, 255, 0.04)",
-                    color: paletteTokens.textPrimary,
-                  },
-                  transition: "all 0.2s ease",
-                }}
-              >
-                <ListItemIcon
-                  sx={{
-                    color: "inherit",
-                    minWidth: 40,
-                  }}
-                >
-                  <LocalOfferIcon />
-                </ListItemIcon>
-                <ListItemText
-                  primary={t("labels")}
-                  primaryTypographyProps={{
-                    fontWeight: activeTab === "labels" ? 600 : 400,
-                    fontSize: "0.95rem",
-                  }}
-                />
-              </ListItemButton>
-            </ListItem>
+                    borderRadius: 2,
+                    py: 1.2,
+                    px: 2,
+                    color: 'text.secondary',
+                    '&.Mui-selected, &.Mui-selected:hover': {
+                      color: paletteTokens.primary,
+                      bgcolor: paletteTokens.tint.primary12,
+                    },
+                  }}>
+                  <ListItemIcon sx={{ color: 'inherit', minWidth: 40 }}><Icon /></ListItemIcon>
+                  <ListItemText primary={t(label)} primaryTypographyProps={{ fontWeight: activeTab === id ? 600 : 400, fontSize: '0.95rem' }} />
+                </ListItemButton>
+              </ListItem>
+            ))}
           </List>
         </Box>
 
         {/* Content Container */}
         <Container disableGutters sx={{ flex: 1, minWidth: 0 }}>
+          {activeTab === "wallets" && <WalletSettings />}
           {activeTab === "general" && (
             <Stack spacing={5} className="motion-fade-in">
               {/* Profile Section */}
@@ -574,7 +525,7 @@ function Settings() {
                   variant="contained"
                   color="primary"
                   startIcon={<AddIcon />}
-                  onClick={() => setSearchParams({ label: "1" })}
+                  onClick={() => setSearchParams({ tab: "labels", label: "1" })}
                   sx={{
                     borderRadius: 2,
                     px: 2.5,

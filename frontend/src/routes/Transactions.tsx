@@ -6,6 +6,8 @@ import {
   Box,
   Button,
   Stack,
+  Tab,
+  Tabs,
   CircularProgress,
   IconButton,
   InputAdornment,
@@ -22,11 +24,13 @@ import { useTransactions } from "../hooks/api/useTransactions";
 import { useLanguage } from "../context/LanguageContext";
 import { Transaction } from "../models/Transaction";
 import { paletteTokens } from "../theme";
+import TransferHistory from "../components/wallets/TransferHistory";
 
 function Transactions() {
   const { t } = useLanguage();
   const { getTransactions } = useTransactions();
-  const [, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const showTransfers = searchParams.get("tab") === "transfers";
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
@@ -44,6 +48,7 @@ function Transactions() {
     refetch,
   } = useQuery({
     queryKey: ["transactions", debouncedSearch],
+    enabled: !showTransfers,
     queryFn: () =>
       getTransactions({ search: debouncedSearch }) as Promise<Transaction[]>,
   });
@@ -60,7 +65,19 @@ function Transactions() {
           {t("new_transaction")}
         </Button>
       </Stack>
-      <Box className="motion-slide-up stagger-1">
+      <Tabs value={showTransfers ? 'transfers' : 'transactions'} onChange={(_, tab: string) => {
+        setSearchParams(params => {
+          if (tab === 'transfers') params.set('tab', tab);
+          else params.delete('tab');
+          return params;
+        });
+      }} aria-label={t('transactions')} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <Tab value="transactions" label={t('transactions')} id="transactions-tab" aria-controls="transactions-panel" />
+        <Tab value="transfers" label={t('transfer_tab')} id="transfers-tab" aria-controls="transfers-panel" />
+      </Tabs>
+      {showTransfers ? <Box role="tabpanel" id="transfers-panel" aria-labelledby="transfers-tab">
+        <TransferHistory />
+      </Box> : <Box role="tabpanel" id="transactions-panel" aria-labelledby="transactions-tab" className="motion-slide-up stagger-1">
         <Box component="form" onSubmit={(e) => e.preventDefault()} sx={{ mb: 2 }}>
           <TextField
             fullWidth
@@ -108,7 +125,7 @@ function Transactions() {
 
         {!isError && <LatestTransactions key={debouncedSearch} data={transactions ?? []} headOnly={false} loading={isLoading}
           emptyMessage={t(debouncedSearch.trim() ? "transaction_search_empty" : "transaction_empty")} />}
-      </Box>
+      </Box>}
       <AddTransaction />
       <AddLabel />
     </>

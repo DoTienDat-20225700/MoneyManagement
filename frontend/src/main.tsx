@@ -1,5 +1,5 @@
 import ReactDOM from "react-dom/client";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import Root from "./routes/Root";
 import Error from "./routes/Error";
 import SignUp from "./routes/SignUp";
@@ -18,7 +18,6 @@ import AuthRoot from "./routes/AuthRoot";
 import Settings from "./routes/Settings";
 import Debts from "./routes/Debts";
 import { FinanceProvider } from './context/FinanceContext';
-import Wallets from './routes/Wallets';
 export const router = createBrowserRouter([
 
   {
@@ -37,7 +36,7 @@ export const router = createBrowserRouter([
             path: "transactions",
             element: <Transactions />,
           },
-          { path: 'wallets', element: <Wallets /> },
+          { path: 'wallets', element: <Navigate to='/settings?tab=wallets' replace /> },
           {
             path: "budgets",
             element: <Budgets />,

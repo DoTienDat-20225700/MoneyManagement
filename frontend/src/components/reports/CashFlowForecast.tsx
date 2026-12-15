@@ -491,7 +491,7 @@ export default function CashFlowForecast() {
         <Alert severity="info" sx={{ mb: 2 }}>{t("forecast_limitations")}</Alert>
         {!!forecast?.unassigned_credit_cards && (
           <Alert severity="warning" sx={{ mb: 2 }} action={
-            <Button component={Link} to="/wallets" color="inherit" size="small">{t("forecast_link_wallets")}</Button>
+            <Button component={Link} to="/settings?tab=wallets" color="inherit" size="small">{t("forecast_link_wallets")}</Button>
           }>
             {t("forecast_unassigned_cards", { count: forecast.unassigned_credit_cards })}
           </Alert>

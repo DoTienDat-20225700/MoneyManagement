@@ -47,7 +47,10 @@ test('Ví, số dư mặc định, chu kỳ tháng, sao lưu/khôi phục và x�
     const updatedWallet = await request.get(`${E2E_API_URL}/wallet/`, { headers });
     expect((await updatedWallet.json()).current_amount).toBe('1234.50');
 
-    await navigateTo(page, '/wallets', 'Quản lý ví');
+    await expect(page.getByRole('link', { name: 'Quản lý ví', exact: true })).toHaveCount(0);
+    await page.goto('/wallets');
+    await expect(page).toHaveURL('/settings?tab=wallets');
+    await expect(page.getByRole('heading', { name: 'Ví và thẻ' })).toBeVisible();
     await page.getByRole('button', { name: 'Thêm ví', exact: true }).click();
     let dialog = page.getByRole('dialog');
     await dialog.getByLabel('Tên ví').fill('Bank E2E');
@@ -57,7 +60,8 @@ test('Ví, số dư mặc định, chu kỳ tháng, sao lưu/khôi phục và x�
     const wallet = await (await createdResponse).json();
     await expect(dialog).toBeHidden();
     expect((await request.post(`${E2E_API_URL}/labels/`, { headers: { ...headers, 'X-Wallet-Id': String(wallet.id) }, data: { name: 'Food', color: '#112233' } })).ok()).toBeTruthy();
-    await page.getByRole('button', { name: 'Xem ví này', exact: true }).last().click();
+    await page.getByRole('button', { name: 'Thao tác với Bank E2E' }).click();
+    await page.getByRole('menuitem', { name: 'Xem ví này', exact: true }).click();
     await expect(page.getByRole('combobox', { name: 'Ví đang xem' })).toContainText('Bank E2E');
 
     await navigateTo(page, '/', 'Tổng quan');
@@ -74,18 +78,24 @@ test('Ví, số dư mặc định, chu kỳ tháng, sao lưu/khôi phục và x�
     expect(Number((await scoped.json()).current_amount)).toBe(4900);
     expect((await (await request.get(`${E2E_API_URL}/transactions/`, { headers })).json()).length).toBe(0);
 
-    await navigateTo(page, '/wallets', 'Quản lý ví');
     await page.getByRole('button', { name: 'Chuyển tiền', exact: true }).click();
     dialog = page.getByRole('dialog');
     await dialog.getByRole('combobox', { name: 'Đến ví' }).click();
     await page.getByRole('option', { name: 'Ví chính', exact: true }).click();
     await dialog.getByLabel('Số tiền', { exact: true }).fill('500');
     await dialog.getByLabel('Phí chuyển', { exact: true }).fill('10');
+    await expect(dialog.getByText('Tổng tiền trừ', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('510 đ', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('500 đ', { exact: true })).toBeVisible();
     await dialog.getByRole('button', { name: 'Xác nhận chuyển tiền' }).click();
     await expect(dialog).toBeHidden();
     expect(Number((await (await request.get(`${E2E_API_URL}/wallet/`, { headers })).json()).current_amount)).toBe(1734.5);
     expect(Number((await (await request.get(`${E2E_API_URL}/wallet/`, { headers: { ...headers, 'X-Wallet-Id': String(wallet.id) } })).json()).current_amount)).toBe(4390);
 
+    await page.getByRole('combobox', { name: 'Ví đang xem' }).click();
+    await page.getByRole('option', { name: 'Quản lý ví và thẻ' }).click();
+    await expect(page).toHaveURL('/settings?tab=wallets');
+    await expect(page.getByRole('combobox', { name: 'Ví đang xem' })).toContainText('Bank E2E');
     await page.getByRole('button', { name: 'Thêm ví', exact: true }).click();
     dialog = page.getByRole('dialog');
     await dialog.getByLabel('Tên ví').fill('Card E2E');
@@ -96,7 +106,8 @@ test('Ví, số dư mặc định, chu kỳ tháng, sao lưu/khôi phục và x�
     await dialog.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
     const cardId = (await (await newCard).json()).card.wallet_id;
     await expect(dialog).toBeHidden();
-    await page.getByRole('button', { name: 'Chọn ví thanh toán' }).click();
+    await page.getByRole('button', { name: 'Thao tác với Card E2E' }).click();
+    await page.getByRole('menuitem', { name: 'Chọn ví thanh toán' }).click();
     await dialog.getByRole('combobox', { name: 'Ví thanh toán sao kê' }).click();
     await page.getByRole('option', { name: 'Bank E2E', exact: true }).click();
     const paymentWalletSaved = page.waitForResponse(response =>
@@ -106,17 +117,23 @@ test('Ví, số dư mặc định, chu kỳ tháng, sao lưu/khôi phục và x�
     await expect(dialog).toBeHidden();
 
     expect((await request.post(`${E2E_API_URL}/transaction/`, { headers: { ...headers, 'X-Wallet-Id': String(cardId) }, data: { title: 'Card purchase', type: 'EXPENSE', value: 100, date: '2026-11-23' } })).status()).toBe(200);
-    await page.reload();
+    await navigateTo(page, '/', 'Tổng quan');
     await page.getByRole('button', { name: 'Chuyển tiền', exact: true }).click();
     dialog = page.getByRole('dialog');
     await dialog.getByRole('combobox', { name: 'Đến ví' }).click();
     await page.getByRole('option', { name: 'Card E2E', exact: true }).click();
     await dialog.getByLabel('Số tiền', { exact: true }).fill('100');
     const cardPayment = page.waitForResponse(response => response.url().endsWith('/credit-cards/pay/'));
-    await dialog.getByRole('button', { name: 'Xác nhận chuyển tiền' }).click();
+    await dialog.getByRole('button', { name: 'Thanh toán thẻ', exact: true }).click();
     expect((await cardPayment).status()).toBe(200);
     await expect(dialog).toBeHidden();
     expect(Number((await (await request.get(`${E2E_API_URL}/wallet/`, { headers: { ...headers, 'X-Wallet-Id': String(cardId) } })).json()).current_amount)).toBe(1000);
+
+    await navigateTo(page, '/transactions', 'Lịch sử giao dịch');
+    await page.getByRole('tab', { name: 'Chuyển ví' }).click();
+    await expect(page).toHaveURL('/transactions?tab=transfers');
+    await expect(page.getByText('Bank E2E → Card E2E', { exact: true })).toBeVisible();
+    await expect(page.getByText('Bank E2E → Ví chính', { exact: true })).toBeVisible();
 
     await page.goto('/settings');
     await expect(page.getByRole('heading', { name: 'Cài đặt', exact: true })).toBeVisible();

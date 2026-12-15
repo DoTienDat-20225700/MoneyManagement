@@ -5,6 +5,7 @@ import { Wallet } from "../../models/Wallet";
 import { paletteTokens } from "../../theme";
 import { formatValue } from "../../utils/utils";
 import { useLanguage } from "../../context/LanguageContext";
+import TransferMoney from "../wallets/TransferMoney";
 
 interface Props {
   wallet?: Wallet;
@@ -61,6 +62,7 @@ function WalletGridRow(props: Props) {
               </IconButton>
             </Box>
           )}
+          {!props.isPending && !props.isError && <Box mt={1.5}><TransferMoney /></Box>}
         </Box>
       </Grid>
       <Grid item xs={12} sm={6} lg={4}>
