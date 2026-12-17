@@ -8,9 +8,9 @@ import {
   NewLabelFormData,
   newLabelFormSchema,
 } from "../../schemas/newLabelSchema";
-import { grey } from "@mui/material/colors";
 import { useLabels } from "../../hooks/api/useLabels";
 import { useLanguage } from "../../context/LanguageContext";
+import { paletteTokens } from "../../theme";
 
 function NewLabelForm() {
   const { t } = useLanguage();
@@ -117,7 +117,7 @@ function NewLabelForm() {
                 size="small"
                 type="color"
                 fullWidth
-                sx={{ borderColor: grey[800], maxHeight: "32px" }}
+                sx={{ borderColor: paletteTokens.divider, maxHeight: "32px" }}
               />
             </>
           )}

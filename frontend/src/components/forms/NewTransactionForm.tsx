@@ -22,7 +22,6 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { grey } from "@mui/material/colors";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -226,10 +225,10 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
       sx={{
         display: "flex",
         flexDirection: "column",
-        gap: 2,
+        gap: 1.5,
         width: 500,
         maxWidth: "100%",
-        mt: 1,
+        mt: 0.5,
       }}
     >
       <Typography variant="body2" color="text.secondary">
@@ -242,7 +241,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
           <TextField
             fullWidth
             autoFocus
-            helperText={errors.title ? t("err_title_req") : " "}
+            helperText={errors.title ? t("err_title_req") : undefined}
             error={!!errors.title}
             onChange={onChange}
             value={value ?? ""}
@@ -256,8 +255,8 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
         sx={{
           display: "flex",
           flexDirection: "row",
-          alignItems: "center",
-          gap: 2,
+          alignItems: "flex-start",
+          gap: 1.5,
         }}
       >
         <Controller
@@ -267,7 +266,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
             <AsyncAutocomplete
               onChange={onChange}
               value={value}
-              helperText={errors.label ? t("err_label_req") : " "}
+              helperText={errors.label ? t("err_label_req") : undefined}
               error={!!errors.label}
             />
           )}
@@ -282,7 +281,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
             })
           }
           aria-label={t("add_new_label")}
-          sx={{ mb: 3 }}
+          sx={{ mt: 0.25 }}
         >
           <AddIcon />
         </Button>
@@ -293,7 +292,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
           display: "flex",
           flexDirection: { xs: "column", sm: "row" },
           alignItems: { xs: "stretch", sm: "flex-start" },
-          gap: 2,
+          gap: 1.5,
         }}
       >
         <Controller
@@ -302,7 +301,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
           render={({ field: { onChange, value } }) => (
             <TextField
               fullWidth
-              helperText={errors.value ? t("err_amount_req") : " "}
+              helperText={errors.value ? t("err_amount_req") : undefined}
               error={!!errors.value}
               onChange={(e) => {
                 const formattedValue = formatCurrency(e.target.value);
@@ -344,7 +343,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
                       size: "small",
                       fullWidth: true,
                       error: !!errors.date,
-                      helperText: errors.date ? t("err_date_req") : " ",
+                      helperText: errors.date ? t("err_date_req") : undefined,
                     },
                   }}
                 />
@@ -363,8 +362,8 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
               borderRadius: 2,
               backgroundColor:
                 budgetImpact.status === "exceeded"
-                  ? "rgba(239, 68, 68, 0.1)"
-                  : "rgba(245, 158, 11, 0.1)",
+                  ? paletteTokens.tint.error12
+                  : paletteTokens.tint.warning12,
               border: "1px solid",
               borderColor:
                 budgetImpact.status === "exceeded"
@@ -410,7 +409,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
                   sx={{ display: "block", mt: 0.5 }}
                 >
                   {t("budget_after_transaction")}{" "}
-                  <strong style={{ color: "#fff" }}>
+                  <strong style={{ color: paletteTokens.textPrimary }}>
                     {formatValue(budgetImpact.spent_after)}
                   </strong>{" "}
                   / {t("budget_limit_label")}{" "}
@@ -425,7 +424,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
                     height: 6,
                     borderRadius: 3,
                     mt: 1,
-                    backgroundColor: "rgba(255, 255, 255, 0.36)",
+                    backgroundColor: "rgba(37, 89, 65, 0.36)",
                     "& .MuiLinearProgress-bar": {
                       backgroundColor:
                         budgetImpact.status === "exceeded"
@@ -446,7 +445,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
         render={({ field: { onChange, value, name } }) => (
           <FormControl>
             <FormLabel
-              sx={{ mb: 1, "&.Mui-disabled": { color: "white" } }}
+              sx={{ mb: 1, "&.Mui-disabled": { color: paletteTokens.textSecondary } }}
               disabled={true}
             >
               {t("type")}
@@ -465,9 +464,11 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
                     control={<Radio />}
                     label={typeOptionMask(item, language)}
                     sx={{
-                      backgroundColor: grey[900],
-                      p: 1,
-                      m: 0.5,
+                      backgroundColor: "rgba(37, 89, 65, 0.05)",
+                      border: `1px solid ${paletteTokens.divider}`,
+                      py: 0.75,
+                      px: 1,
+                      m: 0.25,
                       borderRadius: 2,
                     }}
                   />
@@ -517,10 +518,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
       </FormGroup>
 
       {isRecurring && (
-        <Box sx={{ display: "flex", gap: 2, alignItems: "center", mt: -1 }}>
-          <Typography variant="body2" color="text.secondary">
-            {t("every")}:
-          </Typography>
+        <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 1.5, maxWidth: 360 }}>
           <Controller
             name="amount"
             control={control}
@@ -528,7 +526,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
               <TextField
                 type="number"
                 size="small"
-                sx={{ width: 90 }}
+                label={t("recurrence_interval")}
                 value={value ?? 1}
                 onChange={(e) =>
                   onChange(Math.max(1, parseInt(e.target.value) || 1))
@@ -544,7 +542,7 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
               <TextField
                 select
                 size="small"
-                sx={{ width: 140 }}
+                label={t("recurrence_unit")}
                 value={value ?? "MONTHS"}
                 onChange={onChange}
               >

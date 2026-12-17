@@ -23,12 +23,12 @@
 - **Lời thoại** “Hệ thống mô phỏng số dư từng ngày trong kỳ hạn 30, 60 hoặc 90 ngày. Dải 95% thể hiện độ bất định theo độ biến động lịch sử, với độ rộng tăng theo căn bậc hai của số ngày. Độ phủ trên lịch sử thực của người dùng chưa được đo.”
 
 ### Bước 2: Chuyển khoản Liên ví & Bảo toàn Số dư ACID
-- **Thao tác:** Vào mục Quản lý Ví, thực hiện chuyển 500.000đ từ "Ví Tiền mặt" sang "Thẻ Tín dụng Techcombank".
+- **Thao tác:** Chọn ví tiền mặt ở thanh trên rồi dùng **Chuyển tiền** tại **Tổng quan**. Chọn thẻ tín dụng làm đích và nhập 500.000đ nếu dư nợ còn đủ. Có thể xem cấu hình ví và thẻ tại **Cài đặt → Ví và thẻ**.
 - **Lời thoại:** *"Giao dịch này được bảo bọc trong `transaction.atomic()` với khóa dòng `select_for_update()`. Hai ví được khóa tuần tự theo thứ tự khóa chính (`pk`) tăng dần, giúp loại bỏ điều kiện chờ vòng (deadlock) giữa các luồng chuyển tiền ngược chiều và bảo toàn tổng số dư hai ví trong giao dịch."*
 
 ### Bước 3: Quét Hóa đơn mờ với OpenCV & Phê duyệt Human-in-the-loop
 - **Thao tác:** Nhấn nút "Nhập hóa đơn", tải lên file `bm_techcombank_low_contrast.png` (ảnh tương phản rất thấp).
-- **Lời thoại** “Đây là ảnh sinh bằng mã trong nhóm tương phản thấp. Hệ thống chạy các biến thể tiền xử lý ảnh và trích xuất bằng Tesseract. Em đối chiếu số tiền và ngày, sửa các trường nếu cần, rồi xác nhận để lưu dữ liệu đã soát.”
+- **Lời thoại** “Đây là ảnh sinh bằng mã trong nhóm tương phản thấp. Hệ thống chạy các biến thể tiền xử lý ảnh và trích xuất bằng Tesseract. Em đối chiếu số tiền và ngày, sửa các trường và chọn danh mục từng hóa đơn nếu cần. Em chỉ chọn nhập lại một tệp trùng khi đã đối chiếu đó là một giao dịch riêng.”
 
 ### Bước 4: Xuất Báo cáo Tài chính PDF & Swagger UI
 - **Thao tác** Ở Báo cáo lịch sử, chọn **Xuất Excel** để tải bảng hoặc **In báo cáo** để lưu PDF qua hộp thoại in. Mở Swagger tại `/api/docs/` để xem điểm cuối xuất PDF của backend.

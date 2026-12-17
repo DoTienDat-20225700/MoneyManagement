@@ -1,3 +1,4 @@
+import csv
 import sqlite3
 import stat
 import tempfile
@@ -260,6 +261,28 @@ class ProductReadinessTests(TestCase):
         self.assertIn('2026-11-23,100.00,EXPENSE', response.content.decode())
         self.assertNotIn('Lunch', response.content.decode())
         self.assertNotIn(self.user.email, response.content.decode())
+
+    def test_localized_forecast_exports_open_in_backtest(self):
+        from hubModels.management.commands.forecast_backtest import normalize_daily_spend
+
+        wallet = self.user.get_wallet()
+        Transaction.objects.create(wallet=wallet, title='Lunch', type='EXPENSE', value=Decimal('100.25'),
+                                   update_wallet=True, date=date(2026, 11, 23))
+        for language, columns, prefix in (
+            ('vi', ('Ngày', 'Chi tiêu biến đổi (VND)'), 'chi-tieu-bien-doi'),
+            ('en', ('Date', 'Variable spending (VND)'), 'variable-spending'),
+        ):
+            with self.subTest(language=language), patch('hubAPI.forecast_views.timezone.localdate', return_value=date(2026, 11, 24)):
+                response = self.client.get('/api/forecast/history.csv', {'lang': language})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response['Content-Disposition'],
+                                 f'attachment; filename="moneymanager-{prefix}_2026-11-23_2026-11-24.csv"')
+                self.assertTrue(response.content.startswith(b'\xef\xbb\xbf'))
+                lines = response.content.decode('utf-8-sig').splitlines()
+                self.assertEqual(lines[0], ','.join(columns))
+                daily, stats = normalize_daily_spend(list(csv.DictReader(lines)))
+                self.assertEqual(daily, [(date(2026, 11, 23), Decimal('100.25')), (date(2026, 11, 24), Decimal('0.00'))])
+                self.assertEqual(stats['rows_excluded'], 0)
 
     def test_report_defaults_use_saved_monthly_cycle(self):
         self.user.monthly_cycle_start_day = 25

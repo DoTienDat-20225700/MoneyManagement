@@ -4,7 +4,6 @@ import { useForm, Controller } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useMutation } from "@tanstack/react-query";
-import { grey } from "@mui/material/colors";
 import { SignUpFormData, signUpFormSchema } from "../../schemas/signUpSchema";
 import { useLanguage } from "../../context/LanguageContext";
 import { useSnackbar } from "notistack";
@@ -69,7 +68,9 @@ function SignUpForm() {
         display: "flex",
         flexDirection: "column",
         gap: 4,
-        width: "420px",
+        width: "100%",
+        maxWidth: 420,
+        minWidth: 0,
       }}
     >
       <Box>
@@ -81,7 +82,7 @@ function SignUpForm() {
         >
           {t("create_account")}
         </Typography>
-        <Typography variant="body2" component="p" color={grey[500]} mt={0.5}>
+        <Typography variant="body2" component="p" color="text.secondary" mt={0.5}>
           {t("sign_up_desc")}
         </Typography>
       </Box>
@@ -96,8 +97,8 @@ function SignUpForm() {
         <Box
           sx={{
             display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
+            flexDirection: { xs: "column", sm: "row" },
+            alignItems: "stretch",
             gap: 2,
           }}
         >
@@ -212,7 +213,7 @@ function SignUpForm() {
           {t("sign_up")}
         </Button>
         <Typography
-          color="gray"
+          color="text.secondary"
           variant="body2"
           component="p"
           textAlign="center"

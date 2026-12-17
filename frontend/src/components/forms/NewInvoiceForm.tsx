@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Alert, Box, Button, CircularProgress, MenuItem,
+  Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, MenuItem,
   Stack, TextField, Typography,
 } from "@mui/material";
 import { isAxiosError } from "axios";
@@ -46,8 +46,9 @@ function NewInvoiceForm() {
   const [fileError, setFileError] = useState("");
   const [institution, setInstitution] = useState(BankInstitutions.GENERAL_VN);
   const [type, setType] = useState(TypeOption.EXPENSE);
-  const [label, setLabel] = useState("");
   const [drafts, setDrafts] = useState<InvoiceDraft[]>([]);
+  const [duplicateIndexes, setDuplicateIndexes] = useState<number[]>([]);
+  const [confirmedDuplicates, setConfirmedDuplicates] = useState<number[]>([]);
   const [isScanning, setIsScanning] = useState(false);
   const [scanStatus, setScanStatus] = useState<"idle" | "complete" | "partial" | "error">("idle");
   const scanRef = useRef<AbortController | null>(null);
@@ -86,6 +87,8 @@ function NewInvoiceForm() {
     setFiles(null);
     setFileError("");
     setDrafts([]);
+    setDuplicateIndexes([]);
+    setConfirmedDuplicates([]);
     setIsScanning(false);
     setScanStatus("idle");
     if (!selectedFiles?.length) return;
@@ -105,6 +108,14 @@ function NewInvoiceForm() {
 
   const { mutate, isPending, error, reset } = useMutation({
     mutationFn: uploadInvoices,
+    onError: (failure, batch) => {
+      if (!isAxiosError<{ code: string; indices?: number[] }>(failure)) return;
+      const payload = failure.response?.data;
+      if (payload?.code !== "duplicate_invoice" || !files) return;
+      const originalFiles = Array.from(files);
+      const indexes = (payload.indices ?? []).map(index => originalFiles.indexOf(batch.invoices[index])).filter(index => index >= 0);
+      setDuplicateIndexes(previous => [...new Set([...previous, ...indexes])]);
+    },
     onSuccess: ({ imported = [] }) => {
       for (const key of ["transactions", "wallet", "wallets", "cashflow_forecast", "report_summary", "report_transactions", "budgets", "budget_summary"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
@@ -117,24 +128,29 @@ function NewInvoiceForm() {
     },
   });
 
-  const ready = files && drafts.length === files.length && drafts.every(
-    ({ title, value, date }) => title.trim() && invoiceAmount(value) && date?.isValid()
+  const included = drafts.map((draft, index) => ({ draft, index })).filter(
+    ({ index }) => !duplicateIndexes.includes(index) || confirmedDuplicates.includes(index)
+  );
+  const ready = files && drafts.length === files.length && included.length > 0 && included.every(
+    ({ draft: { title, value, date } }) => title.trim() && invoiceAmount(value) && date?.isValid()
   );
 
   const duplicateFiles = isAxiosError<{ code: string; files?: string[] }>(error)
     && error.response?.data?.code === "duplicate_invoice"
     ? error.response.data.files ?? [] : [];
 
-  function submit(allowDuplicate = false) {
+  function submit() {
     if (!files) {
       if (!fileError) setFileError(t("err_invoice_req"));
       return;
     }
     if (!ready || isScanning || isPending) return;
-    const reviewedInvoices = drafts.map(({ title, value, date }) => ({
-      title: title.trim(), value: invoiceAmount(value), date: date?.format("YYYY-MM-DD") ?? "",
+    const reviewedInvoices = included.map(({ index, draft }) => ({
+      title: draft.title.trim(), value: invoiceAmount(draft.value), date: draft.date?.format("YYYY-MM-DD") ?? "",
+      label_id: draft.label_id ?? null,
+      allow_duplicate: confirmedDuplicates.includes(index),
     }));
-    const signature = JSON.stringify({ walletId, type, label, reviewedInvoices });
+    const signature = JSON.stringify({ walletId, type, indexes: included.map(({ index }) => index), reviewedInvoices });
     if (submissionRef.current?.signature !== signature) {
       const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
         byte.toString(16).padStart(2, "0")
@@ -142,13 +158,13 @@ function NewInvoiceForm() {
       submissionRef.current = { signature, key };
     }
     mutate({
-      invoices: files, label: label || undefined, type, updateWallet: true,
-      reviewedInvoices, idempotencyKey: submissionRef.current.key, allowDuplicate,
+      invoices: included.map(({ index }) => files[index]), type, updateWallet: true,
+      reviewedInvoices, idempotencyKey: submissionRef.current.key,
     });
   }
 
   return (
-    <Box component="form" sx={{ width: 540, maxWidth: "100%", mt: 1 }}
+    <Box component="form" noValidate sx={{ width: 540, maxWidth: "100%", mt: 1 }}
       onSubmit={(event) => { event.preventDefault(); submit(); }}>
       <Stack spacing={2}>
         <Typography variant="body2" color="text.secondary">
@@ -193,6 +209,15 @@ function NewInvoiceForm() {
             <Typography component="legend" variant="body2" sx={{ maxWidth: "100%", overflowWrap: "anywhere" }}>
               {files?.[index]?.name}
             </Typography>
+            {duplicateIndexes.includes(index) && (
+              <FormControlLabel
+                label={t("invoice_include_duplicate")}
+                control={<Checkbox checked={confirmedDuplicates.includes(index)} onChange={event => {
+                  const confirmed = event.target.checked;
+                  setConfirmedDuplicates(previous => confirmed ? [...previous, index] : previous.filter(value => value !== index));
+                }} />}
+              />
+            )}
             <TextField size="small" required fullWidth label={t("title")} value={item.title}
               disabled={isScanning || isPending} inputProps={{ maxLength: 100 }}
               onChange={(event) => editDraft(index, { title: event.target.value })} />
@@ -211,13 +236,13 @@ function NewInvoiceForm() {
                   slotProps={{ textField: { size: "small", required: true, fullWidth: true } }} />
               </LocalizationProvider>
             </Stack>
+            <TextField select size="small" label={t("col_label")} value={item.label_id ?? ""} disabled={isPending || isScanning}
+              onChange={event => editDraft(index, { label_id: event.target.value ? Number(event.target.value) : null })}>
+              <MenuItem value="">{t("uncategorized")}</MenuItem>
+              {labels?.map(label => <MenuItem key={label.id} value={label.id}>{label.name}</MenuItem>)}
+            </TextField>
           </Stack>
         ))}
-        <TextField select size="small" label={t("col_label")} value={label} disabled={isPending}
-          onChange={(event) => setLabel(event.target.value)}>
-          <MenuItem value="">{t("uncategorized")}</MenuItem>
-          {labels?.map((item) => <MenuItem key={item.id} value={String(item.id)}>{item.name}</MenuItem>)}
-        </TextField>
         <TextField select size="small" label={t("type")} value={type} disabled={isPending}
           onChange={(event) => setType(event.target.value as TypeOption)}>
           {Object.values(TypeOption).map((item) => <MenuItem key={item} value={item}>{typeOptionMask(item, language)}</MenuItem>)}
@@ -225,11 +250,6 @@ function NewInvoiceForm() {
         {duplicateFiles.length > 0 ? (
           <Alert severity="warning">
             {t("invoice_possible_duplicate", { files: duplicateFiles.join(", ") })}
-            <Box mt={1}>
-              <Button type="button" disabled={!ready || isPending || isScanning} onClick={() => submit(true)}>
-                {t("invoice_confirm_duplicate")}
-              </Button>
-            </Box>
           </Alert>
         ) : error && <Alert severity="error">{t("err_invoice_save")}</Alert>}
         <Button type="submit" variant="contained" disabled={isPending || isScanning || (!!files && !ready)}

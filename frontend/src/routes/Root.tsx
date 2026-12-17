@@ -4,6 +4,7 @@ import AppDrawer, {
   SIDEBAR_WIDTH,
   SIDEBAR_COLLAPSED_WIDTH,
   TOPBAR_HEIGHT,
+  MOBILE_NAV_HEIGHT,
 } from "../components/AppDrawer";
 import RequireAuth from "../components/auth/RequireAuth";
 import { useLanguage } from "../context/LanguageContext";
@@ -50,6 +51,16 @@ function Root() {
         position: "relative",
         overflowX: "hidden",
         backgroundColor: paletteTokens.bgDefault,
+        "&::before": {
+          content: '""',
+          position: "fixed",
+          inset: { xs: 0, md: `0 0 0 ${currentSidebarWidth}px` },
+          background: "url('/dashboard-bg.jpg') center 64% / cover no-repeat",
+          filter: "blur(8px)",
+          opacity: 0.09,
+          pointerEvents: "none",
+          "@media print": { display: "none" },
+        },
       }}
     >
       {/* Accessible Skip Link (WCAG 2.4.1 Bypass Blocks) */}
@@ -73,7 +84,7 @@ function Root() {
           transition: prefersReducedMotion ? "none" : "top 0.2s ease-in-out",
           "&:focus": {
             top: 16,
-            outline: "2px solid #ffffff",
+            outline: `2px solid ${paletteTokens.primary}`,
             outlineOffset: 2,
           },
         }}
@@ -94,6 +105,7 @@ function Root() {
         <AppDrawer
           collapsed={collapsed}
           onToggleCollapse={handleToggleCollapse}
+          showWallet
         />
 
         <Box
@@ -107,6 +119,7 @@ function Root() {
             ml: { xs: 0, md: `${currentSidebarWidth}px` },
             mt: `${TOPBAR_HEIGHT}px`,
             p: { xs: 2, sm: 2.5, md: 3, lg: 3.5 },
+            pb: { xs: `calc(${MOBILE_NAV_HEIGHT + 16}px + env(safe-area-inset-bottom))`, md: 3.5 },
             width: {
               xs: "100%",
               md: `calc(100% - ${currentSidebarWidth}px)`,
@@ -124,7 +137,7 @@ function Root() {
             },
           }}
         >
-          <WalletSelector />
+          <Box sx={{ display: { xs: "block", md: "none" } }}><WalletSelector /></Box>
           <RequireAuth />
         </Box>
       </Box>

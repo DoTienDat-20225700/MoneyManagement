@@ -13,6 +13,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
+import { paletteTokens } from "../theme";
 
 export default function UserDropdown() {
   const { t } = useLanguage();
@@ -34,13 +35,13 @@ export default function UserDropdown() {
           <IconButton
             onClick={handleClick}
             size="small"
-            sx={{ ml: 1 }}
+            sx={{ ml: { xs: 0, sm: 1 } }}
             aria-label={t("account_settings")}
             aria-controls={open ? "account-menu" : undefined}
             aria-haspopup="true"
             aria-expanded={open ? "true" : undefined}
           >
-            <Avatar sx={{ width: 32, height: 32 }}>
+            <Avatar sx={{ width: 32, height: 32, bgcolor: paletteTokens.primary, color: paletteTokens.primaryContrastText }}>
               {user?.first_name.slice(0, 1)}
             </Avatar>
           </IconButton>
@@ -57,7 +58,7 @@ export default function UserDropdown() {
             elevation: 0,
             sx: {
               overflow: "visible",
-              filter: "drop-shadow(0px 2px 8px rgba(0,0,0,0.32))",
+              filter: "drop-shadow(0px 4px 14px rgba(34, 42, 37, 0.14))",
               mt: 1.5,
               "& .MuiAvatar-root": {
                 width: 32,
@@ -83,21 +84,9 @@ export default function UserDropdown() {
         transformOrigin={{ horizontal: "right", vertical: "top" }}
         anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
       >
-        <MenuItem onClick={handleClose}>
-          <Link
-            to="settings"
-            style={{
-              textDecoration: "none",
-              color: "white",
-              display: "flex",
-              alignItems: "center",
-            }}
-          >
-            <ListItemIcon>
-              <Settings fontSize="small" />
-            </ListItemIcon>
-            {t("settings")}
-          </Link>
+        <MenuItem component={Link} to="/settings" sx={{ color: paletteTokens.textPrimary }}>
+          <ListItemIcon><Settings fontSize="small" /></ListItemIcon>
+          {t("settings")}
         </MenuItem>
         <Divider />
         <MenuItem onClick={SignOut}>

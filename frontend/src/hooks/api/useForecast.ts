@@ -15,12 +15,26 @@ export function useForecast() {
     return response.data as CashFlowForecastResponse;
   }
 
-  async function downloadHistory() {
-    const response = await axiosPrivate.get('/forecast/history.csv', { responseType: 'blob' });
+  async function downloadHistory(language: "vi" | "en") {
+    const response = await axiosPrivate.get('/forecast/history.csv', {
+      params: { lang: language },
+      responseType: 'blob',
+    });
+    const disposition = response.headers['content-disposition'];
+    const filename = typeof disposition === 'string'
+      ? disposition.match(/filename="([a-z0-9_-]+\.csv)"/i)?.[1]
+      : undefined;
     const url = URL.createObjectURL(response.data);
     const link = document.createElement('a');
-    link.href = url; link.download = 'forecast-spending-history.csv';
-    document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+    link.href = url;
+    link.download = filename ?? 'moneymanager-variable-spending.csv';
+    document.body.appendChild(link);
+    try {
+      link.click();
+    } finally {
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
   }
 
   return { getCashFlowForecast, downloadHistory };

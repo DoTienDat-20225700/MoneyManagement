@@ -5,7 +5,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { SignInFormData, signInFormSchema } from "../../schemas/signInSchema";
 import { useMutation } from "@tanstack/react-query";
-import { grey } from "@mui/material/colors";
 import { useLanguage } from "../../context/LanguageContext";
 import { useSnackbar } from "notistack";
 import { paletteTokens } from "../../theme";
@@ -64,7 +63,7 @@ function SignInForm() {
         >
           {t("welcome_back")}
         </Typography>
-        <Typography variant="body2" component="p" color={grey[500]} mt={0.5}>
+        <Typography variant="body2" component="p" color="text.secondary" mt={0.5}>
           {t("sign_in_desc")}
         </Typography>
       </Box>
@@ -131,7 +130,7 @@ function SignInForm() {
           {t("sign_in")}
         </Button>
         <Typography
-          color="gray"
+          color="text.secondary"
           variant="body2"
           component="p"
           textAlign="center"

@@ -87,6 +87,28 @@ test.describe('Nạp hoá đơn tự động - Kịch bản An toàn (Invoice Up
     await dialog.getByLabel('Đóng').click();
   });
 
+  test('Cho phép bỏ qua tệp trùng và lưu hóa đơn khác trong lô', async ({ safePage }) => {
+    const title = 'Biên lai kiểm tra tệp trùng';
+    await safePage.route('**/api/import/preview/**', route => route.fulfill({
+      json: { results: [1, 2].map(index => ({ title: `${title} ${index}`, value: 12000, date: '2026-10-15', is_valid: true })) },
+    }));
+    await safePage.getByRole('button', { name: /Nhập hoá đơn/i }).click();
+    const dialog = safePage.getByRole('dialog');
+    await dialog.locator('input[type="file"]').setInputFiles(['a.pdf', 'b.pdf'].map(name => ({
+      name, mimeType: 'application/pdf', buffer: Buffer.from('identical test receipt content'),
+    })));
+    const save = dialog.getByRole('button', { name: 'Nhập hoá đơn', exact: true });
+    const conflict = safePage.waitForResponse(response => response.url().includes('/api/import/?') && response.status() === 409);
+    await save.click();
+    await conflict;
+    await expect(dialog.getByRole('checkbox', { name: 'Vẫn nhập hóa đơn này' })).not.toBeChecked();
+    const saved = safePage.waitForResponse(response => response.url().includes('/api/import/?') && response.status() === 200);
+    await save.click();
+    const payload = await (await saved).json();
+    expect(payload.imported.map((invoice: { title: string }) => invoice.title)).toEqual([`${title} 1`]);
+    await expect(dialog).toBeHidden();
+  });
+
   test('Chỉ lưu sau khi bổ sung ngày OCR đọc thiếu', async ({ safePage }) => {
     await safePage.route('**/api/import/preview/**', route => route.fulfill({
       json: { results: [{ title: 'Biên lai chưa rõ ngày', value: 75000, date: '', is_valid: false }] },

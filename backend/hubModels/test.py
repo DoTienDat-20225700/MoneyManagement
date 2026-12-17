@@ -1716,13 +1716,40 @@ class InvoiceImportValidationTestCase(TestCase):
         self.assertEqual(save(key, title='Different').data['code'], 'invoice_import_key_conflict')
         duplicate = save(new_key)
         self.assertEqual(duplicate.status_code, 409)
-        self.assertEqual(duplicate.data, {'code': 'duplicate_invoice', 'files': ['receipt.pdf']})
+        self.assertEqual(duplicate.data, {'code': 'duplicate_invoice', 'files': ['receipt.pdf'], 'indices': [0]})
         wallet.refresh_from_db()
         self.assertEqual(wallet.current_amount, Decimal('870'))
         self.assertEqual(save(new_key, confirm=True).status_code, 200)
         self.assertEqual(wallet.transactions.count(), 2)
         wallet.refresh_from_db()
         self.assertEqual(wallet.current_amount, Decimal('740'))
+
+    def test_reviewed_categories_and_duplicate_overrides_are_per_invoice(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        wallet = self.user.get_wallet()
+        label = CustomLabel.objects.create(wallet=wallet, name='Groceries', color='#255941')
+        other_wallet = self.factory.create_user(email='import-other@example.com').get_wallet()
+        foreign_label = CustomLabel.objects.create(wallet=other_wallet, name='Other wallet', color='#255941')
+        reviewed = [
+            {'title': 'Original', 'value': '100', 'date': '2026-10-11', 'label_id': label.pk},
+            {'title': 'Copy', 'value': '100', 'date': '2026-10-11', 'label_id': None},
+        ]
+
+        def submit(items):
+            return self.client.post('/api/import/?type=EXPENSE', {
+                'files[]': [SimpleUploadedFile(f'{index}.pdf', b'same content') for index in range(len(items))],
+                'reviewed_invoices': json.dumps(items),
+            }, format='multipart')
+
+        self.assertEqual(submit(reviewed).data['indices'], [1])
+        rejected = submit([reviewed[0], {**reviewed[1], 'label_id': foreign_label.pk, 'allow_duplicate': True}])
+        self.assertEqual(rejected.status_code, 400)
+        self.assertFalse(wallet.transactions.exists())
+
+        self.assertEqual(submit([reviewed[0], {**reviewed[1], 'allow_duplicate': True}]).status_code, 200)
+        self.assertEqual(wallet.transactions.get(title='Original').label_id, label.pk)
+        self.assertIsNone(wallet.transactions.get(title='Copy').label_id)
 
     def test_ocr_returns_partial_data_when_date_missing_or_invalid(self):
         from django.core.files.uploadedfile import SimpleUploadedFile

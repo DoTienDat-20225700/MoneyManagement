@@ -1,6 +1,6 @@
 body {
-  --sb-track-color: #080808;
-  --sb-thumb-color: #1E1E1E;
+  --sb-track-color: #f5f5ef;
+  --sb-thumb-color: #d9dfd3;
   --sb-size: 8px;
 }
 
@@ -62,13 +62,13 @@ body::-webkit-scrollbar-thumb {
 
 @keyframes subtleMilestonePulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(72, 204, 144, 0.35);
+    box-shadow: 0 0 0 0 rgba(33, 99, 66, 0.30);
   }
   70% {
-    box-shadow: 0 0 0 8px rgba(72, 204, 144, 0);
+    box-shadow: 0 0 0 8px rgba(33, 99, 66, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(72, 204, 144, 0);
+    box-shadow: 0 0 0 0 rgba(33, 99, 66, 0);
   }
 }
 
@@ -93,11 +93,10 @@ body::-webkit-scrollbar-thumb {
 .interactive-card {
   transition: border-color var(--duration-fast) var(--ease-out-quart),
               transform var(--duration-fast) var(--ease-out-quart);
-  will-change: transform;
 }
 
 .interactive-card:hover {
-  border-color: rgba(255, 255, 255, 0.16) !important;
+  border-color: #9cab99 !important;
   transform: translateY(-2px);
 }
 

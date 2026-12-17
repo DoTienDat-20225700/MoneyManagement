@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import { AggregatedExpense, Transaction } from "../../models/Transaction";
 import { NewTransactionFormData } from "../../schemas/newTransactionSchema";
+import { TypeOption } from "../../enums/Enums";
 import useAxiosPrivate from "../useAxiosPrivate";
 
 export function useTransactions() {
@@ -15,6 +16,8 @@ export function useTransactions() {
           startDate?: Date;
           endDate?: Date;
           search?: string;
+          type?: TypeOption;
+          labelId?: string;
         } = 0,
     chartType: number = 0,
     startDate?: Date,
@@ -42,13 +45,17 @@ export function useTransactions() {
     }
 
     try {
-      let endpoint = `/transactions?limit=${limit}&chart_type=${actualChartType}`;
+      let endpoint = `/transactions/?limit=${limit}&chart_type=${actualChartType}`;
       if (actualStartDate)
         endpoint += `&start_date=${dayjs(actualStartDate).format('YYYY-MM-DD')}`;
       if (actualEndDate)
         endpoint += `&end_date=${dayjs(actualEndDate).format('YYYY-MM-DD')}`;
       if (actualSearch && actualSearch.trim())
         endpoint += `&search=${encodeURIComponent(actualSearch.trim())}`;
+      if (typeof limitOrOptions === "object") {
+        if (limitOrOptions.type) endpoint += `&type=${limitOrOptions.type}`;
+        if (limitOrOptions.labelId) endpoint += `&label_id=${encodeURIComponent(limitOrOptions.labelId)}`;
+      }
       const response = await axiosPrivate.get(endpoint);
 
       if (actualChartType === 2) {

@@ -376,6 +376,8 @@ class ImportInvoicesAPIView(APIView):
             update_wallet = False
 
         reviewed_data = request.data.get('reviewed_invoices')
+        duplicate_overrides = set()
+        reviewed_label_ids = set()
         key_input = request.data.get('idempotency_key')
         try:
             key = uuid.UUID(key_input) if key_input is not None else None
@@ -398,16 +400,24 @@ class ImportInvoicesAPIView(APIView):
                 reviewed = json.loads(reviewed_data)
                 if not isinstance(reviewed, list) or len(reviewed) != len(files_list):
                     raise ValueError
-                for item in reviewed:
+                for index, item in enumerate(reviewed):
                     if not isinstance(item, dict):
                         raise ValueError
                     title = item.get('title')
                     if not isinstance(title, str) or not title.strip() or len(title.strip()) > 100:
                         raise ValueError
+                    item_label = item.get('label_id', label_id)
+                    if item_label is not None and (type(item_label) is not int or not 0 < item_label <= 2**63 - 1):
+                        raise ValueError
+                    if item_label is not None and 'label_id' in item:
+                        reviewed_label_ids.add(item_label)
+                    if item.get('allow_duplicate') is True:
+                        duplicate_overrides.add(index)
                     invoice_data.append({
                         'title': title.strip(),
                         'value': Transaction._parse_value(item.get('value')),
                         'date': datetime.date.fromisoformat(item.get('date')),
+                        'label_id': item_label,
                     })
             except (ValueError, TypeError, ValidationError):
                 return custom_user_error_response('Mỗi hoá đơn cần tiêu đề, số tiền và ngày giao dịch hợp lệ.')
@@ -443,23 +453,28 @@ class ImportInvoicesAPIView(APIView):
                 replay = _existing_invoice_batch(wallet, key, fingerprint)
                 if replay is not None:
                     return replay
+                if reviewed_label_ids and CustomLabel.objects.filter(wallet=wallet, pk__in=reviewed_label_ids).count() != len(reviewed_label_ids):
+                    return custom_user_error_response('Danh mục hoá đơn không hợp lệ.')
                 if request.data.get('allow_duplicate') != '1':
                     seen = set(Transaction.objects.filter(
                         wallet=wallet, invoice_fingerprint__in=file_fingerprints,
                     ).values_list('invoice_fingerprint', flat=True))
                     duplicates = []
-                    for upload, file_fingerprint in zip(files_list, file_fingerprints):
-                        if file_fingerprint in seen:
+                    duplicate_indices = []
+                    for index, (upload, file_fingerprint) in enumerate(zip(files_list, file_fingerprints)):
+                        if file_fingerprint in seen and index not in duplicate_overrides:
                             duplicates.append(upload.name)
+                            duplicate_indices.append(index)
                         seen.add(file_fingerprint)
                     if duplicates:
-                        return Response({'code': 'duplicate_invoice', 'files': duplicates}, status=409)
+                        return Response({'code': 'duplicate_invoice', 'files': duplicates, 'indices': duplicate_indices}, status=409)
 
                 imported_items = []
                 for invoice, file_fingerprint in zip(invoice_data, file_fingerprints):
                     tx = Transaction.create_from_import(
                         imported_data=invoice,
-                        optional_data={**optional_data, 'invoice_fingerprint': file_fingerprint},
+                        optional_data={**optional_data, 'label_id': invoice.get('label_id', label_id),
+                                       'invoice_fingerprint': file_fingerprint},
                         user=user,
                     )
                     val_num = float(tx.value)
@@ -1267,8 +1282,23 @@ def get_transactions(request):
     # return only values grouped by date for charts
     chart_type = request.query_params.get('chart_type')
     search = request.query_params.get('search') or request.query_params.get('q')
+    type_filter = request.query_params.get('type')
+    label_filter = request.query_params.get('label_id')
 
     transactions = request_wallet(request).transactions.filter(is_transfer=False)
+
+    if type_filter:
+        if type_filter not in ('EXPENSE', 'EARNING'):
+            return custom_user_error_response('Invalid transaction type.', 400)
+        transactions = transactions.filter(type=type_filter)
+    if label_filter:
+        try:
+            label_id = int(label_filter)
+            if not 0 < label_id <= 2**63 - 1:
+                raise ValueError
+        except ValueError:
+            return custom_user_error_response('Invalid transaction category.', 400)
+        transactions = transactions.filter(label_id=label_id)
 
     if search and search.strip():
         term = search.strip()

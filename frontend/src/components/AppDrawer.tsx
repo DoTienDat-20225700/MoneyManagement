@@ -23,15 +23,19 @@ import UserDropdown from "./UserDropdown";
 import { useLanguage } from "../context/LanguageContext";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { paletteTokens } from "../theme";
+import WalletSelector from "./WalletSelector";
 
-export const SIDEBAR_WIDTH = 240;
+export const SIDEBAR_WIDTH = 212;
 export const SIDEBAR_COLLAPSED_WIDTH = 0;
-export const TOPBAR_HEIGHT = 56;
+export const TOPBAR_HEIGHT = 63;
+export const MOBILE_NAV_HEIGHT = 57;
+const mobileLabels = ["dashboard", "mobile_transactions", "budgets", "mobile_reports", "wallet_savings"] as const;
 
 interface AppDrawerProps {
   collapsed?: boolean;
   onToggleCollapse?: () => void;
   window?: () => Window;
+  showWallet?: boolean;
 }
 
 export default function AppDrawer(props: AppDrawerProps) {
@@ -90,7 +94,7 @@ export default function AppDrawer(props: AppDrawerProps) {
         display: "flex",
         flexDirection: "column",
         backgroundColor: paletteTokens.bgCard,
-        color: "#fff",
+        color: paletteTokens.textPrimary,
       }}
     >
       {/* Mobile drawer header */}
@@ -119,7 +123,7 @@ export default function AppDrawer(props: AppDrawerProps) {
           variant="h6"
           fontWeight={700}
           sx={{
-            color: "#ffffff",
+            color: paletteTokens.textPrimary,
             letterSpacing: 0.3,
           }}
         >
@@ -127,7 +131,7 @@ export default function AppDrawer(props: AppDrawerProps) {
         </Typography>
       </Box>
 
-      <Divider sx={{ borderColor: "rgba(255, 255, 255, 0.08)" }} />
+      <Divider sx={{ borderColor: "rgba(37, 89, 65, 0.08)" }} />
 
       {/* Mobile nav items */}
       <List component="nav" aria-label={t("mobile_navigation")} sx={{ px: 1.5, py: 2, flexGrow: 1 }}>
@@ -146,16 +150,16 @@ export default function AppDrawer(props: AppDrawerProps) {
                   minHeight: 48,
                   borderRadius: "8px",
                   backgroundColor: isActive
-                    ? "rgba(0, 134, 58, 0.14)"
+                    ? paletteTokens.tint.primary12
                     : "transparent",
-                  color: isActive ? paletteTokens.success : "#e0e0e0",
+                  color: isActive ? paletteTokens.success : paletteTokens.textSecondary,
                   border: "1px solid transparent",
                   transition: prefersReducedMotion ? "none" : "all 0.2s ease",
                   "&:hover": {
                     backgroundColor: isActive
-                      ? "rgba(0, 134, 58, 0.32)"
-                      : "rgba(255, 255, 255, 0.06)",
-                    color: "#fff",
+                      ? paletteTokens.tint.primary12
+                      : "rgba(37, 89, 65, 0.06)",
+                    color: paletteTokens.textPrimary,
                   },
                   "&.Mui-focusVisible": {
                     outline: `2px solid ${paletteTokens.primary}`,
@@ -180,7 +184,7 @@ export default function AppDrawer(props: AppDrawerProps) {
       </List>
 
       {/* Mobile drawer footer */}
-      <Box sx={{ p: 2, borderTop: "1px solid rgba(255, 255, 255, 0.08)" }}>
+      <Box sx={{ p: 2, borderTop: "1px solid rgba(37, 89, 65, 0.08)" }}>
         <Button
           fullWidth
           variant="outlined"
@@ -190,12 +194,12 @@ export default function AppDrawer(props: AppDrawerProps) {
           sx={{
             py: 1,
             borderRadius: "8px",
-            borderColor: "rgba(255, 255, 255, 0.2)",
-            color: "#fff",
+            borderColor: "rgba(37, 89, 65, 0.2)",
+            color: paletteTokens.textPrimary,
             textTransform: "none",
             "&:hover": {
               borderColor: paletteTokens.success,
-              background: "rgba(72, 204, 144, 0.10)",
+              background: paletteTokens.tint.primary12,
             },
             "&.Mui-focusVisible": {
               outline: `2px solid ${paletteTokens.primary}`,
@@ -238,8 +242,8 @@ export default function AppDrawer(props: AppDrawerProps) {
           visibility: isCollapsed ? "hidden" : "visible",
           zIndex: 1100,
           backgroundColor: paletteTokens.bgCard,
-          borderRight: isCollapsed ? "none" : "1px solid rgba(255, 255, 255, 0.08)",
-          boxShadow: isCollapsed ? "none" : "4px 0 20px rgba(0, 0, 0, 0.35)",
+          borderRight: isCollapsed ? "none" : "1px solid rgba(37, 89, 65, 0.08)",
+          boxShadow: isCollapsed ? "none" : "4px 0 20px rgba(34, 42, 37, 0.08)",
           transition: sidebarTransition,
           overflowX: "hidden",
           pointerEvents: isCollapsed ? "none" : "auto",
@@ -269,7 +273,8 @@ export default function AppDrawer(props: AppDrawerProps) {
                 key={item.path}
                 disablePadding
                 sx={{
-                  mb: 1,
+                  mb: 0.35,
+                  mt: item.path === "/settings" ? 1 : 0,
                   display: "flex",
                   width: "100%",
                 }}
@@ -284,21 +289,21 @@ export default function AppDrawer(props: AppDrawerProps) {
                     width: "100%",
                     borderRadius: "8px",
                     justifyContent: "flex-start",
-                    px: 2,
+                    px: 1.25,
                     backgroundColor: isActive
-                      ? "rgba(0, 134, 58, 0.14)"
+                      ? paletteTokens.tint.primary12
                       : "transparent",
-                    color: isActive ? paletteTokens.success : "#9e9e9e",
+                    color: isActive ? paletteTokens.success : paletteTokens.textSecondary,
                     border: "1px solid transparent",
                     borderLeft: isActive ? `3px solid ${paletteTokens.primary}` : "3px solid transparent",
                     transition: prefersReducedMotion ? "none" : "all 0.2s ease",
                     "&:hover": {
                       backgroundColor: isActive
-                        ? "rgba(0, 134, 58, 0.32)"
-                        : "rgba(255, 255, 255, 0.06)",
-                      color: "#ffffff",
+                        ? paletteTokens.tint.primary12
+                        : "rgba(37, 89, 65, 0.06)",
+                      color: paletteTokens.textPrimary,
                       "& .MuiListItemIcon-root": {
-                        color: isActive ? paletteTokens.success : "#ffffff",
+                        color: isActive ? paletteTokens.success : paletteTokens.textPrimary,
                       },
                     },
                     "&.Mui-focusVisible": {
@@ -309,7 +314,7 @@ export default function AppDrawer(props: AppDrawerProps) {
                 >
                   <ListItemIcon
                     sx={{
-                      minWidth: 38,
+                      minWidth: 26,
                       color: "inherit",
                       justifyContent: "center",
                       mr: 1,
@@ -322,7 +327,7 @@ export default function AppDrawer(props: AppDrawerProps) {
                     primaryTypographyProps={{
                       fontSize: "14px",
                       fontWeight: isActive ? 600 : 500,
-                      noWrap: true,
+                      lineHeight: 1.28,
                     }}
                   />
                 </ListItemButton>
@@ -347,10 +352,10 @@ export default function AppDrawer(props: AppDrawerProps) {
           left: 0,
           right: 0,
           width: "100%",
-          backgroundColor: "rgba(13, 14, 18, 0.85)",
+          backgroundColor: paletteTokens.bgSidebar,
           backdropFilter: "blur(14px)",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-          boxShadow: "0 4px 20px rgba(0, 0, 0, 0.25)",
+          borderBottom: "1px solid rgba(37, 89, 65, 0.08)",
+          boxShadow: "none",
           zIndex: 1200,
           "@media print": {
             display: "none !important",
@@ -370,7 +375,7 @@ export default function AppDrawer(props: AppDrawerProps) {
           }}
         >
           {/* Left section: [Sidebar Toggle Button] -> [Logo] -> [MoneyManager] */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.5, sm: 1.25 }, minWidth: 0 }}>
             {/* Desktop Sidebar Toggle Button */}
             <Tooltip
               title={desktopAriaLabel}
@@ -389,17 +394,17 @@ export default function AppDrawer(props: AppDrawerProps) {
                 sx={{
                   display: { xs: "none", md: "inline-flex" },
                   minWidth: 40,
-                  minHeight: 40,
+                  minHeight: 44,
                   width: 40,
-                  height: 40,
-                  color: "#e0e0e0",
+                  height: 44,
+                  color: paletteTokens.textSecondary,
                   borderRadius: "8px",
                   "&:hover": {
-                    color: "#ffffff",
-                    backgroundColor: "rgba(255, 255, 255, 0.06)",
+                    color: paletteTokens.textPrimary,
+                    backgroundColor: "rgba(37, 89, 65, 0.06)",
                   },
                   "&.Mui-focusVisible": {
-                    outline: "2px solid #00863A",
+                    outline: `2px solid ${paletteTokens.primary}`,
                     outlineOffset: 2,
                   },
                 }}
@@ -427,17 +432,17 @@ export default function AppDrawer(props: AppDrawerProps) {
                 sx={{
                   display: { xs: "inline-flex", md: "none" },
                   minWidth: 40,
-                  minHeight: 40,
+                  minHeight: 44,
                   width: 40,
-                  height: 40,
-                  color: "#e0e0e0",
+                  height: 44,
+                  color: paletteTokens.textSecondary,
                   borderRadius: "8px",
                   "&:hover": {
-                    color: "#ffffff",
-                    backgroundColor: "rgba(255, 255, 255, 0.06)",
+                    color: paletteTokens.textPrimary,
+                    backgroundColor: "rgba(37, 89, 65, 0.06)",
                   },
                   "&.Mui-focusVisible": {
-                    outline: "2px solid #00863A",
+                    outline: `2px solid ${paletteTokens.primary}`,
                     outlineOffset: 2,
                   },
                 }}
@@ -454,7 +459,8 @@ export default function AppDrawer(props: AppDrawerProps) {
               sx={{
                 display: "flex",
                 alignItems: "center",
-                gap: 1.25,
+                gap: { xs: 0.5, sm: 1.25 },
+                minWidth: 0,
                 textDecoration: "none",
                 color: "inherit",
                 borderRadius: "6px",
@@ -471,17 +477,20 @@ export default function AppDrawer(props: AppDrawerProps) {
                 src="/logo.png"
                 alt=""
                 aria-hidden="true"
-                sx={{ width: 28, height: 28, objectFit: "contain", flexShrink: 0 }}
+                sx={{ width: { xs: 24, sm: 28 }, height: 28, objectFit: "contain", flexShrink: 0 }}
               />
               <Typography
                 variant="h6"
                 fontWeight={700}
                 sx={{
-                  color: "#ffffff",
+                  color: paletteTokens.textPrimary,
                   letterSpacing: 0.3,
-                  fontSize: "1.05rem",
+                  fontSize: { xs: "0.95rem", sm: "1.05rem" },
                   lineHeight: 1,
                   userSelect: "none",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
                 }}
               >
                 MoneyManager
@@ -490,7 +499,8 @@ export default function AppDrawer(props: AppDrawerProps) {
           </Box>
 
           {/* Right section: Bilingual Switcher + User Dropdown */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          <Box sx={{ display: "flex", alignItems: "center", flexShrink: 0, gap: { xs: 0.5, sm: 1.5 } }}>
+            {props.showWallet && <Box sx={{ display: { xs: "none", md: "block" } }}><WalletSelector compact /></Box>}
             <Button
               onClick={toggleLanguage}
               variant="outlined"
@@ -498,11 +508,11 @@ export default function AppDrawer(props: AppDrawerProps) {
               sx={{
                 height: 32,
                 minWidth: 40,
-                px: 1.25,
+                px: { xs: 0.75, sm: 1.25 },
                 borderRadius: "16px",
-                color: "#ffffff",
-                borderColor: "rgba(255, 255, 255, 0.2)",
-                background: "rgba(255, 255, 255, 0.05)",
+                color: paletteTokens.textPrimary,
+                borderColor: "rgba(37, 89, 65, 0.2)",
+                background: "rgba(37, 89, 65, 0.05)",
                 fontSize: "13px",
                 fontWeight: 600,
                 textTransform: "none",
@@ -510,8 +520,8 @@ export default function AppDrawer(props: AppDrawerProps) {
                 transition: prefersReducedMotion ? "none" : "all 0.2s ease",
                 "&:hover": {
                   borderColor: paletteTokens.success,
-                  background: "rgba(72, 204, 144, 0.10)",
-                  color: "#ffffff",
+                  background: paletteTokens.tint.primary12,
+                  color: paletteTokens.textPrimary,
                 },
                 "&.Mui-focusVisible": {
                   outline: `2px solid ${paletteTokens.primary}`,
@@ -533,6 +543,36 @@ export default function AppDrawer(props: AppDrawerProps) {
         </Toolbar>
       </AppBar>
 
+      <Box component="nav" aria-label={t("main_navigation")} sx={{
+        display: { xs: "grid", md: "none" }, gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+        position: "fixed", bottom: 0, insetInline: 0, zIndex: 1100,
+        pb: "env(safe-area-inset-bottom)", bgcolor: paletteTokens.bgSidebar,
+        borderTop: 1, borderColor: paletteTokens.divider,
+        "@media print": { display: "none" },
+      }}>
+        {navigation.slice(0, mobileLabels.length).map((item, index) => {
+          const active = checkIsActive(item.path);
+          return (
+            <Box key={item.path} component={Link} to={item.path} aria-current={active ? "page" : undefined}
+              sx={{
+                minHeight: MOBILE_NAV_HEIGHT, display: "flex", flexDirection: "column",
+                justifyContent: "center", alignItems: "center", gap: 0.25, px: 0.25,
+                textDecoration: "none", textAlign: "center", lineHeight: 1.15,
+                borderTop: `2px solid ${active ? paletteTokens.primary : "transparent"}`,
+                bgcolor: active ? paletteTokens.tint.primary12 : "transparent",
+                color: active ? paletteTokens.primary : paletteTokens.textSecondary,
+                "&:focus-visible": { outline: `2px solid ${paletteTokens.primary}`, outlineOffset: -2 },
+                "& svg": { fontSize: 19 },
+              }}>
+              {item.icon}
+              <Typography component="span" sx={{ fontSize: 11, fontWeight: active ? 700 : 500, lineHeight: 1.15 }}>
+                {t(mobileLabels[index])}
+              </Typography>
+            </Box>
+          );
+        })}
+      </Box>
+
       {/* =========================================================================
           3. MOBILE TEMPORARY DRAWER (< md breakpoint)
          ========================================================================= */}
@@ -549,7 +589,7 @@ export default function AppDrawer(props: AppDrawerProps) {
           sx: {
             backgroundColor: paletteTokens.bgCard,
             backgroundImage: "none",
-            borderRight: "1px solid rgba(255, 255, 255, 0.08)",
+            borderRight: "1px solid rgba(37, 89, 65, 0.08)",
           },
         }}
         sx={{

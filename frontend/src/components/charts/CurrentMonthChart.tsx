@@ -1,206 +1,113 @@
-import {
-  Box,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
-  Skeleton,
-  Typography,
-} from "@mui/material";
+import { useState } from "react";
+import { Alert, Box, Button, ButtonGroup, MenuItem, Paper, Skeleton, Stack, TextField, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
-import { ApexOptions } from "apexcharts";
-import { useEffect, useMemo, useState } from "react";
-import Chart from "react-apexcharts";
-import {
-  BarChartRangeOptions,
-  BarChartRangeType,
-  getBarChartOptionsById,
-} from "../../enums/Enums";
-import { useTransactions } from "../../hooks/api/useTransactions";
-import { Transaction } from "../../models/Transaction";
-import { darkTheme, paletteTokens } from "../../theme";
-import { barRangeOptionMask, getStartDate, formatValue } from "../../utils/utils";
-import { useLanguage } from "../../context/LanguageContext";
-import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
+import Chart from "react-apexcharts";
+import type { ApexOptions } from "apexcharts";
+import { useFinance } from "../../context/FinanceContext";
+import { useLanguage } from "../../context/LanguageContext";
+import { TypeOption } from "../../enums/Enums";
+import { useTransactions } from "../../hooks/api/useTransactions";
+import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
+import type { Transaction } from "../../models/Transaction";
+import { paletteTokens } from "../../theme";
+import { currentCycle } from "../../utils/cycles";
+import { formatValue } from "../../utils/utils";
 
-function CurrentMonthChart() {
-  const { language, dateFormat, t } = useLanguage();
-  const prefersReducedMotion = usePrefersReducedMotion();
+const ranges = [7, 14, 0] as const;
+dayjs.extend(customParseFormat);
+
+export default function CurrentMonthChart() {
+  const [range, setRange] = useState<(typeof ranges)[number]>(0);
+  const [viewDate, setViewDate] = useState("");
+  const { profile, walletId } = useFinance();
+  const { t, dateFormat } = useLanguage();
   const { getTransactions } = useTransactions();
-  const [range, setRange] = useState<BarChartRangeType>(
-    BarChartRangeOptions.LastWeek
-  );
-  const [lineChartData, setLineChartData] = useState<
-    { x: string; y: string | number }[]
-  >([]);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const today = dayjs().startOf("day");
+  const start = range ? today.subtract(range - 1, "day") : currentCycle(profile.monthly_cycle_start_day, today).start;
+  const startDate = start.format("YYYY-MM-DD");
+  const endDate = today.format("YYYY-MM-DD");
 
-  const endDate = new Date(new Date()); //TO-DO
-  const startDate = useMemo(() => {
-    return getStartDate(range);
-  }, [range]);
+  const query = useQuery({
+    queryKey: ["transactions", "dashboard-flow", walletId, startDate, endDate],
+    queryFn: () => getTransactions({ startDate: start.toDate(), endDate: today.toDate() }) as Promise<Transaction[]>,
+  });
 
-  type PromiseType<T> = T extends Promise<infer U> ? U : T;
+  const daily = new Map<string, { income: number; expense: number }>();
+  for (const row of query.data ?? []) {
+    const date = dayjs(row.date, ["MM-DD-YYYY", "YYYY-MM-DD"], true).format("YYYY-MM-DD");
+    const totals = daily.get(date) ?? { income: 0, expense: 0 };
+    const cents = Math.round(Number(row.value) * 100);
+    if (row.type === TypeOption.EARNING) totals.income += cents;
+    else totals.expense += cents;
+    daily.set(date, totals);
+  }
 
-  const { data: transactions, isPending, isError } = useQuery({
-    queryKey: ["transactions", startDate],
-    queryFn: () => getTransactions(0, 1, startDate, endDate),
-  }) as { data: PromiseType<Transaction[]> | undefined; isPending: boolean; isError: boolean };
+  let income = 0;
+  let expense = 0;
+  const points = Array.from({ length: today.diff(start, "day") + 1 }, (_, index) => {
+    const date = start.add(index, "day").format("YYYY-MM-DD");
+    const totals = daily.get(date);
+    income += totals?.income ?? 0;
+    expense += totals?.expense ?? 0;
+    return { date, income: income / 100, expense: expense / 100 };
+  });
 
-  const state = useMemo(() => {
-    return {
-      options: {
-        chart: {
-          toolbar: { show: false },
-          id: "bar",
-          animations: { enabled: !prefersReducedMotion },
-        },
-        plotOptions: {
-          bar: {
-            columnWidth: "70%",
-          },
-        },
-        colors: [darkTheme.palette.primary.main],
-        legend: {
-          show: false,
-        },
-        xaxis: {
-          type: "numeric",
-          labels: {
-            style: {
-              colors: paletteTokens.textSecondary,
-            },
-            show: true,
-            formatter: function (value: string) {
-              return dayjs(value).format("DD/MM");
-            },
-          },
-        },
-        yaxis: {
-          tickAmount: 5,
-          labels: {
-            show: true,
-            style: {
-              colors: paletteTokens.textSecondary,
-            },
-            formatter: function (val) {
-              return formatValue(val);
-            },
-          },
-        },
-        grid: {
-          show: true,
-          borderColor: paletteTokens.divider,
-        },
-        dataLabels: { enabled: false },
-        tooltip: {
-          theme: "dark",
-          x: {
-            formatter(val) {
-              return dayjs(String(val)).isValid()
-                ? dayjs(String(val)).format(dateFormat)
-                : String(val);
-            },
-          },
-          y: {
-            formatter(val) {
-              return formatValue(val);
-            },
-          },
-        },
-      },
-      series: [
-        {
-          name: "",
-          data: lineChartData ?? [],
-        },
-      ],
-    } as {
-      options: ApexOptions;
-      series: ApexOptions["series"];
-    };
-  }, [lineChartData, language, dateFormat, prefersReducedMotion]);
-
-  useEffect(() => {
-    const dataSet = transactions
-      ? transactions
-          .map((t) => {
-            return { x: t.date, y: t.value };
-          })
-          .sort((a, b) => new Date(a.x).getTime() - new Date(b.x).getTime())
-      : [];
-    setLineChartData(dataSet);
-  }, [transactions, range]);
+  const selected = points.find(point => point.date === viewDate) ?? points[points.length - 1];
+  const options: ApexOptions = {
+    chart: { toolbar: { show: false }, animations: { enabled: !prefersReducedMotion } },
+    colors: [paletteTokens.income, paletteTokens.chart.neutral],
+    stroke: { curve: "straight", width: [3, 2], dashArray: [0, 5] },
+    xaxis: { type: "datetime", labels: { datetimeUTC: false, format: "dd/MM" } },
+    yaxis: { labels: { formatter: formatValue } },
+    tooltip: { theme: "light", x: { format: "dd/MM/yyyy" }, y: { formatter: formatValue } },
+    grid: { borderColor: paletteTokens.divider },
+    legend: { show: false },
+  };
 
   return (
-    <Box
-      border="1px solid"
-      borderColor={paletteTokens.divider}
-      borderRadius={2}
-      padding={3}
-      height={380}
-      sx={{ backgroundColor: paletteTokens.bgCard }}
-    >
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <Typography component="h2" variant="body1" mb={1}>
-          {t("daily_expenses")}
-        </Typography>
-        <FormControl size="small" sx={{ width: "200px" }}>
-          <InputLabel id="bar-chart-range-select-label">{t("range")}</InputLabel>
-          <Select
-            labelId="bar-chart-range-select-label"
-            id="bar-chart-range-select"
-            value={range.id}
-            label={t("range")}
-            onChange={(e) =>
-              setRange(getBarChartOptionsById(Number(e.target.value)))
-            }
-          >
-            {Object.values(BarChartRangeOptions)
-              .filter((key) => isNaN(Number(key)))
-              .map((item, index) => {
-                return (
-                  <MenuItem key={index} value={item.id}>
-                    {barRangeOptionMask(item, language)}
-                  </MenuItem>
-                );
-              })}
-          </Select>
-        </FormControl>
-      </Box>
-
-      {isPending ? (
-        <Skeleton variant="rounded" height={260} sx={{ mt: 2 }} />
-      ) : isError || lineChartData.every((obj) => obj.y === 0) ? (
-        <Typography
-          component="p"
-          variant="body1"
-          sx={{
-            display: "flex",
-            justifyContent: "center",
-            mt: 14,
-            textAlign: "center",
-          }}
-        >
-          {t(isError ? "unable_to_load_data" : "expense_chart_empty")}
-        </Typography>
-      ) : (
-        <Chart
-          options={state.options}
-          series={state.series}
-          type="bar"
-          width="100%"
-          height="300px"
-        />
-      )}
-    </Box>
+    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, height: "100%", minWidth: 0 }}>
+      <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "flex-start", sm: "center" }} justifyContent="space-between" gap={1}>
+        <Typography component="h2" fontWeight={700}>{t("dashboard_cumulative_flow")}</Typography>
+        <ButtonGroup size="small" aria-label={t("range")}>
+          {ranges.map(value => (
+            <Button key={value} aria-pressed={range === value} variant={range === value ? "contained" : "outlined"}
+              onClick={() => { setRange(value); setViewDate(""); }}>
+              {value ? t("dashboard_range_days", { count: value }) : t("dashboard_current_cycle")}
+            </Button>
+          ))}
+        </ButtonGroup>
+      </Stack>
+      {query.isPending ? <Skeleton variant="rounded" height={254} sx={{ mt: 2 }} />
+        : query.isError ? (
+          <Alert severity="error" sx={{ mt: 2 }} action={<Button onClick={() => void query.refetch()}>{t("retry_load")}</Button>}>
+            {t("unable_to_load_data")}
+          </Alert>
+        ) : !query.data?.length ? (
+          <Typography color="text.secondary" sx={{ py: 4 }}>{t("transaction_empty")}</Typography>
+        ) : (
+          <>
+            <Box aria-hidden="true" sx={{ mt: 1, minWidth: 0 }}>
+              <Chart options={options} type="line" height={245} width="100%" series={[
+                { name: t("monthly_earnings"), data: points.map(point => ({ x: dayjs(point.date).valueOf(), y: point.income })) },
+                { name: t("monthly_expenses"), data: points.map(point => ({ x: dayjs(point.date).valueOf(), y: point.expense })) },
+              ]} />
+            </Box>
+            <Stack direction="row" flexWrap="wrap" alignItems="center" useFlexGap gap={1.5}>
+              <TextField select size="small" label={t("date")} value={selected.date}
+                onChange={event => setViewDate(event.target.value)} sx={{ minWidth: 140 }}>
+                {points.map(point => (
+                  <MenuItem key={point.date} value={point.date}>{dayjs(point.date).format(dateFormat)}</MenuItem>
+                ))}
+              </TextField>
+              <Typography variant="body2" role="status">
+                {t("monthly_earnings")} {formatValue(selected.income)} · {t("monthly_expenses")} {formatValue(selected.expense)}
+              </Typography>
+            </Stack>
+          </>
+        )}
+    </Paper>
   );
 }
-
-export default CurrentMonthChart;

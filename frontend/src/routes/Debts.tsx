@@ -33,7 +33,6 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { grey } from "@mui/material/colors";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import CloseIcon from "@mui/icons-material/Close";
@@ -317,11 +316,7 @@ export default function Debts() {
         <Chip
           size="small"
           icon={<ErrorOutlineIcon sx={{ fontSize: "12px !important", color: `${paletteTokens.error} !important` }} />}
-          label={
-            overdueDays > 0
-              ? t("overdue_days_badge").replace("{days}", String(overdueDays))
-              : t("status_overdue")
-          }
+          label={t("status_overdue")}
           sx={{
             backgroundColor: paletteTokens.tint.error12,
             color: paletteTokens.error,
@@ -444,6 +439,7 @@ export default function Debts() {
             borderRadius={2}
             padding={3}
             height={"100%"}
+            sx={{ backgroundColor: paletteTokens.bgCard }}
           >
             <Typography component="h2" variant="body1" mb={1}>
               {t("total_loans_given")}
@@ -477,6 +473,7 @@ export default function Debts() {
             borderRadius={2}
             padding={3}
             height={"100%"}
+            sx={{ backgroundColor: paletteTokens.bgCard }}
           >
             <Typography component="h2" variant="body1" mb={1}>
               {t("total_debts_borrowed")}
@@ -510,6 +507,7 @@ export default function Debts() {
             borderRadius={2}
             padding={3}
             height={"100%"}
+            sx={{ backgroundColor: paletteTokens.bgCard }}
           >
             <Typography component="h2" variant="body1" mb={1}>
               {t("due_in_7_days")}
@@ -538,6 +536,7 @@ export default function Debts() {
             borderRadius={2}
             padding={3}
             height={"100%"}
+            sx={{ backgroundColor: paletteTokens.bgCard }}
           >
             <Typography component="h2" variant="body1" mb={1}>
               {t("overdue_count")}
@@ -571,7 +570,7 @@ export default function Debts() {
       )}
       {(summary?.overdue_count ?? 0) > 0 && (
         <Alert severity="error" role="alert" sx={{ mt: 2, backgroundColor: paletteTokens.tint.error12, color: paletteTokens.error, border: `1px solid ${paletteTokens.error}`, "& .MuiAlert-icon": { color: paletteTokens.error } }}>
-          <strong>{summary?.overdue_count} {t("status_overdue").toLowerCase()}</strong>
+          <strong>{summary?.overdue_count} {t("overdue_count").toLowerCase()}</strong>
         </Alert>
       )}
 
@@ -581,9 +580,11 @@ export default function Debts() {
           value={tabIndex}
           onChange={(_, val) => setTabIndex(val)}
           textColor="inherit"
-          variant="scrollable"
-          scrollButtons="auto"
+          variant="standard"
           sx={{
+            "& .MuiTabs-flexContainer": {
+              flexWrap: "wrap",
+            },
             "& .MuiTabs-indicator": {
               backgroundColor: paletteTokens.primary,
               height: 3,
@@ -593,10 +594,12 @@ export default function Debts() {
               textTransform: "none",
               fontWeight: 600,
               fontSize: "14px",
+              minWidth: 0,
+              px: { xs: 1.5, sm: 2.5 },
               color: "text.secondary",
               minHeight: 48,
               "&.Mui-selected": {
-                color: "#fff",
+                color: paletteTokens.textPrimary,
               },
             },
           }}
@@ -643,7 +646,7 @@ export default function Debts() {
                     display="flex"
                     flexDirection="column"
                     justifyContent="space-between"
-                    sx={{ backgroundColor: paletteTokens.bgPaper }}
+                    sx={{ backgroundColor: paletteTokens.bgCard }}
                   >
                     <Box>
                       {/* Header: Person Name + Status Chip + Delete Action */}
@@ -656,7 +659,7 @@ export default function Debts() {
                         }}
                       >
                         <Box sx={{ pr: 1, minWidth: 0 }}>
-                          <Typography variant="body1" fontWeight={700} noWrap>
+                          <Typography variant="body1" fontWeight={700} sx={{ overflowWrap: "anywhere" }}>
                             {debt.person_name}
                           </Typography>
                           {debt.contact_info && (
@@ -675,7 +678,7 @@ export default function Debts() {
                               size="small"
                               onClick={() => setDeleteTargetDebt(debt)}
                               aria-label={`${t("delete")}: ${debt.person_name}`}
-                              sx={{ color: grey[500], "&:hover": { color: paletteTokens.error } }}
+                              sx={{ color: paletteTokens.textSecondary, "&:hover": { color: paletteTokens.error } }}
                             >
                               <DeleteOutlineIcon fontSize="small" />
                             </IconButton>
@@ -855,7 +858,7 @@ export default function Debts() {
                           color: paletteTokens.textPrimary,
                           "&:hover": {
                             borderColor: paletteTokens.textSecondary,
-                            backgroundColor: "rgba(255, 255, 255, 0.04)",
+                            backgroundColor: "rgba(37, 89, 65, 0.04)",
                           },
                         }}
                       >
@@ -1371,11 +1374,11 @@ export default function Debts() {
                   <Table size="small">
                     <TableHead>
                       <TableRow>
-                        <TableCell sx={{ color: grey[500], fontSize: "12px" }}>{t("col_date")}</TableCell>
-                        <TableCell sx={{ color: grey[500], fontSize: "12px" }}>{t("col_value")}</TableCell>
-                        <TableCell sx={{ color: grey[500], fontSize: "12px" }}>{t("col_wallet")}</TableCell>
-                        <TableCell sx={{ color: grey[500], fontSize: "12px" }}>{t("payment_note")}</TableCell>
-                        <TableCell align="right" sx={{ color: grey[500], fontSize: "12px" }}></TableCell>
+                        <TableCell sx={{ color: paletteTokens.textSecondary, fontSize: "12px" }}>{t("col_date")}</TableCell>
+                        <TableCell sx={{ color: paletteTokens.textSecondary, fontSize: "12px" }}>{t("col_value")}</TableCell>
+                        <TableCell sx={{ color: paletteTokens.textSecondary, fontSize: "12px" }}>{t("col_wallet")}</TableCell>
+                        <TableCell sx={{ color: paletteTokens.textSecondary, fontSize: "12px" }}>{t("payment_note")}</TableCell>
+                        <TableCell align="right" sx={{ color: paletteTokens.textSecondary, fontSize: "12px" }}></TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -1416,7 +1419,7 @@ export default function Debts() {
                                 })
                               }
                               aria-label={`${t("delete")}: ${formatValue(Number(p.amount))}`}
-                              sx={{ color: grey[500], "&:hover": { color: paletteTokens.error } }}
+                              sx={{ color: paletteTokens.textSecondary, "&:hover": { color: paletteTokens.error } }}
                             >
                               <DeleteOutlineIcon fontSize="small" />
                             </IconButton>
@@ -1447,19 +1450,19 @@ export default function Debts() {
                     <Table size="small" stickyHeader>
                       <TableHead>
                         <TableRow>
-                          <TableCell sx={{ color: grey[500], fontSize: "12px", bgcolor: paletteTokens.bgCard }}>
+                          <TableCell sx={{ color: paletteTokens.textSecondary, fontSize: "12px", bgcolor: paletteTokens.bgCard }}>
                             {t("period_no")}
                           </TableCell>
-                          <TableCell sx={{ color: grey[500], fontSize: "12px", bgcolor: paletteTokens.bgCard }}>
+                          <TableCell sx={{ color: paletteTokens.textSecondary, fontSize: "12px", bgcolor: paletteTokens.bgCard }}>
                             {t("due_date")}
                           </TableCell>
-                          <TableCell sx={{ color: grey[500], fontSize: "12px", bgcolor: paletteTokens.bgCard }}>
+                          <TableCell sx={{ color: paletteTokens.textSecondary, fontSize: "12px", bgcolor: paletteTokens.bgCard }}>
                             {t("period_amount")}
                           </TableCell>
-                          <TableCell sx={{ color: grey[500], fontSize: "12px", bgcolor: paletteTokens.bgCard }}>
+                          <TableCell sx={{ color: paletteTokens.textSecondary, fontSize: "12px", bgcolor: paletteTokens.bgCard }}>
                             {t("paid_period_amount")}
                           </TableCell>
-                          <TableCell align="right" sx={{ color: grey[500], fontSize: "12px", bgcolor: paletteTokens.bgCard }}>
+                          <TableCell align="right" sx={{ color: paletteTokens.textSecondary, fontSize: "12px", bgcolor: paletteTokens.bgCard }}>
                             {t("status_label")}
                           </TableCell>
                         </TableRow>

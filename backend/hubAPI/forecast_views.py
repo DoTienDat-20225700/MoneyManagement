@@ -26,11 +26,24 @@ class ForecastHistoryExportAPIView(APIView):
         start = max(first, today - timedelta(days=1094))
         rows = get_daily_variable_spending(
             wallet, end=today, days=(today - start).days + 1)
+        language = request.query_params.get('lang')
+        localized_columns = {
+            'vi': ('Ngày', 'Chi tiêu biến đổi (VND)'),
+            'en': ('Date', 'Variable spending (VND)'),
+        }.get(language)
+        filename = (
+            f"moneymanager-{'chi-tieu-bien-doi' if language == 'vi' else 'variable-spending'}"
+            f"_{start.isoformat()}_{today.isoformat()}.csv"
+        )
         response = HttpResponse(content_type='text/csv; charset=utf-8')
-        response['Content-Disposition'] = 'attachment; filename="forecast-spending-history.csv"'
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        response['Access-Control-Expose-Headers'] = 'Content-Disposition'
         response['Cache-Control'] = 'no-store'
         writer = csv.writer(response)
-        writer.writerow(['date', 'amount', 'type'])
+        if localized_columns:
+            response.write('\ufeff')
+        writer.writerow(localized_columns or ('date', 'amount', 'type'))
         for day, amount in rows:
-            writer.writerow([day.isoformat(), f'{amount:.2f}', 'EXPENSE'])
+            row = (day.isoformat(), f'{amount:.2f}')
+            writer.writerow(row if localized_columns else (*row, 'EXPENSE'))
         return response

@@ -4,6 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const themeFile = new URL("../src/theme.tsx", import.meta.url);
+const themeSource = fs.readFileSync(themeFile, "utf-8");
+function color(name) {
+  const match = themeSource.match(new RegExp(`\\b${name}:\\s*"([^"]+)"`));
+  assert.ok(match, `Missing theme color ${name}`);
+  return match[1];
+}
+
 // Core WCAG 2.2 Relative Luminance and Contrast Ratio calculation formulas
 function hexToRgb(hex) {
   let clean = hex.replace('#', '').trim();
@@ -66,103 +74,36 @@ test('Contrast Math - Standard boundary calculations', () => {
   assert.equal(identical, 1.0, `Same color contrast should be exactly 1.0:1`);
 });
 
-test('Color Token: text.secondary (#9e9e9e) meets WCAG 2.2 AA (>= 4.5:1)', () => {
-  const ratioOnPaper = contrastRatio('#9e9e9e', '#2b2b2b');
-  assert.ok(
-    ratioOnPaper >= 4.5,
-    `text.secondary (#9e9e9e) on Paper (#2b2b2b) must be >= 4.5:1. Got ${ratioOnPaper.toFixed(2)}:1`
-  );
-
-  const ratioOnDefault = contrastRatio('#9e9e9e', '#080808');
-  assert.ok(
-    ratioOnDefault >= 4.5,
-    `text.secondary (#9e9e9e) on Default (#080808) must be >= 4.5:1. Got ${ratioOnDefault.toFixed(2)}:1`
-  );
-
-  // Regression check: old #8a8a8a must fail
-  const oldRatio = contrastRatio('#8a8a8a', '#2b2b2b');
-  assert.ok(oldRatio < 4.5, `Old #8a8a8a was non-compliant (< 4.5:1)`);
+test("Secondary text meets 4.5:1 on paper and the page background", () => {
+  for (const background of ['bgPaper', 'bgDefault']) {
+    assert.ok(contrastRatio(color('textSecondary'), color(background)) >= 4.5);
+  }
 });
 
-test('Color Token: error.main / Expense red (#ff8285) meets WCAG 2.2 AA (>= 4.5:1)', () => {
-  const ratioOnPaper = contrastRatio('#ff8285', '#2b2b2b');
-  assert.ok(
-    ratioOnPaper >= 4.5,
-    `error.main (#ff8285) on Paper (#2b2b2b) must be >= 4.5:1. Got ${ratioOnPaper.toFixed(2)}:1`
-  );
-
-  // Chip text contrast: #ff8285 on background rgba(255, 130, 133, 0.15) over paper #2b2b2b
-  const chipBg = blendRgbaOnHex('rgba(255, 130, 133, 0.15)', '#2b2b2b');
-  const chipRatio = contrastRatio('#ff8285', chipBg);
-  assert.ok(
-    chipRatio >= 4.5,
-    `Expense chip text on chip background must be >= 4.5:1. Got ${chipRatio.toFixed(2)}:1`
-  );
-
-  // Regression check: old #f25659 must fail
-  const oldRatio = contrastRatio('#f25659', '#2b2b2b');
-  assert.ok(oldRatio < 4.5, `Old #f25659 was non-compliant (< 4.5:1)`);
+test("Error text meets 4.5:1 on paper and the error tint", () => {
+  const tinted = blendRgbaOnHex(color('error12'), color('bgPaper'));
+  assert.ok(contrastRatio(color('error'), color('bgPaper')) >= 4.5);
+  assert.ok(contrastRatio(color('error'), tinted) >= 4.5);
 });
 
-test('UI Component: OutlinedInput border (#5e5e5e) meets WCAG 2.2 Non-text contrast (>= 3.0:1)', () => {
-  const ratioOnDefault = contrastRatio('#5e5e5e', '#080808');
-  assert.ok(
-    ratioOnDefault >= 3.0,
-    `Input border (#5e5e5e) on Default (#080808) must be >= 3.0:1. Got ${ratioOnDefault.toFixed(2)}:1`
-  );
-
-  // Hover state #777777
-  const hoverRatio = contrastRatio('#777777', '#080808');
-  assert.ok(
-    hoverRatio >= 3.0,
-    `Input border hover (#777777) on Default (#080808) must be >= 3.0:1. Got ${hoverRatio.toFixed(2)}:1`
-  );
-
-  // Regression check: old #2b2b2b border on #080808 must fail
-  const oldBorderRatio = contrastRatio('#2b2b2b', '#080808');
-  assert.ok(oldBorderRatio < 3.0, `Old border #2b2b2b was non-compliant (< 3.0:1)`);
+test("The field border meets 3:1 on the page and the input surface", () => {
+  for (const background of ['bgDefault', 'bgCard']) {
+    assert.ok(contrastRatio(color('controlBorder'), color(background)) >= 3);
+  }
 });
 
-test('Graphical Object: LinearProgress track (rgba(255,255,255,0.36)) meets WCAG 2.2 (>= 3.0:1)', () => {
-  const trackBlended = blendRgbaOnHex('rgba(255, 255, 255, 0.36)', '#2b2b2b');
-  const trackRatio = contrastRatio(trackBlended, '#2b2b2b');
-  assert.ok(
-    trackRatio >= 3.0,
-    `LinearProgress track on Paper (#2b2b2b) must be >= 3.0:1. Got ${trackRatio.toFixed(2)}:1`
-  );
-
-  // Progress fill Normal (#48cc90) contrast against paper background
-  const fillNormalRatio = contrastRatio('#48cc90', '#2b2b2b');
-  assert.ok(
-    fillNormalRatio >= 3.0,
-    `LinearProgress fill (#48cc90) on paper must be >= 3.0:1. Got ${fillNormalRatio.toFixed(2)}:1`
-  );
-
-  // Progress fill Danger (#ff8285) contrast against paper background
-  const fillDangerRatio = contrastRatio('#ff8285', '#2b2b2b');
-  assert.ok(
-    fillDangerRatio >= 3.0,
-    `LinearProgress fill (#ff8285) on paper must be >= 3.0:1. Got ${fillDangerRatio.toFixed(2)}:1`
-  );
-
-  // Regression check: old 0.08 track must fail
-  const oldTrackBlended = blendRgbaOnHex('rgba(255, 255, 255, 0.08)', '#2b2b2b');
-  const oldTrackRatio = contrastRatio(oldTrackBlended, '#2b2b2b');
-  assert.ok(oldTrackRatio < 3.0, `Old track alpha was non-compliant (< 3.0:1)`);
+test("Progress fills meet 3:1 against the track", () => {
+  const track = themeSource.match(/MuiLinearProgress:[\s\S]*?backgroundColor:\s*"(#[\da-f]{6})"/i)?.[1];
+  assert.ok(track, "Missing LinearProgress track color");
+  for (const state of ['income', 'warning', 'error']) {
+    assert.ok(contrastRatio(color(state), track) >= 3);
+  }
 });
 
-test('Focus Indicator: :focus-visible outline (#00863A) meets WCAG 2.2 AA non-text contrast (>= 3.0:1)', () => {
-  const ratioOnPaper = contrastRatio('#00863A', '#2b2b2b');
-  assert.ok(
-    ratioOnPaper >= 3.0,
-    `Focus outline (#00863A) on Paper (#2b2b2b) must be >= 3.0:1. Got ${ratioOnPaper.toFixed(2)}:1`
-  );
-
-  const ratioOnDefault = contrastRatio('#00863A', '#080808');
-  assert.ok(
-    ratioOnDefault >= 3.0,
-    `Focus outline (#00863A) on Default (#080808) must be >= 3.0:1. Got ${ratioOnDefault.toFixed(2)}:1`
-  );
+test("The focus outline meets 3:1 on the page and on paper", () => {
+  for (const background of ['bgPaper', 'bgDefault']) {
+    assert.ok(contrastRatio(color('primary'), color(background)) >= 3);
+  }
 });
 
 test('Reduced Motion (WCAG 2.3.3): matchMedia event listener lifecycle & fallback logic', () => {
@@ -212,29 +153,23 @@ test('Heading Typography (WCAG 1.3.1): Semantic component prop preserves identic
   assert.notEqual(h6AsH2.tag, h6Default.tag, 'DOM tag must be semantically adjusted');
 });
 
-test('Sidebar Contrast: Unselected item text (#9e9e9e) on Sidebar (#0d0e12) meets WCAG 2.2 AA (>= 4.5:1)', () => {
-  const ratio = contrastRatio('#9e9e9e', '#0d0e12');
-  assert.ok(ratio >= 4.5, `Unselected item text contrast must be >= 4.5:1. Got ${ratio.toFixed(2)}:1`);
+test("Unselected navigation text meets 4.5:1", () => {
+  assert.ok(contrastRatio(color('textSecondary'), color('bgSidebar')) >= 4.5);
 });
 
-test('Sidebar Contrast: Selected item text (#48cc90) on Active bg over Sidebar meets WCAG 2.2 AA (>= 4.5:1)', () => {
-  const activeBg = blendRgbaOnHex('rgba(0, 134, 58, 0.22)', '#0d0e12');
-  const ratio = contrastRatio('#48cc90', activeBg);
-  assert.ok(ratio >= 4.5, `Selected item text contrast must be >= 4.5:1. Got ${ratio.toFixed(2)}:1`);
+test("Selected navigation text meets 4.5:1 against the active background", () => {
+  const active = blendRgbaOnHex(color('primary12'), color('bgSidebar'));
+  assert.ok(contrastRatio(color('income'), active) >= 4.5);
 });
 
-test('Sidebar Contrast: Active indicator (#48cc90) on Sidebar meets WCAG 2.2 Non-text (>= 3.0:1)', () => {
-  const ratio = contrastRatio('#48cc90', '#0d0e12');
-  assert.ok(ratio >= 3.0, `Active indicator contrast must be >= 3.0:1. Got ${ratio.toFixed(2)}:1`);
+test("The navigation indicator meets 3:1", () => {
+  assert.ok(contrastRatio(color('primary'), color('bgSidebar')) >= 3);
 });
 
-test('Sidebar Contrast: Collapse button icon (#9e9e9e) and hover state (#ffffff) meet WCAG 2.2 AA', () => {
-  const normalRatio = contrastRatio('#9e9e9e', '#0d0e12');
-  assert.ok(normalRatio >= 3.0, `Collapse button normal icon must be >= 3.0:1. Got ${normalRatio.toFixed(2)}:1`);
-
-  const hoverBg = blendRgbaOnHex('rgba(255, 255, 255, 0.06)', '#0d0e12');
-  const hoverRatio = contrastRatio('#ffffff', hoverBg);
-  assert.ok(hoverRatio >= 4.5, `Collapse button hover text must be >= 4.5:1. Got ${hoverRatio.toFixed(2)}:1`);
+test("Navigation controls meet contrast requirements in normal and hover states", () => {
+  const hover = blendRgbaOnHex('rgba(37, 89, 65, 0.06)', color('bgSidebar'));
+  assert.ok(contrastRatio(color('textSecondary'), color('bgSidebar')) >= 3);
+  assert.ok(contrastRatio(color('textPrimary'), hover) >= 4.5);
 });
 
 test('Navigation Logic: aria-current matching correctly handles exact root and sub-routes', () => {
@@ -256,12 +191,9 @@ test('Navigation Logic: aria-current matching correctly handles exact root and s
   assert.equal(checkIsActive('/debts', '/debts'), true);
 });
 
-test('Sidebar Contrast: Hamburger button icon (#e0e0e0) and focus outline meet WCAG 2.2 Non-text (>= 3.0:1)', () => {
-  const iconRatio = contrastRatio('#e0e0e0', '#0d0e12');
-  assert.ok(iconRatio >= 3.0, `Hamburger icon contrast must be >= 3.0:1. Got ${iconRatio.toFixed(2)}:1`);
-
-  const focusRatio = contrastRatio('#00863A', '#0d0e12');
-  assert.ok(focusRatio >= 3.0, `Focus outline contrast must be >= 3.0:1. Got ${focusRatio.toFixed(2)}:1`);
+test("The menu icon and focus outline meet 3:1 against the header", () => {
+  assert.ok(contrastRatio(color('textSecondary'), color('bgSidebar')) >= 3);
+  assert.ok(contrastRatio(color('primary'), color('bgSidebar')) >= 3);
 });
 
 test('Navigation State: Default state is OPEN without localStorage read/write', () => {

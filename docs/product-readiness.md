@@ -22,6 +22,8 @@ trường, không xóa dữ liệu hoặc tự điều chỉnh số dư đang c�
 - Thêm giao dịch mặc định cập nhật số dư. Có thể tắt khi nhập lịch sử đã được tính
   vào số dư ban đầu. Giao dịch cũ giữ nguyên cờ cập nhật ví. Ngày giao dịch được
   gửi theo ngày lịch người dùng chọn, không chuyển qua UTC.
+- `GET /api/transactions/` kết hợp tìm kiếm với `type`, `label_id` và cặp ngày `start_date`/`end_date` trong phạm vi ví đang xem. Form báo riêng khoảng ngày thiếu hoặc đảo thứ tự.
+- Khi gửi `reviewed_invoices`, từng hóa đơn có thể gửi `label_id` và `allow_duplicate`. Máy chủ xác thực danh mục thuộc ví hiện tại, kiểm tra toàn bộ lô rồi ghi trong một giao dịch cơ sở dữ liệu. Nếu có tệp trùng, API trả 409 kèm vị trí tệp. Giao diện cho bỏ qua hoặc xác nhận từng tệp và dùng khóa yêu cầu để chống lưu lặp khi thử lại.
 - Cài đặt ngày đầu tháng lưu trên tài khoản, từ 1 đến 28. Chu kỳ mang tên tháng
   bắt đầu: tháng 11, ngày bắt đầu 25 tương ứng 25/11–24/12. Trước ngày 25/11,
   chu kỳ hiện tại vẫn là tháng 10. Thay đổi áp dụng cho mọi ví và tính lại ngân sách
@@ -124,13 +126,14 @@ có cửa sổ bảo trì; các lệnh trên không ghi đè database đang dùn
   để đạt kết quả đẹp hơn trên các kịch bản kiểm thử hiện có.
 - Nút tải lịch sử dự báo xuất ngày và tổng chi tiêu biến đổi, không xuất tên,
   nội dung giao dịch hoặc email. Endpoint `/api/forecast/history.csv` theo ví đang
-  chọn, tối đa 1.095 ngày. Các ngày không có giao dịch được ghi 0; cần phân biệt
+  chọn, tối đa 1.095 ngày. Bản tải từ giao diện có tiêu đề cột theo ngôn ngữ
+  đang chọn và khoảng ngày trong tên tệp. Các ngày không có giao dịch được ghi 0; cần phân biệt
   người dùng không chi với người dùng quên ghi chép khi phân tích.
 - Có thể đánh giá CSV bằng lệnh đã có, cần ít nhất 90 ngày lịch:
 
 ```bash
 cd backend
-python3 manage.py forecast_backtest --real-csv /duong-dan-rieng/forecast-spending-history.csv --output-dir /duong-dan-rieng/evaluation
+python3 manage.py forecast_backtest --real-csv /duong-dan-rieng/moneymanager-chi-tieu-bien-doi_2026-01-01_2026-12-17.csv --output-dir /duong-dan-rieng/evaluation
 ```
 
 Số dư đầu kỳ của nhánh CSV là giả định theo `--initial-balance`; số liệu chi tiêu

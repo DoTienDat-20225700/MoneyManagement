@@ -1,45 +1,38 @@
 import "@fontsource/inter";
-import { Components, createTheme, PaletteOptions } from "@mui/material";
+import { Components, createTheme, PaletteOptions, Theme } from "@mui/material";
 import { TypographyOptions } from "@mui/material/styles/createTypography";
 
-export const semanticColors = {
-  income: "#48cc90",
-  expense: "#ff8285",
-  warning: "#faad14",
-  info: "#9e9e9e",
-};
-
 export const paletteTokens = {
-  primary: "#00863A",
-  primaryHover: "#007030",
+  primary: "#255941",
+  primaryHover: "#1b4532",
   primaryContrastText: "#ffffff",
-  success: "#48cc90",
-  income: "#48cc90",
-  error: "#ff8285",
-  expense: "#ff8285",
-  warning: "#faad14",
-  info: "#9e9e9e",
-  bgDefault: "#080808",
-  bgPaper: "#1E1E1E",
-  bgCard: "#121212",
-  elevated: "#121212",
-  bgSidebar: "#0d0e12",
-  divider: "#1E1E1E",
-  controlBorder: "#5e5e5e",
-  textPrimary: "#ffffff",
-  textSecondary: "#9e9e9e",
+  success: "#216342",
+  income: "#216342",
+  error: "#a03239",
+  expense: "#a03239",
+  warning: "#754811",
+  info: "#546055",
+  bgDefault: "#f5f5ef",
+  bgPaper: "#fffefa",
+  bgCard: "#fffefa",
+  elevated: "#fffefa",
+  bgSidebar: "#fdfdf8",
+  divider: "#d9dfd3",
+  controlBorder: "#798578",
+  textPrimary: "#222a25",
+  textSecondary: "#546055",
   tint: {
-    primary12: "rgba(0, 134, 58, 0.12)",
-    success12: "rgba(72, 204, 144, 0.12)",
-    error12: "rgba(255, 130, 133, 0.12)",
-    warning12: "rgba(250, 173, 20, 0.12)",
-    info12: "rgba(158, 158, 158, 0.12)",
+    primary12: "rgba(37, 89, 65, 0.12)",
+    success12: "rgba(33, 99, 66, 0.12)",
+    error12: "rgba(160, 50, 57, 0.12)",
+    warning12: "rgba(117, 72, 17, 0.12)",
+    info12: "rgba(84, 96, 85, 0.12)",
   },
   chart: {
-    colors: ["#60A5FA", "#A78BFA", "#22D3EE", "#F472B6", "#94A3B8"],
+    colors: ["#30674a", "#946125", "#596a81", "#885773", "#626d49"],
     neutral: "#6B7280",
     other: "#6B7280",
-    expense: "#ff8285",
+    expense: "#a03239",
   },
 };
 
@@ -70,7 +63,7 @@ export function getStatusColorsBySeverity(level: SeverityLevel) {
     default:
       return {
         color: paletteTokens.textSecondary,
-        bg: "rgba(255, 255, 255, 0.05)",
+        bg: "rgba(37, 89, 65, 0.06)",
         progressColor: paletteTokens.textSecondary,
       };
   }
@@ -82,60 +75,55 @@ export function mapBudgetSeverity(status: BudgetStatus): SeverityLevel {
   return "ok";
 }
 
-export function mapDebtSeverity(status: string): SeverityLevel {
-  const s = status.toUpperCase();
-  if (s === "OVERDUE") return "danger";
-  if (s === "DUE_SOON" || s === "DUE_7_DAYS") return "warning";
-  return "neutral";
-}
-
-export function mapForecastSeverity(risk: string): SeverityLevel {
-  const r = risk.toUpperCase();
-  if (r === "CRITICAL") return "danger";
-  if (r === "WARNING") return "warning";
-  return "ok";
-}
-
 export function statusColors(status: BudgetStatus) {
   return getStatusColorsBySeverity(mapBudgetSeverity(status));
 }
 
-export const darkTheme = createTheme({
+export const appTheme = createTheme({
   palette: {
-    mode: "dark",
+    mode: "light",
     primary: {
-      main: "#00863A",
+      main: "#255941",
     },
     success: {
-      main: "#00863A",
-      light: "#48cc90",
+      main: "#255941",
+      light: "#216342",
       contrastText: "#ffffff",
     },
     error: {
-      main: "#ff8285",
+      main: "#a03239",
     },
     warning: {
-      main: "#faad14",
+      main: "#754811",
     },
     info: {
-      main: "#9e9e9e",
-      light: "#b0b0b0",
-      dark: "#757575",
-      contrastText: "#080808",
+      main: "#546055",
+      light: "#727e72",
+      dark: "#3c4b3d",
+      contrastText: "#ffffff",
     },
     background: {
-      default: "#080808", //background
-      paper: "#1E1E1E", //borders and dividers
+      default: "#f5f5ef", //background
+      paper: "#fffefa", //borders and dividers
     },
+    divider: "#d9dfd3",
     text: {
-      primary: "#fff",
-      secondary: "#9e9e9e",
+      primary: "#222a25",
+      secondary: "#546055",
     },
   } as PaletteOptions,
   typography: {
     fontFamily: ["Inter", "sans-serif"].join(","),
   } as TypographyOptions,
   components: {
+    MuiAlert: {
+      styleOverrides: {
+        standardError: { color: paletteTokens.error, backgroundColor: paletteTokens.tint.error12 },
+        standardWarning: { color: paletteTokens.warning, backgroundColor: paletteTokens.tint.warning12 },
+        standardInfo: { color: paletteTokens.info, backgroundColor: paletteTokens.tint.info12 },
+        standardSuccess: { color: paletteTokens.success, backgroundColor: paletteTokens.tint.success12 },
+      },
+    },
     MuiButton: {
       defaultProps: {
         disableRipple: true,
@@ -152,14 +140,14 @@ export const darkTheme = createTheme({
             transform: "scale(0.98)",
           },
           "&.Mui-focusVisible": {
-            outline: "2px solid #00863A",
+            outline: "2px solid #255941",
             outlineOffset: 2,
           },
         },
         containedPrimary: {
-          backgroundColor: "#00863A",
+          backgroundColor: "#255941",
           "&:hover": {
-            backgroundColor: "#007030",
+            backgroundColor: "#1b4532",
           },
         },
       },
@@ -176,7 +164,7 @@ export const darkTheme = createTheme({
             transform: "scale(0.95)",
           },
           "&.Mui-focusVisible": {
-            outline: "2px solid #00863A",
+            outline: "2px solid #255941",
             outlineOffset: 2,
           },
         },
@@ -185,7 +173,7 @@ export const darkTheme = createTheme({
     MuiLinearProgress: {
       styleOverrides: {
         root: {
-          backgroundColor: "rgba(255, 255, 255, 0.36)",
+          backgroundColor: "#e6eee4",
           borderRadius: 4,
           overflow: "hidden",
         },
@@ -197,32 +185,40 @@ export const darkTheme = createTheme({
     },
     MuiDialog: {
       styleOverrides: {
-        paper: {
+        paper: ({ theme }) => ({
           backgroundColor: paletteTokens.bgCard,
           backgroundImage: "none",
           borderRadius: 14,
           border: `1px solid ${paletteTokens.divider}`,
-          boxShadow: "0 24px 64px rgba(0, 0, 0, 0.85)",
+          boxShadow: "0 24px 64px rgba(34, 42, 37, 0.20)",
           transition:
             "transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s cubic-bezier(0.25, 1, 0.5, 1)",
-        },
+          [theme.breakpoints.down("sm")]: {
+            "&:not(.MuiDialog-paperFullScreen)": { margin: 16 },
+            "&.MuiDialog-paperFullWidth:not(.MuiDialog-paperFullScreen)": { width: "calc(100% - 32px)" },
+            "&.MuiDialog-paperScrollPaper:not(.MuiDialog-paperFullScreen)": { maxHeight: "calc(100% - 32px)" },
+          },
+        }),
+        paperFullScreen: { border: 0, borderRadius: 0 },
       },
     },
     MuiDialogTitle: {
       styleOverrides: {
-        root: {
+        root: ({ theme }) => ({
           fontSize: "1.25rem",
           fontWeight: 600,
-          color: "#ffffff",
+          color: paletteTokens.textPrimary,
           padding: "20px 24px 8px 24px",
-        },
+          [theme.breakpoints.down("sm")]: { paddingInline: 16 },
+        }),
       },
     },
     MuiDialogContent: {
       styleOverrides: {
-        root: {
+        root: ({ theme }) => ({
           padding: "8px 24px 20px 24px",
-        },
+          [theme.breakpoints.down("sm")]: { paddingInline: 16 },
+        }),
       },
     },
     MuiOutlinedInput: {
@@ -239,17 +235,17 @@ export const darkTheme = createTheme({
         },
         root: {
           borderRadius: 8,
-          backgroundColor: "rgba(255, 255, 255, 0.02)",
+          backgroundColor: "#fffefa",
           transition: "border-color 0.15s ease, background-color 0.15s ease",
           "& .MuiOutlinedInput-notchedOutline": {
-            borderColor: "#5e5e5e",
+            borderColor: "#798578",
             transition: "border-color 0.15s ease, box-shadow 0.15s ease",
           },
           "&:hover .MuiOutlinedInput-notchedOutline": {
             borderColor: "#777777",
           },
           "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-            borderColor: "#00863A",
+            borderColor: "#255941",
           },
         },
       },
@@ -257,9 +253,9 @@ export const darkTheme = createTheme({
     MuiRadio: {
       styleOverrides: {
         root: {
-          color: "#9e9e9e",
+          color: "#546055",
           "&.Mui-checked": {
-            color: "#00863A",
+            color: "#255941",
           },
         },
       },
@@ -267,16 +263,30 @@ export const darkTheme = createTheme({
     MuiCheckbox: {
       styleOverrides: {
         root: {
-          color: "#9e9e9e",
+          color: "#546055",
           "&.Mui-checked": {
-            color: "#00863A",
+            color: "#255941",
           },
+        },
+      },
+    },
+    MuiPaper: {
+      styleOverrides: {
+        root: {
+          backgroundImage: "none",
+        },
+        outlined: {
+          backgroundColor: paletteTokens.bgCard,
+          borderColor: paletteTokens.divider,
+          borderRadius: 8,
         },
       },
     },
     MuiDataGrid: {
       styleOverrides: {
         root: {
+          backgroundColor: paletteTokens.bgCard,
+          borderRadius: 8,
           border: `1px solid ${paletteTokens.divider}`,
           "& .MuiDataGrid-withBorderColor": {
             borderColor: paletteTokens.divider,
@@ -284,5 +294,5 @@ export const darkTheme = createTheme({
         },
       },
     },
-  } as Components,
+  } as Components<Omit<Theme, "components">>,
 });

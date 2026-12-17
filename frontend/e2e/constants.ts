@@ -1,9 +1,3 @@
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
 /**
  * Thông tin tài khoản demo dùng cho kiểm thử E2E.
  * Mật khẩu và email có thể ghi đè thông qua biến môi trường.
@@ -24,14 +18,15 @@ export const SAFE_USER = {
   role: 'safe',
 };
 
-// Đường dẫn lưu trữ trạng thái phiên đăng nhập (storageState)
-export const AUTH_DIR = path.join(__dirname, '.auth');
-export const RISK_STORAGE_STATE = path.join(AUTH_DIR, 'risk.json');
-export const SAFE_STORAGE_STATE = path.join(AUTH_DIR, 'safe.json');
-
 // Cấu hình cổng cho môi trường E2E
-export const E2E_FRONTEND_PORT = 5174;
-export const E2E_BACKEND_PORT = 8001;
+function testPort(name: string, defaultPort: number) {
+  const port = process.env[name] === undefined ? defaultPort : Number(process.env[name]);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`Invalid ${name}`);
+  return port;
+}
+
+export const E2E_FRONTEND_PORT = testPort('E2E_FRONTEND_PORT', 5174);
+export const E2E_BACKEND_PORT = testPort('E2E_BACKEND_PORT', 8001);
 export const E2E_BASE_URL = `http://localhost:${E2E_FRONTEND_PORT}`;
 export const E2E_API_URL = `http://localhost:${E2E_BACKEND_PORT}/api`;
 

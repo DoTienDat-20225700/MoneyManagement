@@ -18,7 +18,7 @@ test.describe('Kế hoạch tiết kiệm - Kịch bản An toàn (Saving Plans 
     await expect(planDialog).toBeVisible();
 
     // Điền thông tin kế hoạch
-    await planDialog.getByLabel(/Tên/i).fill(planTitle);
+    await planDialog.getByRole('textbox', { name: 'Tên kế hoạch', exact: true }).fill(planTitle);
     await planDialog.getByLabel(/Mục tiêu tiết kiệm/i).fill('10000000');
     await planDialog.getByLabel(/Mô tả/i).fill('Mục tiêu tiết kiệm thử nghiệm E2E');
     await planDialog.getByRole('button', { name: /Thêm/i }).click();
@@ -66,7 +66,7 @@ test.describe('Kế hoạch tiết kiệm - Kịch bản An toàn (Saving Plans 
     await expect(planDialog.getByText(/Tiêu đề phải có ít nhất 1 ký tự/i)).toBeVisible();
 
     // Nhập tên nhưng để trống hoặc nhập số tiền = 0
-    await planDialog.getByLabel(/Tên/i).fill('Mục tiêu kiểm tra lỗi');
+    await planDialog.getByRole('textbox', { name: 'Tên kế hoạch', exact: true }).fill('Mục tiêu kiểm tra lỗi');
     await planDialog.getByLabel(/Mục tiêu tiết kiệm/i).fill('0');
     await planDialog.getByRole('button', { name: /Thêm/i }).click();
     await expect(planDialog.getByText(/Vui lòng nhập số tiền hợp lệ/i)).toBeVisible();

@@ -16,6 +16,8 @@ export interface ReviewedInvoice {
   title: string;
   value: string;
   date: string;
+  label_id?: number | null;
+  allow_duplicate?: boolean;
 }
 
 export interface ImportedTransactionItem {
@@ -56,22 +58,18 @@ export function useInvoice() {
     return response.data.results;
   }
 
-  async function uploadInvoices({ invoices, reviewedInvoices, type, label, updateWallet, idempotencyKey, allowDuplicate }: {
-    invoices: FileList;
+  async function uploadInvoices({ invoices, reviewedInvoices, type, updateWallet, idempotencyKey }: {
+    invoices: File[];
     reviewedInvoices: ReviewedInvoice[];
     type: TypeOption;
-    label?: string | number;
     updateWallet: boolean;
     idempotencyKey: string;
-    allowDuplicate: boolean;
   }): Promise<UploadInvoiceResponse> {
     const params = new URLSearchParams({ type, updateWallet: updateWallet ? "1" : "0" });
-    if (label !== undefined) params.set("label", String(label));
     const formData = new FormData();
     for (const file of Array.from(invoices)) formData.append("files[]", file);
     formData.append("reviewed_invoices", JSON.stringify(reviewedInvoices));
     formData.append("idempotency_key", idempotencyKey);
-    if (allowDuplicate) formData.append("allow_duplicate", "1");
     const response = await axiosPrivate.post<UploadInvoiceResponse>(`/import/?${params}`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });

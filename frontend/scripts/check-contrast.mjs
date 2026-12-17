@@ -83,32 +83,30 @@ function calculateContrastRatio(foreground, background) {
 
 // 2. Read values from theme.tsx
 const themeContent = fs.readFileSync(THEME_PATH, "utf-8");
+const paletteSource = themeContent.match(/export const paletteTokens = \{([\s\S]*?)\n\};/)?.[1];
+if (!paletteSource) throw new Error("Missing paletteTokens in the theme");
 
-function extractRegex(content, regex, fallback) {
-  const m = content.match(regex);
-  return m ? m[1].trim() : fallback;
+function sourceColor(name) {
+  const match = paletteSource.match(new RegExp(`\\b${name}:\\s*"([^"]+)"`));
+  if (!match) throw new Error(`Missing theme color ${name}`);
+  return match[1];
 }
-
-const theme = {
-  primary: extractRegex(themeContent, /primary:\s*\{\s*main:\s*["']([^"']+)["']/, "#00863A"),
-  error: extractRegex(themeContent, /error:\s*\{\s*main:\s*["']([^"']+)["']/, "#ff8285"),
-  warning: extractRegex(themeContent, /warning:\s*\{\s*main:\s*["']([^"']+)["']/, "#faad14"),
-  bgDefault: extractRegex(themeContent, /default:\s*["']([^"']+)["']/, "#080808"),
-  bgPaper: extractRegex(themeContent, /paper:\s*["']([^"']+)["']/, "#1E1E1E"),
-  bgCard: extractRegex(themeContent, /bgCard:\s*["']([^"']+)["']/, "#121212"),
-  statusOk: extractRegex(themeContent, /success:\s*["']([^"']+)["']/, "#48cc90"),
-  statusWarning: extractRegex(themeContent, /warning:\s*["']([^"']+)["']/, "#faad14"),
-  statusDanger: extractRegex(themeContent, /error:\s*["']([^"']+)["']/, "#ff8285"),
-  statusNeutral: extractRegex(themeContent, /info:\s*["']([^"']+)["']/, "#9e9e9e"),
-  textPrimary: extractRegex(themeContent, /text:\s*\{[\s\S]*?primary:\s*["']([^"']+)["']/, "#fff"),
-  textSecondary: extractRegex(themeContent, /text:\s*\{[\s\S]*?secondary:\s*["']([^"']+)["']/, "#9e9e9e"),
-  dialogPaper: extractRegex(themeContent, /backgroundColor:\s*["'](#(?:[0-9a-fA-F]{3,8}))["']/, "#121212"),
-  inputBorder: extractRegex(themeContent, /MuiOutlinedInput-notchedOutline":\s*\{\s*borderColor:\s*["']([^"']+)["']/, "#5e5e5e"),
-  inputBorderHover: extractRegex(themeContent, /:hover \.MuiOutlinedInput-notchedOutline":\s*\{\s*borderColor:\s*["']([^"']+)["']/, "#777777"),
-  inputBorderFocus: extractRegex(themeContent, /:focused \.MuiOutlinedInput-notchedOutline":\s*\{\s*borderColor:\s*["']([^"']+)["']/, "#00863A"),
-  btnPrimaryHover: extractRegex(themeContent, /backgroundColor:\s*["'](#007030)["']/, "#007030"),
-  linearProgressTrack: extractRegex(themeContent, /MuiLinearProgress:\s*\{[\s\S]*?backgroundColor:\s*["']([^"']+)["']/, "rgba(255, 255, 255, 0.36)"),
-};
+const theme = Object.fromEntries([
+  "primary", "primaryHover", "income", "error", "warning", "info",
+  "bgDefault", "bgPaper", "bgCard", "bgSidebar", "textPrimary", "textSecondary",
+  "controlBorder", "primaryContrastText", "primary12", "success12", "error12", "warning12", "info12", "success",
+].map(name => [name, sourceColor(name)]));
+const chart = paletteSource.match(/colors:\s*\[([^\]]+)\]/)?.[1].match(/#[\da-f]{6}/gi);
+if (chart?.length !== 5) throw new Error("Expected five chart colors in the theme");
+const progress = themeContent.match(/MuiLinearProgress:[\s\S]*?backgroundColor:\s*"([^"]+)"/)?.[1];
+if (!progress) throw new Error("Missing LinearProgress track color");
+const mutedSurface = "rgba(37, 89, 65, 0.06)";
+Object.assign(theme, {
+  statusOk: theme.income, statusWarning: theme.warning, statusDanger: theme.error,
+  statusNeutral: theme.info, btnPrimaryHover: theme.primaryHover,
+  inputBorder: theme.controlBorder, inputBorderHover: "#777777", inputBorderFocus: theme.primary,
+  linearProgressTrack: progress,
+});
 
 // 3. Define Test Pairs
 const testPairs = [
@@ -148,7 +146,7 @@ const testPairs = [
   {
     category: "Văn bản vô hiệu",
     name: "text.disabled trên background.default (miễn trừ WCAG)",
-    fg: "rgba(255, 255, 255, 0.5)",
+    fg: "rgba(34, 42, 37, 0.38)",
     bg: theme.bgDefault,
     req: 4.5,
     required: false, // disabled is exempt under WCAG 1.4.3
@@ -157,7 +155,7 @@ const testPairs = [
   {
     category: "Văn bản vô hiệu",
     name: "text.disabled trên background.paper (miễn trừ WCAG)",
-    fg: "rgba(255, 255, 255, 0.5)",
+    fg: "rgba(34, 42, 37, 0.38)",
     bg: theme.bgPaper,
     req: 4.5,
     required: false, // disabled is exempt under WCAG 1.4.3
@@ -167,33 +165,25 @@ const testPairs = [
   // --- B. Contained Buttons ---
   {
     category: "Nút bấm Contained",
-    name: "Chữ trên nút primary (#00863A)",
-    fg: "#ffffff",
+    name: "Chữ trên nút primary",
+    fg: theme.primaryContrastText,
     bg: theme.primary,
     req: 4.5,
     required: true,
   },
   {
     category: "Nút bấm Contained",
-    name: "Chữ trên nút primary hover (#007030)",
-    fg: "#ffffff",
+    name: "Chữ trên nút primary hover",
+    fg: theme.primaryContrastText,
     bg: theme.btnPrimaryHover,
     req: 4.5,
     required: true,
   },
   {
     category: "Nút bấm Contained",
-    name: "Chữ trên nút error MUI (#d32f2f)",
-    fg: "#ffffff",
-    bg: "#d32f2f",
-    req: 4.5,
-    required: true,
-  },
-  {
-    category: "Nút bấm Contained",
-    name: "Chữ trên nút Settings hardcode (#2e7d32)",
-    fg: "#ffffff",
-    bg: "#2e7d32",
+    name: "Chữ trên nút error MUI",
+    fg: theme.primaryContrastText,
+    bg: theme.error,
     req: 4.5,
     required: true,
   },
@@ -201,16 +191,16 @@ const testPairs = [
   // --- C. Semantic State Colors as Text on Paper & Default ---
   {
     category: "Màu ngữ nghĩa làm CHỮ",
-    name: "Màu Thu nhập (#48cc90) trên background.paper",
-    fg: "#48cc90",
+    name: "Màu Thu nhập trên background.paper",
+    fg: theme.income,
     bg: theme.bgPaper,
     req: 4.5,
     required: true,
   },
   {
     category: "Màu ngữ nghĩa làm CHỮ",
-    name: "Màu Thu nhập (#48cc90) trên background.default",
-    fg: "#48cc90",
+    name: "Màu Thu nhập trên background.default",
+    fg: theme.income,
     bg: theme.bgDefault,
     req: 4.5,
     required: true,
@@ -233,16 +223,16 @@ const testPairs = [
   },
   {
     category: "Màu ngữ nghĩa làm CHỮ",
-    name: "Màu Cảnh báo (#faad14) trên background.paper",
-    fg: "#faad14",
+    name: "Màu Cảnh báo trên background.paper",
+    fg: theme.warning,
     bg: theme.bgPaper,
     req: 4.5,
     required: true,
   },
   {
     category: "Màu ngữ nghĩa làm CHỮ",
-    name: "Màu Cảnh báo (#faad14) trên background.default",
-    fg: "#faad14",
+    name: "Màu Cảnh báo trên background.default",
+    fg: theme.warning,
     bg: theme.bgDefault,
     req: 4.5,
     required: true,
@@ -257,15 +247,15 @@ const testPairs = [
   },
   {
     category: "Màu ngữ nghĩa làm CHỮ",
-    name: "Màu Sắp vượt hạn mức Tailwind (#f59e0b) trên background.paper",
-    fg: "#f59e0b",
+    name: "Màu Sắp vượt hạn mức Tailwind trên background.paper",
+    fg: theme.warning,
     bg: theme.bgPaper,
     req: 4.5,
     required: true,
   },
   {
     category: "Màu ngữ nghĩa làm CHỮ",
-    name: "Màu Thu nhập / Status OK (#48cc90) trên bgCard (#121212)",
+    name: "Màu Thu nhập / Status OK (#48cc90) trên bgCard",
     fg: theme.statusOk,
     bg: theme.bgCard,
     req: 4.5,
@@ -273,7 +263,7 @@ const testPairs = [
   },
   {
     category: "Màu ngữ nghĩa làm CHỮ",
-    name: "Màu Chi tiêu / Status Danger (#ff8285) trên bgCard (#121212)",
+    name: "Màu Chi tiêu / Status Danger (#ff8285) trên bgCard",
     fg: theme.statusDanger,
     bg: theme.bgCard,
     req: 4.5,
@@ -281,7 +271,7 @@ const testPairs = [
   },
   {
     category: "Màu ngữ nghĩa làm CHỮ",
-    name: "Màu Cảnh báo / Status Warning (#faad14) trên bgCard (#121212)",
+    name: "Màu Cảnh báo / Status Warning (#faad14) trên bgCard",
     fg: theme.statusWarning,
     bg: theme.bgCard,
     req: 4.5,
@@ -289,7 +279,7 @@ const testPairs = [
   },
   {
     category: "Màu ngữ nghĩa làm CHỮ",
-    name: "Màu Trung tính / Status Neutral (#9e9e9e) trên bgCard (#121212)",
+    name: "Màu Trung tính / Status Neutral (#9e9e9e) trên bgCard",
     fg: theme.statusNeutral,
     bg: theme.bgCard,
     req: 4.5,
@@ -299,18 +289,18 @@ const testPairs = [
   // --- D. Text in Status Chips (Alpha 0.15 over Paper) ---
   {
     category: "Chữ trong Status Chip",
-    name: "Chữ xanh (#48cc90) trong chip mờ rgba(72,204,144,0.15) trên paper",
-    fg: "#48cc90",
-    bg: "rgba(72, 204, 144, 0.15)",
+    name: "Chữ xanh trong chip mờ rgba(72,204,144,0.15) trên paper",
+    fg: theme.income,
+    bg: theme.success12,
     baseBg: theme.bgPaper,
     req: 4.5,
     required: true,
   },
   {
     category: "Chữ trong Status Chip",
-    name: "Chữ cam (#faad14) trong chip mờ rgba(250,173,20,0.15) trên paper",
-    fg: "#faad14",
-    bg: "rgba(250, 173, 20, 0.15)",
+    name: "Chữ cam trong chip mờ rgba(250,173,20,0.15) trên paper",
+    fg: theme.warning,
+    bg: theme.warning12,
     baseBg: theme.bgPaper,
     req: 4.5,
     required: true,
@@ -319,16 +309,16 @@ const testPairs = [
     category: "Chữ trong Status Chip",
     name: "Chữ đỏ (theme.error) trong chip mờ rgba(255,130,133,0.15) trên paper",
     fg: theme.error,
-    bg: "rgba(255, 130, 133, 0.15)",
+    bg: theme.error12,
     baseBg: theme.bgPaper,
     req: 4.5,
     required: true,
   },
   {
     category: "Chữ trong Status Chip",
-    name: "Chữ xanh (#48cc90) trong chip mờ rgba(0,134,58,0.2) trên paper",
-    fg: "#48cc90",
-    bg: "rgba(0, 134, 58, 0.2)",
+    name: "Chữ xanh trong chip mờ rgba(0,134,58,0.2) trên paper",
+    fg: theme.income,
+    bg: theme.primary12,
     baseBg: theme.bgPaper,
     req: 4.5,
     required: true,
@@ -338,8 +328,8 @@ const testPairs = [
   {
     category: "Điều hướng & Tabs",
     name: "Chữ tab / link chưa chọn (rgba(255,255,255,0.7)) trên AppDrawer bg",
-    fg: "rgba(255, 255, 255, 0.7)",
-    bg: "rgba(13, 14, 18, 0.85)",
+    fg: theme.textSecondary,
+    bg: theme.bgSidebar,
     baseBg: theme.bgDefault,
     req: 4.5,
     required: true,
@@ -356,9 +346,9 @@ const testPairs = [
   // --- F. Input Fields ---
   {
     category: "Ô nhập liệu (Input)",
-    name: "Placeholder input (rgba(255, 255, 255, 0.5)) trên input bg",
-    fg: "rgba(255, 255, 255, 0.5)",
-    bg: "rgba(255, 255, 255, 0.02)",
+    name: "Placeholder trên ô nhập liệu",
+    fg: theme.textSecondary,
+    bg: theme.bgCard,
     baseBg: theme.bgDefault,
     req: 4.5,
     required: true,
@@ -373,16 +363,16 @@ const testPairs = [
   },
   {
     category: "Ô nhập liệu (Input)",
-    name: "Error text (#f44336) trên background.default",
-    fg: "#f44336",
+    name: "Error text trên background.default",
+    fg: theme.error,
     bg: theme.bgDefault,
     req: 4.5,
     required: true,
   },
   {
     category: "Ô nhập liệu (Input)",
-    name: "Link đăng ký / đăng nhập (#4caf50) trên background.default",
-    fg: "#4caf50",
+    name: "Link đăng ký / đăng nhập trên background.default",
+    fg: theme.primary,
     bg: theme.bgDefault,
     req: 4.5,
     required: true,
@@ -391,33 +381,37 @@ const testPairs = [
   // --- G. Alerts / Snackbars ---
   {
     category: "Alert & Thông báo",
-    name: "Chữ Alert Error (#fdeded trên #5f2120)",
-    fg: "#fdeded",
-    bg: "#5f2120",
+    name: "Chữ Alert Error",
+    fg: theme.error,
+    bg: theme.error12,
+    baseBg: theme.bgPaper,
     req: 4.5,
     required: true,
   },
   {
     category: "Alert & Thông báo",
-    name: "Chữ Alert Warning (#fff4e5 trên #663c00)",
-    fg: "#fff4e5",
-    bg: "#663c00",
+    name: "Chữ Alert Warning",
+    fg: theme.warning,
+    bg: theme.warning12,
+    baseBg: theme.bgPaper,
     req: 4.5,
     required: true,
   },
   {
     category: "Alert & Thông báo",
-    name: "Chữ Alert Info (#e5f6fd trên #014361)",
-    fg: "#e5f6fd",
-    bg: "#014361",
+    name: "Chữ Alert Info",
+    fg: theme.info,
+    bg: theme.info12,
+    baseBg: theme.bgPaper,
     req: 4.5,
     required: true,
   },
   {
     category: "Alert & Thông báo",
-    name: "Chữ Alert Success (#edf7ed trên #1e4620)",
-    fg: "#edf7ed",
-    bg: "#1e4620",
+    name: "Chữ Alert Success",
+    fg: theme.success,
+    bg: theme.success12,
+    baseBg: theme.bgPaper,
     req: 4.5,
     required: true,
   },
@@ -425,18 +419,18 @@ const testPairs = [
   // --- H. DataGrid ---
   {
     category: "Bảng DataGrid",
-    name: "Chữ hàng hover (#ffffff trên rgba(255,255,255,0.03))",
-    fg: "#ffffff",
-    bg: "rgba(255, 255, 255, 0.03)",
+    name: "Chữ hàng hover)",
+    fg: theme.textPrimary,
+    bg: mutedSurface,
     baseBg: theme.bgDefault,
     req: 4.5,
     required: true,
   },
   {
     category: "Bảng DataGrid",
-    name: "Chữ hàng selected (#ffffff trên rgba(255,255,255,0.05))",
-    fg: "#ffffff",
-    bg: "rgba(255, 255, 255, 0.05)",
+    name: "Chữ hàng selected)",
+    fg: theme.textPrimary,
+    bg: theme.primary12,
     baseBg: theme.bgDefault,
     req: 4.5,
     required: true,
@@ -469,7 +463,7 @@ const testPairs = [
   },
   {
     category: "Biểu đồ ApexCharts",
-    name: "Tooltip custom text (#aaa) trên tooltip bg (#161616)",
+    name: "Tooltip custom text (#aaa) trên tooltip bg",
     fg: "#aaaaaa",
     bg: "#161616",
     req: 4.5,
@@ -477,47 +471,47 @@ const testPairs = [
   },
   {
     category: "Biểu đồ ApexCharts",
-    name: "Màu Chart 1 (#60A5FA) trên bgCard (#121212)",
-    fg: "#60A5FA",
+    name: "Màu Chart 1 (#60A5FA) trên bgCard",
+    fg: chart[0],
     bg: theme.bgCard,
     req: 3.0,
     required: true,
   },
   {
     category: "Biểu đồ ApexCharts",
-    name: "Màu Chart 2 (#A78BFA) trên bgCard (#121212)",
-    fg: "#A78BFA",
+    name: "Màu Chart 2 (#A78BFA) trên bgCard",
+    fg: chart[1],
     bg: theme.bgCard,
     req: 3.0,
     required: true,
   },
   {
     category: "Biểu đồ ApexCharts",
-    name: "Màu Chart 3 (#22D3EE) trên bgCard (#121212)",
-    fg: "#22D3EE",
+    name: "Màu Chart 3 (#22D3EE) trên bgCard",
+    fg: chart[2],
     bg: theme.bgCard,
     req: 3.0,
     required: true,
   },
   {
     category: "Biểu đồ ApexCharts",
-    name: "Màu Chart 4 (#F472B6) trên bgCard (#121212)",
-    fg: "#F472B6",
+    name: "Màu Chart 4 (#F472B6) trên bgCard",
+    fg: chart[3],
     bg: theme.bgCard,
     req: 3.0,
     required: true,
   },
   {
     category: "Biểu đồ ApexCharts",
-    name: "Màu Chart 5 (#94A3B8) trên bgCard (#121212)",
-    fg: "#94A3B8",
+    name: "Màu Chart 5 (#94A3B8) trên bgCard",
+    fg: chart[4],
     bg: theme.bgCard,
     req: 3.0,
     required: true,
   },
   {
     category: "Biểu đồ ApexCharts",
-    name: "Màu Chart Khác / Neutral (#6B7280) trên bgCard (#121212)",
+    name: "Màu Chart Khác / Neutral (#6B7280) trên bgCard",
     fg: "#6B7280",
     bg: theme.bgCard,
     req: 3.0,
@@ -527,7 +521,7 @@ const testPairs = [
   // --- J. Non-text Contrast (Graphics & UI Components >= 3:1) ---
   {
     category: "Phi văn bản (Non-text)",
-    name: "Viền OutlinedInput (#2b2b2b) trên background.default (#080808)",
+    name: "Viền OutlinedInput (#2b2b2b) trên background.default",
     fg: theme.inputBorder,
     bg: theme.bgDefault,
     req: 3.0,
@@ -535,7 +529,7 @@ const testPairs = [
   },
   {
     category: "Phi văn bản (Non-text)",
-    name: "Viền OutlinedInput Hover (#444444) trên background.default (#080808)",
+    name: "Viền OutlinedInput Hover (#444444) trên background.default",
     fg: theme.inputBorderHover,
     bg: theme.bgDefault,
     req: 3.0,
@@ -543,7 +537,7 @@ const testPairs = [
   },
   {
     category: "Phi văn bản (Non-text)",
-    name: "Viền OutlinedInput Focus (#00863A) trên background.default (#080808)",
+    name: "Viền OutlinedInput Focus (#00863A) trên background.default",
     fg: theme.inputBorderFocus,
     bg: theme.bgDefault,
     req: 3.0,
@@ -551,42 +545,42 @@ const testPairs = [
   },
   {
     category: "Phi văn bản (Non-text)",
-    name: "Track LinearProgress (theme.linearProgressTrack) trên paper (#2b2b2b)",
-    fg: theme.linearProgressTrack,
-    bg: theme.bgPaper,
+    name: "Vạch tiến độ trên rãnh LinearProgress",
+    fg: theme.income,
+    bg: theme.linearProgressTrack,
     req: 3.0,
     required: true,
   },
   {
     category: "Phi văn bản (Non-text)",
-    name: "Fill LinearProgress Normal (#48cc90) trên track",
-    fg: "#48cc90",
-    bg: "rgba(255, 255, 255, 0.08)",
+    name: "Fill LinearProgress Normal trên track",
+    fg: theme.income,
+    bg: theme.linearProgressTrack,
     baseBg: theme.bgPaper,
     req: 3.0,
     required: true,
   },
   {
     category: "Phi văn bản (Non-text)",
-    name: "Fill LinearProgress Danger (#f25659) trên track",
-    fg: "#f25659",
-    bg: "rgba(255, 255, 255, 0.08)",
+    name: "Fill LinearProgress Danger trên track",
+    fg: theme.error,
+    bg: theme.linearProgressTrack,
     baseBg: theme.bgPaper,
     req: 3.0,
     required: true,
   },
   {
     category: "Phi văn bản (Non-text)",
-    name: "Đường cảnh báo an toàn ApexCharts (#faad14) trên chart bg (#080808)",
-    fg: "#faad14",
+    name: "Đường cảnh báo an toàn ApexCharts (#faad14) trên chart bg",
+    fg: theme.warning,
     bg: theme.bgDefault,
     req: 3.0,
     required: true,
   },
   {
     category: "Phi văn bản (Non-text)",
-    name: "Đường cảnh báo cạn quỹ ApexCharts (#f25659) trên chart bg (#080808)",
-    fg: "#f25659",
+    name: "Đường cảnh báo cạn quỹ ApexCharts (#f25659) trên chart bg",
+    fg: theme.error,
     bg: theme.bgDefault,
     req: 3.0,
     required: true,
@@ -595,59 +589,59 @@ const testPairs = [
   // --- K. Sidebar Navigation (WCAG 2.2 AA) ---
   {
     category: "Thanh điều hướng Sidebar",
-    name: "Chữ mục chưa chọn (#9e9e9e) trên nền sidebar (#0d0e12)",
+    name: "Chữ mục chưa chọn (#9e9e9e) trên nền sidebar",
     fg: theme.textSecondary,
-    bg: "#0d0e12",
+    bg: theme.bgSidebar,
     req: 4.5,
     required: true,
   },
   {
     category: "Thanh điều hướng Sidebar",
-    name: "Chữ mục đang chọn (#48cc90) trên nền mục active (rgba(0,134,58,0.14))",
-    fg: "#48cc90",
-    bg: "rgba(0, 134, 58, 0.14)",
-    baseBg: "#0d0e12",
+    name: "Chữ mục đang chọn trên nền mục active (rgba(0,134,58,0.14))",
+    fg: theme.income,
+    bg: theme.primary12,
+    baseBg: theme.bgSidebar,
     req: 4.5,
     required: true,
   },
   {
     category: "Thanh điều hướng Sidebar",
-    name: "Chỉ báo mục đang chọn (#48cc90) trên nền sidebar (#0d0e12)",
-    fg: "#48cc90",
-    bg: "#0d0e12",
+    name: "Chỉ báo mục đang chọn (#48cc90) trên nền sidebar",
+    fg: theme.income,
+    bg: theme.bgSidebar,
     req: 3.0,
     required: true,
   },
   {
     category: "Thanh điều hướng Sidebar",
-    name: "Icon/Chữ nút thu gọn bình thường (#9e9e9e) trên nền sidebar (#0d0e12)",
+    name: "Icon/Chữ nút thu gọn bình thường (#9e9e9e) trên nền sidebar",
     fg: theme.textSecondary,
-    bg: "#0d0e12",
+    bg: theme.bgSidebar,
     req: 3.0,
     required: true,
   },
   {
     category: "Thanh điều hướng Sidebar",
-    name: "Icon nút hamburger trên nền thanh trên (#e0e0e0 trên #0d0e12)",
-    fg: "#e0e0e0",
-    bg: "#0d0e12",
+    name: "Icon nút hamburger trên nền thanh trên",
+    fg: theme.textSecondary,
+    bg: theme.bgSidebar,
     req: 3.0,
     required: true,
   },
   {
     category: "Thanh điều hướng Sidebar",
-    name: "Icon nút hamburger khi hover (#ffffff trên nền hover)",
-    fg: "#ffffff",
-    bg: "rgba(255, 255, 255, 0.06)",
-    baseBg: "#0d0e12",
+    name: "Icon nút hamburger khi hover",
+    fg: theme.textPrimary,
+    bg: mutedSurface,
+    baseBg: theme.bgSidebar,
     req: 3.0,
     required: true,
   },
   {
     category: "Thanh điều hướng Sidebar",
-    name: "Vòng focus nút hamburger (#00863A trên #0d0e12)",
+    name: "Vòng focus nút hamburger",
     fg: theme.primary,
-    bg: "#0d0e12",
+    bg: theme.bgSidebar,
     req: 3.0,
     required: true,
   },
@@ -797,20 +791,6 @@ function runContrastChecks() {
   }
 
   console.log("\n=========================================================================================");
-  console.log("            BẢNG SO SÁNH TRƯỚC VÀ SAU KHI CHUẨN HÓA MÀU (BEFORE / AFTER)                 ");
-  console.log("=========================================================================================");
-  console.log(" Token / Phần tử                 | Trước (Tỷ lệ)     | Sau (Tỷ lệ)       | Đánh giá WCAG");
-  console.log("-----------------------------------------------------------------------------------------");
-  console.log(" text.secondary trên Paper       | #8a8a8a (4.10:1)  | #9e9e9e (5.37:1)  | ✅ ĐẠT (>= 4.5:1)");
-  console.log(" Màu Chi tiêu trên Paper         | #f25659 (4.21:1)  | #ff8285 (5.92:1)  | ✅ ĐẠT (>= 4.5:1)");
-  console.log(" Chữ đỏ trong chip mờ trên Paper | #f25659 (3.53:1)  | #ff8285 (4.57:1)  | ✅ ĐẠT (>= 4.5:1)");
-  console.log(" Viền OutlinedInput trên Default | #2b2b2b (1.41:1)  | #5e5e5e (3.09:1)  | ✅ ĐẠT (>= 3.0:1)");
-  console.log(" Viền OutlinedInput Hover        | #444444 (2.06:1)  | #777777 (4.45:1)  | ✅ ĐẠT (>= 3.0:1)");
-  console.log(" Track LinearProgress trên Paper | rgba(0.08)(1.28:1)| rgba(0.36)(3.16:1)| ✅ ĐẠT (>= 3.0:1)");
-  console.log(" Nhãn trục x/y & chú giải Chart  | #616161 (2.29:1)  | #9e9e9e (5.37:1)  | ✅ ĐẠT (>= 4.5:1)");
-  console.log("-----------------------------------------------------------------------------------------");
-
-  console.log("\n=========================================================================================");
   console.log(` TỔNG KẾT: ${totalCount} cặp đo | ĐẠT: ${passCount} | KHÔNG ĐẠT: ${failCount} (Bắt buộc không đạt: ${requiredFails})`);
   console.log("=========================================================================================\n");
 
@@ -819,7 +799,7 @@ function runContrastChecks() {
     console.error("Vui lòng xem báo cáo chi tiết trong ACCESSIBILITY_AUDIT.md để chuẩn hóa giá trị màu.\n");
     process.exit(1);
   } else {
-    console.log("[THÀNH CÔNG] Tất cả các cặp kiểm tra đều đạt chuẩn WCAG 2.2 AA!\n");
+    console.log("[THÀNH CÔNG] Tất cả cặp đo bắt buộc trong bộ kiểm tra độ tương phản đều đạt ngưỡng.\n");
     process.exit(0);
   }
 }

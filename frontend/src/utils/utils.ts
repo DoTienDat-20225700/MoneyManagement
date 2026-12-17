@@ -1,6 +1,4 @@
 import {
-  BarChartRangeOptions,
-  BarChartRangeType,
   PieChartRangeOptions,
   PieChartRangeType,
 } from "../enums/Enums";
@@ -48,7 +46,7 @@ export function parseCurrencyInput(value: string): string {
   return cleaned.endsWith(".") ? cleaned.slice(0, -1) : cleaned;
 }
 
-export function getStartDate(range: BarChartRangeType | PieChartRangeType) {
+export function getStartDate(range: PieChartRangeType) {
   const today = new Date();
 
   const startDate = new Date(
@@ -58,30 +56,6 @@ export function getStartDate(range: BarChartRangeType | PieChartRangeType) {
   );
 
   return startDate;
-}
-
-export function barRangeOptionMask(
-  option: BarChartRangeType,
-  lang?: "vi" | "en"
-) {
-  if (lang === "vi") {
-    switch (option) {
-      case BarChartRangeOptions.LastMonth:
-        return "Tháng trước";
-      case BarChartRangeOptions.LastWeek:
-        return "Tuần trước";
-      case BarChartRangeOptions.LastTwoWeeks:
-        return "2 tuần trước";
-    }
-  }
-  switch (option) {
-    case BarChartRangeOptions.LastMonth:
-      return "Last month";
-    case BarChartRangeOptions.LastWeek:
-      return "Last week";
-    case BarChartRangeOptions.LastTwoWeeks:
-      return "Last two weeks";
-  }
 }
 
 export function pieRangeOptionMask(
@@ -105,5 +79,12 @@ export function pieRangeOptionMask(
       return "Last 90 days";
     case PieChartRangeOptions.Last180Days:
       return "Last 180 days";
+  }
+}
+
+/** ApexCharts renders its scrolling legend without a keyboard focus target. */
+export function focusableChartLegend({ el }: { el: HTMLElement }) {
+  for (const legend of el.querySelectorAll<HTMLElement>(".apexcharts-legend")) {
+    legend.tabIndex = 0;
   }
 }

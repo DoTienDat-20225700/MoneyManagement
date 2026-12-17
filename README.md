@@ -144,6 +144,17 @@ cd frontend
 npm run test:e2e
 ```
 
+Bộ E2E chính bao gồm các ca axe-core cho màn hình xác thực, dữ liệu tài chính, trang lỗi và bố cục hẹp. Báo cáo độ tương phản từ theme và các ca đặt lại mật khẩu có lệnh riêng.
+
+```bash
+npm run a11y:contrast
+npm run test:a11y
+npm run test:e2e -- e2e/accessibility.spec.ts
+npm run test:password-reset
+```
+
+Các ca chụp ảnh dùng API cục bộ và dữ liệu kiểm thử. Mặc định ảnh được lưu ở `docs/graduation_defense/screenshots`. Đặt `E2E_SCREENSHOTS_DIR` nếu cần xuất ảnh vào thư mục tạm.
+
 Kiểm tra TypeScript cho toàn bộ E2E và cấu hình Playwright:
 
 ```bash
@@ -160,7 +171,8 @@ npm run test:e2e:ui
 #### Thông tin môi trường E2E:
 - **Hạ tầng cổng độc lập**: Quá trình chạy test E2E hoàn toàn tự động khởi động và cô lập trên cổng riêng, không gây xung đột với môi trường dev thông thường:
   - **Backend E2E**: `http://127.0.0.1:8001` (Sử dụng cấu hình `backend/hubSettings/settings_e2e.py` và cơ sở dữ liệu riêng `backend/db_e2e.sqlite3`). Tự động `migrate` và `seed_demo --reset --yes` trước khi chạy.
-  - **Frontend E2E**: `http://localhost:5174` (Khởi chạy Vite với `VITE_API_URL=http://127.0.0.1:8001/api`).
+  - **Frontend E2E**: `http://localhost:5174` (Khởi chạy Vite với `VITE_API_URL=http://localhost:8001/api`).
+  - Khi các cổng mặc định đang được dùng, đặt `E2E_FRONTEND_PORT` và `E2E_BACKEND_PORT` để chọn cổng khác. Dùng `E2E_DB_PATH` để cấp một tệp SQLite riêng cho lần chạy đó.
 - **Tài khoản Demo E2E (Mật khẩu chung: `Demo@12345`)**:
   - `demo@moneymanagement.local`: **Kịch bản Rủi ro** (Ngân sách Mua sắm vượt hạn mức 125%, có nợ quá hạn, dự báo dòng tiền 30 ngày ở mức `CRITICAL` và chạm đáy âm).
   - `demo.safe@moneymanagement.local`: **Kịch bản An toàn** (Chi tiêu dưới 60% hạn mức, hợp đồng vay nợ đúng hạn, dự báo dòng tiền luôn ở mức `SAFE`).

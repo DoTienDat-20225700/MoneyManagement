@@ -8,9 +8,9 @@
 >
 > **Đơn vị:** Đại học Bách Khoa Hà Nội (HUST)
 >
-> **Ngày cập nhật** 15/12/2026
+> **Ngày cập nhật** 17/12/2026
 >
-> **Phạm vi** Mã ứng dụng tại commit `bd0974e0` của nhánh `develop`, kiểm thử và ảnh minh họa cục bộ.
+> **Phạm vi** Giao diện nền sáng của MoneyManager, kiểm thử cục bộ và ảnh minh họa từ dữ liệu kiểm thử.
 >
 > **Thời gian đọc ước tính:** 5–7 phút.
 
@@ -21,7 +21,7 @@ Các luồng nghiệp vụ chính đã được xây dựng và có kiểm thử
 | Bài toán | Chức năng trong hệ thống |
 |---|---|
 | Nguồn tiền phân tán, khó theo dõi số dư | Chọn ví đang xem, tạo ví thường/ví tiết kiệm/thẻ tín dụng, chuyển tiền liên ví và thanh toán thẻ. |
-| Tốn thời gian ghi chép giao dịch | Thêm/sửa/xóa và tìm kiếm giao dịch; giao dịch định kỳ; nhập ảnh/PDF biên lai, xem trước kết quả trích xuất trước khi lưu. |
+| Tốn thời gian ghi chép giao dịch | Thêm, sửa, xóa giao dịch và lọc theo loại, danh mục, ngày. Có giao dịch định kỳ và nhập ảnh hoặc PDF biên lai với bước xem trước và chọn danh mục cho từng tệp. |
 | Khó kiểm soát hạn mức và mục tiêu tài chính | Ngân sách theo danh mục, cảnh báo và gợi ý tái cân bằng; kế hoạch tiết kiệm, đóng góp; công nợ và thanh toán từng phần. |
 | Cần tổng hợp quá khứ và ước lượng tương lai | Báo cáo thu chi, xuất Excel/PDF và dự báo dòng tiền 30/60/90 ngày với dải bất định ước lượng. |
 | Quản lý tài khoản và dữ liệu cá nhân | Quên/đặt lại mật khẩu, cấu hình chu kỳ tháng bắt đầu từ ngày 1–28, sao lưu/khôi phục JSON và xóa tài khoản. |
@@ -132,18 +132,18 @@ Bộ 24 mẫu được sinh bằng mã, mô phỏng sáu ngân hàng/ví với b
 
 Phép đo chạy cục bộ trên macOS x86_64 với Python 3.10.7 và Tesseract 5.5.1. Cần thêm ảnh chụp độc lập để đo độ chính xác ngoài bộ mẫu sinh. Giao diện cho phép sửa tiêu đề, số tiền, ngày và xác nhận trước khi lưu cả lô.
 
-## 5. Kiểm chứng cục bộ ngày 15/12/2026
+## 5. Kiểm chứng cục bộ ngày 17/12/2026
 
 | Kiểm tra | Kết quả |
 |---|---|
 | Migration check | Không có thay đổi model thiếu migration |
-| Backend SQLite | 300 ca được thu thập, 287 đạt và 13 bỏ qua |
-| Backend PostgreSQL 15 | 300 ca được thu thập, 299 đạt và 1 bỏ qua |
+| Backend SQLite | 301 ca được thu thập, 288 đạt và 13 bỏ qua |
+| Backend PostgreSQL 15 | 301 ca được thu thập, 300 đạt và 1 bỏ qua |
 | TypeScript E2E, ESLint và production build | Đạt |
-| Kiểm tra khả năng truy cập tự động | 19/19 đạt |
-| Playwright toàn bộ | 51/51 đạt, gồm 41 ca chức năng hoặc hợp đồng và 10 ca chụp ảnh |
+| Kiểm tra khả năng truy cập tự động | 19/19 ca Node.js, 61/61 cặp màu bắt buộc và 5/5 ca axe-core |
+| Playwright toàn bộ | 61/61 đạt, gồm 46 ca chức năng hoặc hợp đồng, 5 ca axe-core và 10 ca chụp ảnh |
 | Playwright khôi phục mật khẩu | 4/4 đạt với hộp thư tệp tạm |
-| Tổng duyệt bản build Docker Compose | Database PostgreSQL mới, tạo được dữ liệu demo. Đăng nhập, ghi giao dịch, lưu biên lai đã sửa, xem dự báo 30 ngày và xuất Excel/PDF thành công. |
+| Tổng duyệt Docker Compose ngày 15/12/2026 | Database PostgreSQL mới, tạo được dữ liệu demo. Đăng nhập, ghi giao dịch, lưu biên lai đã sửa, xem dự báo 30 ngày và xuất Excel/PDF thành công. |
 
 Các ca kiểm tra khóa dòng chạy trên PostgreSQL. Bộ ảnh cục bộ dùng SQLite và dữ liệu thử. Hộp thư phục hồi mật khẩu lưu ra tệp tạm.
 

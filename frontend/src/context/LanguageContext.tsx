@@ -38,6 +38,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     dayjs.locale(language);
+    document.documentElement.lang = language;
   }, [language]);
 
   const t = (key: TranslationKey, params?: Record<string, string | number>): string => {

@@ -1,30 +1,14 @@
 # Báo cáo Kiểm thử Tiếp cận (ACCESSIBILITY_AUDIT.md) - MoneyManager
 
-## 1. Mục tiêu & Tiêu chuẩn Kiểm định
-Kiểm định toàn diện thành phần điều hướng Sidebar mới theo tiêu chuẩn **WCAG 2.2 Cấp độ AA** (Web Content Accessibility Guidelines 2.2 Level AA).
+## 1. Phạm vi
 
----
+Tài liệu ghi lại các kiểm tra khả năng tiếp cận của giao diện sáng MoneyManager. Bộ đo màu kiểm tra các cặp màu bắt buộc theo WCAG 2.2 AA. Các ca Playwright kiểm tra hành vi của giao diện trong trình duyệt và tập trung vào những thao tác đã mô tả trong từng ca.
 
-## 2. Kết quả Đo lường Độ tương phản Màu (WCAG 1.4.3 & 1.4.11)
-Kết quả trích xuất trực tiếp từ bộ công cụ kiểm thử tự động `npm run a11y:contrast`:
+## 2. Độ tương phản
 
-| Thành phần / Cặp màu kiểm tra | Màu tiền cảnh (FG) | Màu hậu cảnh (BG) | Tỷ lệ đo được | Yêu cầu WCAG | Trạng thái |
-|---|---|---|---|---|---|
-| **Chữ mục chưa chọn** trên nền Sidebar | `#9e9e9e` | `#0d0e12` | **7.20 : 1** | >= 4.5 : 1 (AA Chữ nhỏ) | ✅ ĐẠT (Đạt cả AAA) |
-| **Chữ mục đang chọn** trên nền active | `#48cc90` | `rgba(0,134,58,0.14)` trên `#0d0e12` | **8.43 : 1** | >= 4.5 : 1 (AA Chữ nhỏ) | ✅ ĐẠT (Đạt cả AAA) |
-| **Chỉ báo mục đang chọn (Indicator bar)** | `#48cc90` | `#0d0e12` | **9.48 : 1** | >= 3.0 : 1 (UI Component) | ✅ ĐẠT |
-| **Icon nút hamburger trên thanh trên** | `#e0e0e0` | `#0d0e12` | **14.61 : 1** | >= 3.0 : 1 (UI Component) | ✅ ĐẠT (Đạt cả AAA) |
-| **Icon nút hamburger khi hover** | `#ffffff` | `rgba(255,255,255,0.06)` trên `#0d0e12` | **16.99 : 1** | >= 3.0 : 1 (UI Component) | ✅ ĐẠT |
-| **Vòng focus nút hamburger (`:focus-visible`)** | `#00863A` | `#0d0e12` | **4.11 : 1** | >= 3.0 : 1 (Focus Indicator) | ✅ ĐẠT |
-| **Chữ `text.secondary` trên thẻ `bgCard`** | `#9e9e9e` | `#121212` | **6.67 : 1** | >= 4.5 : 1 (AA Chữ nhỏ) | ✅ ĐẠT |
-| **Chữ cảnh báo `error.main` trên `bgCard`** | `#ff8285` | `#121212` | **7.47 : 1** | >= 4.5 : 1 (AA Chữ nhỏ) | ✅ ĐẠT |
-| **Chữ thu nhập `success.main` trên `bgCard`** | `#48cc90` | `#121212` | **8.78 : 1** | >= 4.5 : 1 (AA Chữ nhỏ) | ✅ ĐẠT |
-| **Các màu biểu đồ Chart (1-5) trên `bgCard`** | `#60A5FA`..`#94A3B8` | `#121212` | **6.89:1 - 10.15:1** | >= 3.0 : 1 (Graphical Object) | ✅ ĐẠT |
-| **Màu biểu đồ Khác (`#6B7280`) trên `bgCard`** | `#6B7280` | `#121212` | **3.88 : 1** | >= 3.0 : 1 (Graphical Object) | ✅ ĐẠT |
-| **Viền controls OutlinedInput** | `#5e5e5e` | `#080808` | **3.09 : 1** | >= 3.0 : 1 (UI Border) | ✅ ĐẠT |
-| **Track LinearProgress** | `rgba(255,255,255,0.36)` | `#2b2b2b` | **3.32 : 1** | >= 3.0 : 1 (Graphical Object) | ✅ ĐẠT |
+Chạy `npm run a11y:contrast` trong thư mục `frontend`. Công cụ đọc màu từ theme hiện hành, kiểm tra ngưỡng 4,5:1 cho chữ thông thường và 3:1 cho viền trường nhập, chỉ báo focus và đường biểu đồ.
 
-> **Tổng kết bộ test tương phản**: Đạt **63 / 63** cặp kiểm tra (0 lỗi, 100% đạt chuẩn WCAG 2.2 AA).
+Ở lần chạy hiện tại, 61/61 cặp bắt buộc đạt ngưỡng. Hai cặp còn lại đo trạng thái vô hiệu và thuộc ngoại lệ của WCAG 1.4.3. Kết quả này phản ánh các cặp màu trong công cụ. Việc đánh giá toàn bộ WCAG còn cần kiểm tra nội dung động, công nghệ hỗ trợ và các tình huống sử dụng thực tế.
 
 ### 2.1. Đảm bảo Không Sử dụng Màu sắc Đơn độc (Use of Color - SC 1.4.1)
 - **Số tiền**: Chi tiêu mang dấu trừ `-` kèm tiền tệ `đ`; thu nhập mang dấu cộng `+`.
@@ -38,7 +22,7 @@ Kết quả trích xuất trực tiếp từ bộ công cụ kiểm thử tự �
 
 ### 3.1. Phím tắt bỏ qua khối điều hướng (Bypass Blocks - SC 2.4.1)
 - **Cơ chế**: Thêm phần tử Skip Link `<Box component="a" href="#main-content">` nằm ngay đầu cây DOM.
-- **Hành vi**: Mặc định ẩn ở vị trí `top: -100px`. Khi người dùng nhấn `Tab`, phần tử trượt xuống vị trí `top: 16px, left: 16px`, nền xanh `#00863A`, viền focus trắng 2px. Khi nhấn `Enter`, focus chuyển thẳng vào `<main id="main-content">` (được gắn `tabIndex={-1}`).
+- **Hành vi**: Mặc định ẩn ở vị trí `top: -100px`. Khi người dùng nhấn `Tab`, phần tử trượt xuống vị trí `top: 16px, left: 16px`, nền xanh rêu, viền focus 2 px. Khi nhấn `Enter`, focus chuyển thẳng vào `<main id="main-content">` (được gắn `tabIndex={-1}`).
 
 ### 3.2. Cấu trúc ngữ nghĩa & Vùng điều hướng (Info and Relationships - SC 1.3.1)
 - Thành phần sidebar và mobile drawer được đánh dấu bằng thẻ HTML5 ngữ nghĩa `<nav>`.
@@ -106,27 +90,16 @@ Kết quả trích xuất trực tiếp từ bộ công cụ kiểm thử tự �
 
 ---
 
-## 4. Kết quả Thực thi Unit Test Tự động
-Bộ test Node.js tích hợp sẵn (`node --test scripts/contrast.test.mjs`):
-- `✔ Contrast Math - Standard boundary calculations`
-- `✔ Color Token: text.secondary (#9e9e9e) meets WCAG 2.2 AA (>= 4.5:1)`
-- `✔ Color Token: error.main / Expense red (#ff8285) meets WCAG 2.2 AA (>= 4.5:1)`
-- `✔ UI Component: OutlinedInput border (#5e5e5e) meets WCAG 2.2 Non-text contrast (>= 3.0:1)`
-- `✔ Graphical Object: LinearProgress track (rgba(255,255,255,0.36)) meets WCAG 2.2 (>= 3.0:1)`
-- `✔ Focus Indicator: :focus-visible outline (#00863A) meets WCAG 2.2 AA non-text contrast (>= 3.0:1)`
-- `✔ Reduced Motion (WCAG 2.3.3): matchMedia event listener lifecycle & fallback logic`
-- `✔ Heading Typography (WCAG 1.3.1): Semantic component prop preserves identical computed style`
-- `✔ Sidebar Contrast: Unselected item text (#9e9e9e) on Sidebar (#0d0e12) meets WCAG 2.2 AA (>= 4.5:1)`
-- `✔ Sidebar Contrast: Selected item text (#48cc90) on Active bg over Sidebar meets WCAG 2.2 AA (>= 4.5:1)`
-- `✔ Sidebar Contrast: Active indicator (#48cc90) on Sidebar meets WCAG 2.2 Non-text (>= 3.0:1)`
-- `✔ Sidebar Contrast: Collapse button icon (#9e9e9e) and hover state (#ffffff) meet WCAG 2.2 AA`
-- `✔ Navigation Logic: aria-current matching correctly handles exact root and sub-routes`
-- `✔ Sidebar Contrast: Hamburger button icon (#e0e0e0) and focus outline meet WCAG 2.2 Non-text (>= 3.0:1)`
-- `✔ Navigation State: Default state is OPEN without localStorage read/write`
-- `✔ Route Isolation: AuthRoot and unauthenticated routes do not include AppDrawer`
-- `✔ A11Y-014: Heading hierarchy strictly structured without h1->h5 jump`
-- `✔ A11Y-015: Bulk delete button satisfies WCAG 2.5.3 and includes item count in name and visible label`
-- `✔ A11Y-016: ApexCharts configurations respect prefers-reduced-motion`
+## 4. Chạy lại kiểm tra
 
-**Tổng: 19 kiểm tra Node.js**. Hành vi thu gọn qua nút menu được kiểm tra trong Playwright.
+Trong `frontend`, chạy các lệnh sau.
 
+```bash
+npm run test:a11y
+npm run a11y:contrast
+npm run test:e2e -- e2e/accessibility.spec.ts e2e/interface.spec.ts
+```
+
+Bộ Node.js gồm 19 ca, kiểm tra công thức tương phản, token nền sáng, vùng focus, phân cấp tiêu đề và tùy chọn giảm chuyển động. Axe chạy trực tiếp trên Chromium với các nhóm quy tắc WCAG 2.0, 2.1 và 2.2 cấp A/AA được hỗ trợ. Bộ Playwright kiểm tra các màn chính trên desktop, trang xác thực và bố cục ở 320 px và 390 px. Bộ kiểm tra giao diện xác nhận tiêu đề trang lỗi nhận focus, thông báo 404 có bản dịch, và người dùng có thể tải lại giao dịch sau lỗi dịch vụ.
+
+Hai ảnh kiểm tra trực quan ghi lại [Tổng quan ở 390 px](docs/graduation_defense/screenshots/mobile-overview.png) và [thông báo 404](docs/graduation_defense/screenshots/page-not-found.png).

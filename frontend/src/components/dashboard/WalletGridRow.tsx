@@ -1,11 +1,9 @@
 import ModeEditIcon from "@mui/icons-material/ModeEdit";
 import { Box, Grid, IconButton, Skeleton, Typography } from "@mui/material";
-import { grey } from "@mui/material/colors";
 import { Wallet } from "../../models/Wallet";
 import { paletteTokens } from "../../theme";
 import { formatValue } from "../../utils/utils";
 import { useLanguage } from "../../context/LanguageContext";
-import TransferMoney from "../wallets/TransferMoney";
 
 interface Props {
   wallet?: Wallet;
@@ -27,7 +25,7 @@ function WalletGridRow(props: Props) {
           borderRadius={2}
           padding={3}
           height={"100%"}
-          sx={{ backgroundColor: paletteTokens.bgCard }}
+          sx={{ backgroundColor: "#ecf1e7", borderColor: "#c6d5c3" }}
         >
           <Typography component="h2" variant="body1" mb={1}>
             {t("balance")}
@@ -54,7 +52,7 @@ function WalletGridRow(props: Props) {
               </Typography>
               <IconButton
                 onClick={props.onEditBalance}
-                sx={{ borderRadius: 2, color: grey[500] }}
+                sx={{ borderRadius: 2, color: paletteTokens.textSecondary }}
                 size="small"
                 aria-label={t("edit_balance")}
               >
@@ -62,7 +60,6 @@ function WalletGridRow(props: Props) {
               </IconButton>
             </Box>
           )}
-          {!props.isPending && !props.isError && <Box mt={1.5}><TransferMoney /></Box>}
         </Box>
       </Grid>
       <Grid item xs={12} sm={6} lg={4}>

@@ -41,7 +41,7 @@ export default function ForgotPassword() {
             onClick={() => mutation.mutate(getValues())} sx={{ py: 1.2 }}>
             {mutation.isPending ? t("reset_sending") : seconds > 0 ? t("reset_resend_countdown", { seconds }) : t("reset_resend")}
           </Button>
-          <Button onClick={() => { setSent(false); mutation.reset(); }} sx={{ alignSelf: "center", color: "success.light" }}>
+          <Button onClick={() => { setSent(false); mutation.reset(); }} sx={{ alignSelf: "center", color: "primary.main" }}>
             {t("reset_change_email")}
           </Button>
         </Stack>

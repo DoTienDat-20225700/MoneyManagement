@@ -189,8 +189,8 @@ export default function RebalanceSuggestionDialog({
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ pt: 1 }}>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+      <DialogContent dividers sx={{ pt: 2 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
           {t("rebalance_dialog_desc")}
         </Typography>
 
@@ -200,11 +200,11 @@ export default function RebalanceSuggestionDialog({
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            p: 2,
-            mb: 3,
+            p: 1.5,
+            mb: 2,
             borderRadius: 2,
-            backgroundColor: "rgba(239, 68, 68, 0.08)",
-            border: "1px solid rgba(239, 68, 68, 0.25)",
+            backgroundColor: paletteTokens.tint.error12,
+            border: `1px solid ${paletteTokens.error}`,
           }}
         >
           <Box>
@@ -273,20 +273,20 @@ export default function RebalanceSuggestionDialog({
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
-                      p: 1.5,
-                      mb: 1.2,
+                      p: 1.25,
+                      mb: 1,
                       borderRadius: 2,
                       cursor: "pointer",
                       border: "1px solid",
                       borderColor: isSelected
                         ? "primary.main"
-                        : "rgba(255, 255, 255, 0.08)",
+                        : "rgba(37, 89, 65, 0.08)",
                       backgroundColor: isSelected
-                        ? "rgba(144, 202, 249, 0.08)"
-                        : "rgba(255, 255, 255, 0.02)",
+                        ? paletteTokens.tint.primary12
+                        : "rgba(37, 89, 65, 0.02)",
                       transition: "all 0.15s ease",
                       "&:hover": {
-                        backgroundColor: "rgba(255, 255, 255, 0.05)",
+                        backgroundColor: "rgba(37, 89, 65, 0.05)",
                       },
                     }}
                   >

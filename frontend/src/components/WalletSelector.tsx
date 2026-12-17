@@ -5,13 +5,14 @@ import { useSnackbar } from 'notistack';
 import { useNavigate } from 'react-router-dom';
 import { formatValue } from '../utils/utils';
 
-export default function WalletSelector() {
+export default function WalletSelector({ compact = false }: { compact?: boolean }) {
   const { wallets, walletId, selectWallet } = useFinance();
   const { t } = useLanguage();
   const { enqueueSnackbar } = useSnackbar();
   const navigate = useNavigate();
-  return <Box sx={{ mb: 3, display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center', '@media print': { display: 'none' } }}>
-    <TextField select size="small" label={t('active_wallet')} value={walletId} sx={{ minWidth: 220, width: { xs: '100%', sm: 240 }, maxWidth: '100%' }}
+  return <Box sx={{ mb: compact ? 0 : 2, mt: compact ? 0.5 : 0, display: 'flex', width: compact ? 190 : '100%', '@media print': { display: 'none' } }}>
+    <TextField select size="small" label={t('active_wallet')} value={walletId} fullWidth
+      sx={compact ? { '& .MuiInputBase-root': { height: 36 } } : undefined}
       SelectProps={{ renderValue: value => wallets.find(wallet => wallet.id === value)?.name }}
       onChange={event => {
         if (event.target.value === 'manage') {
@@ -32,6 +33,5 @@ export default function WalletSelector() {
         {t('manage_wallet_settings')}
       </MenuItem>
     </TextField>
-    <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 520 }}>{t('wallet_scope_hint')}</Typography>
   </Box>;
 }

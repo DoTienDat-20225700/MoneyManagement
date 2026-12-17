@@ -10,6 +10,7 @@ import {
   Grid,
   InputAdornment,
   Skeleton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -20,13 +21,14 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { grey } from "@mui/material/colors";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import TipsAndUpdatesOutlinedIcon from "@mui/icons-material/TipsAndUpdatesOutlined";
 import EventNoteOutlinedIcon from "@mui/icons-material/EventNoteOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
+import { isAxiosError } from "axios";
 import Chart from "react-apexcharts";
 import { ApexOptions } from "apexcharts";
 import dayjs from "dayjs";
@@ -66,6 +68,21 @@ export default function CashFlowForecast() {
   const [safetyBuffer, setSafetyBuffer] = useState<number>(0);
   const [bufferError, setBufferError] = useState<string>("");
   const [showConfidenceBands, setShowConfidenceBands] = useState<boolean>(true);
+  const [isExporting, setIsExporting] = useState(false);
+
+  async function handleHistoryExport() {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      await downloadHistory(language);
+      enqueueSnackbar(t("forecast_history_success"), { variant: "success" });
+    } catch (error) {
+      const empty = isAxiosError(error) && error.response?.status === 400;
+      enqueueSnackbar(t(empty ? "forecast_history_empty" : "forecast_history_error"), { variant: empty ? "info" : "error" });
+    } finally {
+      setIsExporting(false);
+    }
+  }
 
   const handleBufferChange = (val: string) => {
     setBufferInput(val);
@@ -97,10 +114,6 @@ export default function CashFlowForecast() {
     if (src === "INSTALLMENT") return t("source_installment");
     if (src === "CREDIT_CARD") return t("source_credit_card");
     return src;
-  };
-
-  const getSourceChipColor = (_src: string) => {
-    return paletteTokens.controlBorder;
   };
 
   const viewRangeOptions = useMemo(() => {
@@ -176,6 +189,10 @@ export default function CashFlowForecast() {
         borderColor: paletteTokens.error,
         strokeDashArray: 3,
         label: {
+          position: "left",
+          textAnchor: "start",
+          offsetX: 6,
+          offsetY: -6,
           borderColor: paletteTokens.error,
           style: {
             color: paletteTokens.primaryContrastText,
@@ -195,6 +212,10 @@ export default function CashFlowForecast() {
         borderColor: paletteTokens.warning,
         strokeDashArray: 4,
         label: {
+          position: "left",
+          textAnchor: "start",
+          offsetX: 6,
+          offsetY: -6,
           borderColor: paletteTokens.warning,
           style: {
             color: paletteTokens.primaryContrastText,
@@ -263,22 +284,26 @@ export default function CashFlowForecast() {
     if (showConfidenceBands) {
       series.push({
         name: language === "vi" ? "Cận trên (95%)" : "Upper Bound (95%)",
+        type: "line",
         data: timeline.map((pt) => Number(pt.upper_95 ?? pt.balance)),
       });
       series.push({
         name: t("chart_balance_series"),
+        type: "area",
         data: balanceData,
       });
       series.push({
         name: language === "vi" ? "Cận dưới (95%)" : "Lower Bound (95%)",
+        type: "line",
         data: timeline.map((pt) => Number(pt.lower_95 ?? pt.balance)),
       });
-      colors = ["#3b82f6", paletteTokens.textPrimary, "#f59e0b"];
+      colors = [paletteTokens.chart.colors[2], paletteTokens.textPrimary, paletteTokens.warning];
       strokeWidths = [1.5, 2.5, 1.5];
       strokeDashes = [4, 0, 4];
     } else {
       series.push({
         name: t("chart_balance_series"),
+        type: "area",
         data: balanceData,
       });
       colors = [paletteTokens.textPrimary];
@@ -288,11 +313,11 @@ export default function CashFlowForecast() {
 
     const options: ApexOptions = {
       theme: {
-        mode: "dark",
+        mode: "light",
       },
       chart: {
         id: "cashflow-forecast-line",
-        type: "area",
+        type: "line",
         toolbar: {
           show: false,
         },
@@ -309,10 +334,11 @@ export default function CashFlowForecast() {
         dashArray: strokeDashes,
       },
       fill: {
-        type: showConfidenceBands ? ["none", "gradient", "none"] : "gradient",
+        type: showConfidenceBands ? ["solid", "gradient", "solid"] : "gradient",
+        opacity: showConfidenceBands ? [1, 0.25, 1] : 0.25,
         gradient: {
           shadeIntensity: 1,
-          opacityFrom: 0.28,
+          opacityFrom: 0.24,
           opacityTo: 0.02,
           stops: [0, 90, 100],
         },
@@ -345,7 +371,7 @@ export default function CashFlowForecast() {
         xaxis: { lines: { show: false } },
       },
       tooltip: {
-        theme: "dark",
+        theme: "light",
         shared: false,
         intersect: false,
         custom: function ({ dataPointIndex }) {
@@ -365,16 +391,16 @@ export default function CashFlowForecast() {
           const lower95 = pt.lower_95 ? Number(pt.lower_95) : bal;
           const upper95 = pt.upper_95 ? Number(pt.upper_95) : bal;
           const ciHtml = showConfidenceBands ? `
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: ${paletteTokens.textSecondary}; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.12);">
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: ${paletteTokens.textSecondary}; margin-top: 6px; padding-top: 6px; border-top: 1px dashed ${paletteTokens.divider};">
               <span>${language === "vi" ? "Khoảng tin cậy 95%:" : "95% Confidence:"}</span>
-              <span style="font-weight: 600; color: #93c5fd; font-family: monospace;">${formatValue(lower95)} ~ ${formatValue(upper95)}</span>
+              <span style="font-weight: 600; color: ${paletteTokens.chart.colors[2]}; font-family: monospace;">${formatValue(lower95)} ~ ${formatValue(upper95)}</span>
             </div>
           ` : "";
 
           let eventsHtml = "";
           if (pt.fixed_events && pt.fixed_events.length > 0) {
             eventsHtml = `
-              <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.12);">
+              <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid ${paletteTokens.divider};">
                 <div style="font-size: 11px; font-weight: 600; color: ${paletteTokens.textSecondary}; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
                   ${t("upcoming_events_title")} (${pt.fixed_events.length})
                 </div>
@@ -389,10 +415,10 @@ export default function CashFlowForecast() {
                       return `
                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px;">
                           <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
-                            <span style="display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 9px; font-weight: 600; background: rgba(255,255,255,0.08); color: ${paletteTokens.textSecondary}; border: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;">
+                            <span style="display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 9px; font-weight: 600; background: rgba(37, 89, 65, 0.06); color: ${paletteTokens.textSecondary}; border: 1px solid ${paletteTokens.divider}; flex-shrink: 0;">
                               ${sourceName}
                             </span>
-                            <span style="color: #e2e8f0; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 170px;">
+                            <span style="color: ${paletteTokens.textPrimary}; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 170px;">
                               ${e.title}
                             </span>
                           </div>
@@ -409,12 +435,12 @@ export default function CashFlowForecast() {
           }
 
           return `
-            <div style="padding: 12px 14px; background: #18181b; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.6); font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; min-width: 220px; max-width: 320px;">
+            <div style="padding: 12px 14px; background: ${paletteTokens.bgCard}; border: 1px solid ${paletteTokens.divider}; border-radius: 8px; box-shadow: 0 12px 28px rgba(34, 42, 37, 0.14); font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; min-width: 220px; max-width: 320px;">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px;">
                 <span style="font-size: 11px; color: ${paletteTokens.textSecondary}; font-weight: 500;">${dateStr}</span>
                 ${
                   isLowest
-                    ? `<span style="font-size: 10px; padding: 1px 6px; border-radius: 4px; background: rgba(250,173,20,0.15); color: ${paletteTokens.warning}; border: 1px solid ${paletteTokens.warning}; font-weight: 600;">${
+                    ? `<span style="font-size: 10px; padding: 1px 6px; border-radius: 4px; background: ${paletteTokens.tint.warning12}; color: ${paletteTokens.warning}; border: 1px solid ${paletteTokens.warning}; font-weight: 600;">${
                         language === "vi" ? "Đáy kỳ" : "Lowest"
                       }</span>`
                     : ""
@@ -496,12 +522,10 @@ export default function CashFlowForecast() {
             {t("forecast_unassigned_cards", { count: forecast.unassigned_credit_cards })}
           </Alert>
         )}
-        <Button size="small" onClick={() => void downloadHistory().catch(() => enqueueSnackbar(t('forecast_history_error'), { variant: 'error' }))}>{t('forecast_history_export')}</Button>
-        <Typography variant="caption" display="block" color="text.secondary" mb={2}>{t('forecast_history_hint')}</Typography>
         <Grid container spacing={3} alignItems="center">
           <Grid item xs={12} md={7}>
             <Box display="flex" alignItems="center" gap={1.5} mb={0.5}>
-              <Typography component="h2" variant="h5" fontWeight={600} color="#fff">
+              <Typography component="h2" variant="h5" fontWeight={600} color={paletteTokens.textPrimary}>
                 {t("forecast_title")}
               </Typography>
               {isFetching && <CircularProgress size={16} sx={{ color: paletteTokens.primary }} />}
@@ -530,8 +554,8 @@ export default function CashFlowForecast() {
                     onClick={() => handleDaysChange(30)}
                     variant="outlined"
                     sx={{
-                      backgroundColor: days === 30 ? "rgba(255, 255, 255, 0.12)" : "transparent",
-                      color: days === 30 ? "#fff" : "text.secondary",
+                      backgroundColor: days === 30 ? "rgba(37, 89, 65, 0.12)" : "transparent",
+                      color: days === 30 ? paletteTokens.textPrimary : "text.secondary",
                       borderColor: paletteTokens.divider,
                     }}
                   >
@@ -541,8 +565,8 @@ export default function CashFlowForecast() {
                     onClick={() => handleDaysChange(60)}
                     variant="outlined"
                     sx={{
-                      backgroundColor: days === 60 ? "rgba(255, 255, 255, 0.12)" : "transparent",
-                      color: days === 60 ? "#fff" : "text.secondary",
+                      backgroundColor: days === 60 ? "rgba(37, 89, 65, 0.12)" : "transparent",
+                      color: days === 60 ? paletteTokens.textPrimary : "text.secondary",
                       borderColor: paletteTokens.divider,
                     }}
                   >
@@ -552,8 +576,8 @@ export default function CashFlowForecast() {
                     onClick={() => handleDaysChange(90)}
                     variant="outlined"
                     sx={{
-                      backgroundColor: days === 90 ? "rgba(255, 255, 255, 0.12)" : "transparent",
-                      color: days === 90 ? "#fff" : "text.secondary",
+                      backgroundColor: days === 90 ? "rgba(37, 89, 65, 0.12)" : "transparent",
+                      color: days === 90 ? paletteTokens.textPrimary : "text.secondary",
                       borderColor: paletteTokens.divider,
                     }}
                   >
@@ -594,6 +618,33 @@ export default function CashFlowForecast() {
             </Box>
           </Grid>
         </Grid>
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          alignItems={{ xs: "stretch", sm: "center" }}
+          justifyContent="space-between"
+          gap={2}
+          sx={{ mt: 2.5, pt: 2, borderTop: 1, borderColor: "divider" }}
+        >
+          <Box>
+            <Typography component="h3" variant="subtitle2" fontWeight={600}>
+              {t("forecast_history_title")}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" id="forecast-history-description">
+              {t("forecast_history_hint")}
+            </Typography>
+          </Box>
+          <Button
+            variant="outlined"
+            startIcon={isExporting ? <CircularProgress size={16} color="inherit" aria-hidden="true" /> : <DownloadOutlinedIcon />}
+            aria-describedby="forecast-history-description"
+            aria-busy={isExporting}
+            disabled={isExporting}
+            onClick={() => void handleHistoryExport()}
+            sx={{ minHeight: 44, minWidth: 156, flexShrink: 0 }}
+          >
+            {t(isExporting ? "forecast_history_loading" : "forecast_history_export")}
+          </Button>
+        </Stack>
       </Box>
 
       {/* Error state */}
@@ -691,7 +742,7 @@ export default function CashFlowForecast() {
             <Alert
               severity="info"
               sx={{
-                backgroundColor: "rgba(255, 255, 255, 0.04)",
+                backgroundColor: "rgba(37, 89, 65, 0.04)",
                 color: paletteTokens.textSecondary,
                 border: `1px solid ${paletteTokens.divider}`,
               }}
@@ -715,6 +766,7 @@ export default function CashFlowForecast() {
                 borderRadius={2}
                 padding={3}
                 height="100%"
+                sx={{ backgroundColor: paletteTokens.bgCard }}
               >
                 <Skeleton variant="text" width={110} height={20} />
                 <Skeleton variant="rectangular" width="85%" height={32} sx={{ my: 1 }} />
@@ -851,7 +903,7 @@ export default function CashFlowForecast() {
           mb={2}
         >
           <Box>
-            <Typography component="h3" variant="h6" fontWeight={600} color="#fff">
+            <Typography component="h3" variant="h6" fontWeight={600} color={paletteTokens.textPrimary}>
               {t("chart_cashflow_title")}
             </Typography>
             <Typography variant="caption" color="text.secondary">
@@ -874,8 +926,8 @@ export default function CashFlowForecast() {
                   key={String(opt.value)}
                   onClick={() => setViewRange(opt.value)}
                   sx={{
-                    backgroundColor: isSelected ? "rgba(255, 255, 255, 0.16)" : "transparent",
-                    color: isSelected ? "#ffffff" : "text.secondary",
+                    backgroundColor: isSelected ? "rgba(37, 89, 65, 0.16)" : "transparent",
+                    color: isSelected ? paletteTokens.textPrimary : "text.secondary",
                     borderColor: paletteTokens.divider,
                     fontWeight: isSelected ? 600 : 400,
                     fontSize: "12px",
@@ -883,7 +935,7 @@ export default function CashFlowForecast() {
                     px: 1.5,
                     py: 0.5,
                     "&:hover": {
-                      backgroundColor: isSelected ? "rgba(255, 255, 255, 0.22)" : "rgba(255, 255, 255, 0.05)",
+                      backgroundColor: isSelected ? "rgba(37, 89, 65, 0.22)" : "rgba(37, 89, 65, 0.05)",
                       borderColor: paletteTokens.divider,
                     },
                   }}
@@ -982,21 +1034,24 @@ export default function CashFlowForecast() {
           )}
 
           {/* --- Nút bật/tắt dải tin cậy 95% --- */}
-          <Box
-            display="flex"
-            alignItems="center"
-            gap={0.8}
-            onClick={() => setShowConfidenceBands(!showConfidenceBands)}
+          <Button
+            type="button"
+            aria-pressed={showConfidenceBands}
+            onClick={() => setShowConfidenceBands(current => !current)}
             sx={{
-              cursor: "pointer",
+              gap: 0.8,
+              minHeight: 28,
               px: 1,
               py: 0.3,
               borderRadius: 1,
-              backgroundColor: showConfidenceBands ? "rgba(59, 130, 246, 0.15)" : "transparent",
-              border: `1px solid ${showConfidenceBands ? "#3b82f6" : paletteTokens.divider}`,
+              color: paletteTokens.textSecondary,
+              fontSize: "inherit",
+              fontWeight: showConfidenceBands ? 600 : 400,
+              backgroundColor: showConfidenceBands ? paletteTokens.tint.info12 : "transparent",
+              border: `1px solid ${showConfidenceBands ? paletteTokens.chart.colors[2] : paletteTokens.divider}`,
               transition: "all 0.2s ease",
               "&:hover": {
-                borderColor: "#3b82f6",
+                borderColor: paletteTokens.chart.colors[2],
               },
             }}
           >
@@ -1004,13 +1059,11 @@ export default function CashFlowForecast() {
               sx={{
                 width: 16,
                 height: 0,
-                borderTop: "2px dashed #3b82f6",
+                borderTop: `2px dashed ${paletteTokens.chart.colors[2]}`,
               }}
             />
-            <span style={{ color: showConfidenceBands ? "#93c5fd" : "inherit", fontWeight: showConfidenceBands ? 600 : 400 }}>
-              {language === "vi" ? "Dải tin cậy 95% (Fan Chart)" : "95% Confidence Interval"}
-            </span>
-          </Box>
+            {language === "vi" ? "Dải tin cậy 95% (Fan Chart)" : "95% Confidence Interval"}
+          </Button>
         </Box>
 
         {isLoading ? (
@@ -1123,7 +1176,7 @@ export default function CashFlowForecast() {
             {isLoading ? (
               <Skeleton variant="rectangular" height={220} sx={{ borderRadius: 2 }} />
             ) : upcomingEvents.length > 0 ? (
-              <TableContainer sx={{ maxHeight: 360 }}>
+              <TableContainer sx={{ maxHeight: 460 }}>
                 <Table size="small" stickyHeader>
                   <TableHead>
                     <TableRow>
@@ -1147,18 +1200,18 @@ export default function CashFlowForecast() {
                       const isIncome = ev.amount >= 0;
                       return (
                         <TableRow key={ev.id} hover sx={{ "&:last-child td, &:last-child th": { border: 0 } }}>
-                          <TableCell sx={{ color: grey[400], fontSize: "12px", whiteSpace: "nowrap" }}>
+                          <TableCell sx={{ color: paletteTokens.textSecondary, fontSize: "12px", whiteSpace: "nowrap" }}>
                             {dayjs(ev.date).format(dateFormat)}
                           </TableCell>
-                          <TableCell sx={{ color: "#fff", fontWeight: 500, fontSize: "13px" }}>{ev.title}</TableCell>
+                          <TableCell sx={{ color: paletteTokens.textPrimary, fontWeight: 500, fontSize: "13px" }}>{ev.title}</TableCell>
                           <TableCell>
                             <Chip
                               label={getSourceLabel(ev.source)}
                               size="small"
                               variant="outlined"
                               sx={{
-                                borderColor: getSourceChipColor(ev.source),
-                                color: getSourceChipColor(ev.source),
+                                borderColor: paletteTokens.controlBorder,
+                                color: paletteTokens.textSecondary,
                                 fontSize: "11px",
                                 height: 22,
                               }}
@@ -1178,7 +1231,7 @@ export default function CashFlowForecast() {
                           <TableCell
                             align="right"
                             sx={{
-                              color: ev.balanceAfter >= 0 ? "#fff" : paletteTokens.error,
+                              color: ev.balanceAfter >= 0 ? paletteTokens.textPrimary : paletteTokens.error,
                               fontSize: "13px",
                               whiteSpace: "nowrap",
                             }}

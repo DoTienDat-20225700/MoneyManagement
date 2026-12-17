@@ -22,7 +22,6 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { grey } from "@mui/material/colors";
 import AddIcon from "@mui/icons-material/Add";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
@@ -40,7 +39,7 @@ import { CategoryBudget } from "../models/CategoryBudget";
 import { CustomLabel } from "../models/CustomLabel";
 import { useLanguage } from "../context/LanguageContext";
 import { formatCurrency, formatValue } from "../utils/utils";
-import { darkTheme, paletteTokens, statusColors, BudgetStatus } from "../theme";
+import { paletteTokens, statusColors, BudgetStatus } from "../theme";
 import RebalanceSuggestionDialog from "../components/modals/RebalanceSuggestionDialog";
 
 export default function Budgets() {
@@ -490,9 +489,9 @@ export default function Budgets() {
             variant="outlined"
             onClick={() => setStatusFilter("all")}
             sx={{
-              backgroundColor: statusFilter === "all" ? "rgba(255, 255, 255, 0.12)" : "transparent",
-              borderColor: statusFilter === "all" ? paletteTokens.divider : "rgba(255, 255, 255, 0.1)",
-              color: statusFilter === "all" ? "#fff" : "text.secondary",
+              backgroundColor: statusFilter === "all" ? "rgba(37, 89, 65, 0.12)" : "transparent",
+              borderColor: statusFilter === "all" ? paletteTokens.divider : "rgba(37, 89, 65, 0.1)",
+              color: statusFilter === "all" ? paletteTokens.textPrimary : "text.secondary",
             }}
           >
             {t("all")} ({budgets?.length ?? 0})
@@ -502,9 +501,9 @@ export default function Budgets() {
             variant="outlined"
             onClick={() => setStatusFilter("normal")}
             sx={{
-              backgroundColor: statusFilter === "normal" ? "rgba(255, 255, 255, 0.12)" : "transparent",
-              borderColor: statusFilter === "normal" ? paletteTokens.divider : "rgba(255, 255, 255, 0.1)",
-              color: statusFilter === "normal" ? "#fff" : "text.secondary",
+              backgroundColor: statusFilter === "normal" ? "rgba(37, 89, 65, 0.12)" : "transparent",
+              borderColor: statusFilter === "normal" ? paletteTokens.divider : "rgba(37, 89, 65, 0.1)",
+              color: statusFilter === "normal" ? paletteTokens.textPrimary : "text.secondary",
             }}
           >
             {t("status_normal")} ({normalBudgets.length})
@@ -514,9 +513,9 @@ export default function Budgets() {
             variant="outlined"
             onClick={() => setStatusFilter("approaching")}
             sx={{
-              backgroundColor: statusFilter === "approaching" ? "rgba(255, 255, 255, 0.12)" : "transparent",
-              borderColor: statusFilter === "approaching" ? paletteTokens.divider : "rgba(255, 255, 255, 0.1)",
-              color: statusFilter === "approaching" ? "#fff" : "text.secondary",
+              backgroundColor: statusFilter === "approaching" ? "rgba(37, 89, 65, 0.12)" : "transparent",
+              borderColor: statusFilter === "approaching" ? paletteTokens.divider : "rgba(37, 89, 65, 0.1)",
+              color: statusFilter === "approaching" ? paletteTokens.textPrimary : "text.secondary",
             }}
           >
             {t("status_approaching")} ({approachingBudgets.length})
@@ -526,9 +525,9 @@ export default function Budgets() {
             variant="outlined"
             onClick={() => setStatusFilter("exceeded")}
             sx={{
-              backgroundColor: statusFilter === "exceeded" ? "rgba(255, 255, 255, 0.12)" : "transparent",
-              borderColor: statusFilter === "exceeded" ? paletteTokens.divider : "rgba(255, 255, 255, 0.1)",
-              color: statusFilter === "exceeded" ? "#fff" : "text.secondary",
+              backgroundColor: statusFilter === "exceeded" ? "rgba(37, 89, 65, 0.12)" : "transparent",
+              borderColor: statusFilter === "exceeded" ? paletteTokens.divider : "rgba(37, 89, 65, 0.1)",
+              color: statusFilter === "exceeded" ? paletteTokens.textPrimary : "text.secondary",
             }}
           >
             {t("status_exceeded")} ({exceededBudgets.length})
@@ -601,7 +600,7 @@ export default function Budgets() {
                           label={budget.label.name}
                           size="small"
                           sx={{
-                            backgroundColor: "rgba(255, 255, 255, 0.05)",
+                            backgroundColor: "rgba(37, 89, 65, 0.05)",
                             border: `1px solid ${paletteTokens.divider}`,
                             color: "text.primary",
                             fontWeight: 600,
@@ -614,7 +613,7 @@ export default function Budgets() {
                               size="small"
                               onClick={() => handleOpenEdit(budget)}
                               aria-label={`${t("edit_budget")}: ${budget.label.name}`}
-                              sx={{ color: grey[500], "&:hover": { color: "#fff" } }}
+                              sx={{ color: paletteTokens.textSecondary, "&:hover": { color: paletteTokens.textPrimary } }}
                             >
                               <EditOutlinedIcon fontSize="small" />
                             </IconButton>
@@ -624,7 +623,7 @@ export default function Budgets() {
                               size="small"
                               onClick={() => setDeleteTarget(budget)}
                               aria-label={`${t("delete_budget")}: ${budget.label.name}`}
-                              sx={{ color: grey[500], "&:hover": { color: paletteTokens.error } }}
+                              sx={{ color: paletteTokens.textSecondary, "&:hover": { color: paletteTokens.error } }}
                             >
                               <DeleteOutlineIcon fontSize="small" />
                             </IconButton>
@@ -654,7 +653,7 @@ export default function Budgets() {
                           sx={{
                             height: 8,
                             borderRadius: 4,
-                            backgroundColor: "rgba(255, 255, 255, 0.36)",
+                            backgroundColor: "rgba(37, 89, 65, 0.36)",
                             "& .MuiLinearProgress-bar": {
                               backgroundColor: progressColor,
                               borderRadius: 4,
@@ -669,9 +668,10 @@ export default function Budgets() {
                       <Grid
                         container
                         spacing={1.5}
+                        alignItems="stretch"
                         sx={{ pt: 1.5, borderTop: `1px solid ${paletteTokens.divider}` }}
                       >
-                        <Grid item xs={4}>
+                        <Grid item xs={4} sx={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
                           <Typography variant="caption" color="text.secondary" display="block">
                             {t("budget_limit")}
                           </Typography>
@@ -680,7 +680,7 @@ export default function Budgets() {
                           </Typography>
                         </Grid>
 
-                        <Grid item xs={4}>
+                        <Grid item xs={4} sx={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
                           <Typography variant="caption" color="text.secondary" display="block">
                             {t("actual_spent")}
                           </Typography>
@@ -693,7 +693,7 @@ export default function Budgets() {
                           </Typography>
                         </Grid>
 
-                        <Grid item xs={4}>
+                        <Grid item xs={4} sx={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
                           <Typography variant="caption" color="text.secondary" display="block">
                             {t("remaining_balance")}
                           </Typography>
@@ -701,7 +701,10 @@ export default function Budgets() {
                             variant="body2"
                             fontWeight={600}
                             sx={{
-                              color: remainingNum >= 0 ? paletteTokens.success : paletteTokens.error,
+                              color:
+                                remainingNum > 0 && !budget.is_over_budget
+                                  ? paletteTokens.success
+                                  : paletteTokens.error,
                             }}
                           >
                             {formatValue(remainingNum)}
@@ -769,7 +772,8 @@ export default function Budgets() {
               px: 3,
               textAlign: "center",
               borderRadius: 2,
-              border: `1px dashed ${darkTheme.palette.background.paper}`,
+              backgroundColor: paletteTokens.bgCard,
+              border: `1px dashed ${paletteTokens.divider}`,
             }}
           >
             <Typography variant="body2" color="text.secondary">
@@ -787,7 +791,8 @@ export default function Budgets() {
               px: 3,
               textAlign: "center",
               borderRadius: 2,
-              border: `1px dashed ${darkTheme.palette.background.paper}`,
+              backgroundColor: paletteTokens.bgCard,
+              border: `1px dashed ${paletteTokens.divider}`,
             }}
           >
             <AccountBalanceWalletOutlinedIcon
@@ -835,10 +840,10 @@ export default function Budgets() {
           {/* Month Indicator info styled in a dark pill */}
           <Box
             sx={{
-              backgroundColor: grey[900],
+              backgroundColor: "rgba(37, 89, 65, 0.06)",
               p: 1.5,
               borderRadius: 2,
-              border: `1px solid ${darkTheme.palette.background.paper}`,
+              border: `1px solid ${paletteTokens.divider}`,
             }}
           >
             <Typography variant="body2" color="text.secondary">
@@ -876,7 +881,7 @@ export default function Budgets() {
                           width: 12,
                           height: 12,
                           borderRadius: "50%",
-                          backgroundColor: label.color || "#00863A",
+                          backgroundColor: label.color || paletteTokens.primary,
                         }}
                       />
                       <span>{label.name}</span>

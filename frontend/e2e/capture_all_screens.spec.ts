@@ -119,7 +119,7 @@ test.describe('Chụp bộ ảnh màn hình toàn bộ các luồng giao diện 
 
   test('09 - Chụp Cài đặt & Quản lý Danh mục (Settings)', async ({ safePage }) => {
     await safePage.getByRole('button', { name: 'Cài đặt tài khoản' }).click();
-    await safePage.getByRole('link', { name: 'Cài đặt', exact: true }).click();
+    await safePage.getByRole('menuitem', { name: 'Cài đặt', exact: true }).click();
     await expect(safePage.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeVisible();
     await capture(safePage, '09_settings.png', '/settings');
   });

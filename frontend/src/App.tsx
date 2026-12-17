@@ -5,7 +5,7 @@ import { RouterProvider } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { LanguageProvider } from "./context/LanguageContext";
 import { router } from "./main";
-import { darkTheme } from "./theme";
+import { appTheme } from "./theme";
 
 function App() {
   const queryClient = new QueryClient({
@@ -18,7 +18,7 @@ function App() {
 
   return (
     // <React.StrictMode>
-    <ThemeProvider theme={darkTheme}>
+    <ThemeProvider theme={appTheme}>
       <CssBaseline />
       <QueryClientProvider client={queryClient}>
         <SnackbarProvider maxSnack={3}>

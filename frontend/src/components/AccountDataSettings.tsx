@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
 import { useSnackbar } from 'notistack';
 import { useNavigate } from 'react-router-dom';
@@ -6,6 +6,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useFinance } from '../context/FinanceContext';
 import { useAuth } from '../hooks/useAuth';
 import useAxiosPrivate from '../hooks/useAxiosPrivate';
+import { paletteTokens } from '../theme';
 
 export default function AccountDataSettings() {
   const { t } = useLanguage();
@@ -20,6 +21,7 @@ export default function AccountDataSettings() {
   const [backup, setBackup] = useState<Record<string, any> | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const backupInput = useRef<HTMLInputElement>(null);
   const close = () => { if (!busy) { setDialog(null); setPassword(''); setEmail(''); setBackup(null); setError(''); } };
 
   async function downloadBackup() {
@@ -65,7 +67,14 @@ export default function AccountDataSettings() {
     } finally { setBusy(false); }
   }
 
-  return <Box>
+  return <Box
+    sx={{
+      p: { xs: 2, sm: 3 },
+      bgcolor: paletteTokens.bgCard,
+      border: `1px solid ${paletteTokens.divider}`,
+      borderRadius: 2,
+    }}
+  >
     <Typography component="h2" variant="h6" mb={2}>{t('data_and_privacy')}</Typography>
     <Typography variant="body2" color="text.secondary" mb={2}>{t('backup_hint')}</Typography>
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems="flex-start">
@@ -78,10 +87,9 @@ export default function AccountDataSettings() {
       <DialogContent><Stack spacing={2} pt={1}>
         <Alert severity={dialog === 'delete' ? 'warning' : 'info'}>{t(dialog === 'delete' ? 'delete_account_hint' : 'restore_hint')}</Alert>
         {dialog === 'restore' && <>
-          <Button component="label" variant="outlined">{t('backup_file')}
-            <input aria-label={t('backup_file')} type="file" accept=".json,application/json" hidden disabled={busy}
-              onChange={event => void readBackup(event.target.files?.[0])} />
-          </Button>
+          <Button variant="outlined" disabled={busy} onClick={() => backupInput.current?.click()}>{t('backup_file')}</Button>
+          <input ref={backupInput} aria-label={t('backup_file')} type="file" accept=".json,application/json" hidden disabled={busy}
+            onChange={event => void readBackup(event.target.files?.[0])} />
           {backup && <Typography variant="body2">{backup.records.filter((row: any) => row.model?.toLowerCase() === 'hubmodels.wallet').length} {t('wallets')}</Typography>}
           {backup?.preferences?.monthly_cycle_start_day !== undefined && backup.preferences.monthly_cycle_start_day !== profile.monthly_cycle_start_day &&
             <Alert severity="warning">{t('backup_cycle_notice', { day: backup.preferences.monthly_cycle_start_day })}</Alert>}

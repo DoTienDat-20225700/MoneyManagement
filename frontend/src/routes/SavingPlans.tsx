@@ -23,7 +23,6 @@ import {
   TableHead,
   TableRow,
 } from "@mui/material";
-import { grey } from "@mui/material/colors";
 import AddIcon from "@mui/icons-material/Add";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
@@ -421,6 +420,7 @@ export default function SavingPlans() {
               borderRadius={2}
               padding={3}
               height="100%"
+              sx={{ backgroundColor: paletteTokens.bgCard }}
             >
               <Typography component="h2" variant="body1" mb={1}>
                 {t("active_plans")}
@@ -445,6 +445,7 @@ export default function SavingPlans() {
               borderRadius={2}
               padding={3}
               height="100%"
+              sx={{ backgroundColor: paletteTokens.bgCard }}
             >
               <Typography component="h2" variant="body1" mb={1}>
                 {t("total_target")}
@@ -469,6 +470,7 @@ export default function SavingPlans() {
               borderRadius={2}
               padding={3}
               height="100%"
+              sx={{ backgroundColor: paletteTokens.bgCard }}
             >
               <Typography component="h2" variant="body1" mb={1}>
                 {t("total_saved_all_plans")}
@@ -498,6 +500,7 @@ export default function SavingPlans() {
               borderRadius={2}
               padding={3}
               height="100%"
+              sx={{ backgroundColor: paletteTokens.bgCard }}
             >
               <Typography component="h2" variant="body1" mb={1}>
                 {t("completed_plans")}
@@ -564,13 +567,13 @@ export default function SavingPlans() {
         )}
 
         {isError && (
-          <Alert severity="error" sx={{ mb: 3 }} onClose={() => refetch()}>
+          <Alert severity="error" sx={{ mb: 3 }} action={<Button color="inherit" onClick={() => void refetch()}>{t("retry_load")}</Button>}>
             {t("unable_to_load_data")}
           </Alert>
         )}
 
         {/* Empty State */}
-        {!isLoading && allPlans.length === 0 && (
+        {!isLoading && !isError && allPlans.length === 0 && (
           <Box
             border="1px dashed"
             borderColor={paletteTokens.divider}
@@ -579,6 +582,7 @@ export default function SavingPlans() {
             py={8}
             px={3}
             mt={2}
+            sx={{ backgroundColor: paletteTokens.bgCard }}
           >
             <SavingsOutlinedIcon sx={{ fontSize: 60, color: "text.secondary", mb: 2 }} />
             <Typography component="h2" variant="h6" fontWeight={600} gutterBottom>
@@ -605,6 +609,7 @@ export default function SavingPlans() {
             py={6}
             px={3}
             mt={2}
+            sx={{ backgroundColor: paletteTokens.bgCard }}
           >
             <Typography variant="body2" color="text.secondary">
               {t("no_plans_in_status")}
@@ -628,7 +633,7 @@ export default function SavingPlans() {
                 <Box
                   className={`motion-slide-up stagger-${(index % 4) + 1} interactive-card ${isCompleted ? "milestone-celebrate" : ""}`}
                   border="1px solid"
-                  borderColor={isCompleted ? "rgba(72, 204, 144, 0.35)" : paletteTokens.divider}
+                  borderColor={isCompleted ? paletteTokens.success : paletteTokens.divider}
                   borderRadius={2}
                   padding={3}
                   height="100%"
@@ -746,13 +751,14 @@ export default function SavingPlans() {
                     <Grid
                       container
                       spacing={1.5}
+                      alignItems="stretch"
                       sx={{
                         pt: 1.5,
                         pb: 1.5,
                         borderTop: `1px solid ${paletteTokens.divider}`,
                       }}
                     >
-                      <Grid item xs={4}>
+                      <Grid item xs={4} sx={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
                         <Typography variant="caption" color="text.secondary" display="block">
                           {t("target_amount")}
                         </Typography>
@@ -761,7 +767,7 @@ export default function SavingPlans() {
                         </Typography>
                       </Grid>
 
-                      <Grid item xs={4}>
+                      <Grid item xs={4} sx={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
                         <Typography variant="caption" color="text.secondary" display="block">
                           {t("amount_saved")}
                         </Typography>
@@ -774,7 +780,7 @@ export default function SavingPlans() {
                         </Typography>
                       </Grid>
 
-                      <Grid item xs={4}>
+                      <Grid item xs={4} sx={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
                         <Typography variant="caption" color="text.secondary" display="block">
                           {t("remaining_amount")}
                         </Typography>
@@ -862,7 +868,7 @@ export default function SavingPlans() {
                           color: paletteTokens.textPrimary,
                           "&:hover": {
                             borderColor: paletteTokens.textSecondary,
-                            backgroundColor: "rgba(255, 255, 255, 0.04)",
+                            backgroundColor: "rgba(37, 89, 65, 0.04)",
                           },
                         }}
                       >
@@ -892,7 +898,7 @@ export default function SavingPlans() {
                           size="small"
                           disabled={toggleMutation.isPending}
                           aria-label={plan.active ? `${t("pause")}: ${plan.title}` : `${t("resume")}: ${plan.title}`}
-                          sx={{ color: grey[500], "&:hover": { color: "#fff" } }}
+                          sx={{ color: paletteTokens.textSecondary, "&:hover": { color: paletteTokens.textPrimary } }}
                           onClick={() =>
                             toggleMutation.mutate({ id: plan.id, active: !plan.active })
                           }
@@ -910,7 +916,7 @@ export default function SavingPlans() {
                         <IconButton
                           size="small"
                           aria-label={`${t("edit")}: ${plan.title}`}
-                          sx={{ color: grey[500], "&:hover": { color: "#fff" } }}
+                          sx={{ color: paletteTokens.textSecondary, "&:hover": { color: paletteTokens.textPrimary } }}
                           onClick={() => handleOpenEdit(plan)}
                         >
                           <EditOutlinedIcon fontSize="small" />
@@ -922,7 +928,7 @@ export default function SavingPlans() {
                         <IconButton
                           size="small"
                           aria-label={`${t("delete")}: ${plan.title}`}
-                          sx={{ color: grey[500], "&:hover": { color: paletteTokens.error } }}
+                          sx={{ color: paletteTokens.textSecondary, "&:hover": { color: paletteTokens.error } }}
                           onClick={() => setDeleteTargetPlan(plan)}
                         >
                           <DeleteOutlineIcon fontSize="small" />
@@ -951,7 +957,7 @@ export default function SavingPlans() {
               </Alert>
             )}
             <TextField
-              label={t("col_name")}
+              label={t("plan_name")}
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value);
@@ -1021,7 +1027,7 @@ export default function SavingPlans() {
                 sx={{
                   p: 1.5,
                   borderRadius: 2,
-                  backgroundColor: grey[900],
+                  backgroundColor: "rgba(37, 89, 65, 0.05)",
                   border: `1px solid ${paletteTokens.divider}`,
                 }}
               >
@@ -1139,10 +1145,10 @@ export default function SavingPlans() {
                 <Table size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell sx={{ color: grey[500], fontSize: "12px" }}>{t("col_date")}</TableCell>
-                      <TableCell sx={{ color: grey[500], fontSize: "12px" }}>{t("col_value")}</TableCell>
-                      <TableCell sx={{ color: grey[500], fontSize: "12px" }}>{t("contribution_note")}</TableCell>
-                      <TableCell align="right" sx={{ color: grey[500], fontSize: "12px" }}>{t("col_actions")}</TableCell>
+                      <TableCell sx={{ color: paletteTokens.textSecondary, fontSize: "12px" }}>{t("col_date")}</TableCell>
+                      <TableCell sx={{ color: paletteTokens.textSecondary, fontSize: "12px" }}>{t("col_value")}</TableCell>
+                      <TableCell sx={{ color: paletteTokens.textSecondary, fontSize: "12px" }}>{t("contribution_note")}</TableCell>
+                      <TableCell align="right" sx={{ color: paletteTokens.textSecondary, fontSize: "12px" }}>{t("col_actions")}</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -1151,7 +1157,7 @@ export default function SavingPlans() {
 
                       if (isEditingThis) {
                         return (
-                          <TableRow key={contrib.id} sx={{ backgroundColor: "rgba(255, 255, 255, 0.03)" }}>
+                          <TableRow key={contrib.id} sx={{ backgroundColor: "rgba(37, 89, 65, 0.03)" }}>
                             <TableCell colSpan={4}>
                               <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, py: 1 }}>
                                 <Box display="flex" gap={1}>
@@ -1215,7 +1221,7 @@ export default function SavingPlans() {
                               <IconButton
                                 size="small"
                                 aria-label={t("edit_contribution")}
-                                sx={{ color: grey[500], "&:hover": { color: "#fff" } }}
+                                sx={{ color: paletteTokens.textSecondary, "&:hover": { color: paletteTokens.textPrimary } }}
                                 onClick={() => handleStartEditContrib(contrib)}
                               >
                                 <EditOutlinedIcon fontSize="small" />
@@ -1225,7 +1231,7 @@ export default function SavingPlans() {
                               <IconButton
                                 size="small"
                                 aria-label={t("delete_contribution")}
-                                sx={{ color: grey[500], "&:hover": { color: paletteTokens.error } }}
+                                sx={{ color: paletteTokens.textSecondary, "&:hover": { color: paletteTokens.error } }}
                                 onClick={() => setDeleteTargetContrib(contrib)}
                               >
                                 <DeleteOutlineIcon fontSize="small" />

@@ -4,6 +4,7 @@ import WalletSettings from '../components/wallets/WalletSettings';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
 import { useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   Chip,
@@ -30,7 +31,6 @@ import LocalOfferIcon from "@mui/icons-material/LocalOffer";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import { grey } from "@mui/material/colors";
 import { LocalizationProvider, DatePicker } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import dayjs, { Dayjs } from "dayjs";
@@ -131,7 +131,7 @@ function Settings() {
     } finally { setSavingCycle(false); }
   };
 
-  const { data: labels, isLoading: isLoadingLabels } = useQuery({
+  const { data: labels, isLoading: isLoadingLabels, isError: isLabelsError, refetch: refetchLabels } = useQuery({
     queryKey: ["labels"],
     queryFn: () => getLabels(),
   });
@@ -186,7 +186,7 @@ function Settings() {
             width: { xs: "100%", md: 240 },
             flexShrink: 0,
             bgcolor: paletteTokens.bgCard,
-            borderRadius: 3,
+            borderRadius: 2,
             p: 1,
             border: `1px solid ${paletteTokens.divider}`,
           }}
@@ -222,9 +222,16 @@ function Settings() {
         <Container disableGutters sx={{ flex: 1, minWidth: 0 }}>
           {activeTab === "wallets" && <WalletSettings />}
           {activeTab === "general" && (
-            <Stack spacing={5} className="motion-fade-in">
+            <Stack spacing={2.5} className="motion-fade-in">
               {/* Profile Section */}
-              <Box>
+              <Box
+                sx={{
+                  p: { xs: 2, sm: 3 },
+                  bgcolor: paletteTokens.bgCard,
+                  border: `1px solid ${paletteTokens.divider}`,
+                  borderRadius: 2,
+                }}
+              >
                 <Box
                   sx={{
                     display: "flex",
@@ -250,7 +257,7 @@ function Settings() {
                         color: paletteTokens.textPrimary,
                         "&:hover": {
                           borderColor: paletteTokens.controlBorder,
-                          bgcolor: "rgba(255, 255, 255, 0.04)",
+                          bgcolor: "rgba(37, 89, 65, 0.04)",
                         },
                       }}
                     >
@@ -281,7 +288,7 @@ function Settings() {
                         <Typography
                           variant="body2"
                           width={{ xs: "100%", sm: "160px" }}
-                          color={grey[500]}
+                          color="text.secondary"
                         >
                           {t("first_name")}
                         </Typography>
@@ -296,7 +303,7 @@ function Settings() {
                           sx={{
                             maxWidth: 320,
                             width: "100%",
-                            bgcolor: "rgba(255, 255, 255, 0.04)",
+                            bgcolor: "rgba(37, 89, 65, 0.04)",
                             borderRadius: 1.5,
                           }}
                         />
@@ -312,7 +319,7 @@ function Settings() {
                         <Typography
                           variant="body2"
                           width={{ xs: "100%", sm: "160px" }}
-                          color={grey[500]}
+                          color="text.secondary"
                         >
                           {t("last_name")}
                         </Typography>
@@ -327,7 +334,7 @@ function Settings() {
                           sx={{
                             maxWidth: 320,
                             width: "100%",
-                            bgcolor: "rgba(255, 255, 255, 0.04)",
+                            bgcolor: "rgba(37, 89, 65, 0.04)",
                             borderRadius: 1.5,
                           }}
                         />
@@ -343,11 +350,11 @@ function Settings() {
                         <Typography
                           variant="body2"
                           width={{ xs: "100%", sm: "160px" }}
-                          color={grey[500]}
+                          color="text.secondary"
                         >
                           {t("email_address")}
                         </Typography>
-                        <Typography variant="body1" fontWeight={500} color={grey[400]}>
+                        <Typography variant="body1" fontWeight={500} color="text.secondary">
                           {email}
                         </Typography>
                       </Box>
@@ -365,7 +372,7 @@ function Settings() {
                             color: paletteTokens.textSecondary,
                             "&:hover": {
                               borderColor: paletteTokens.controlBorder,
-                              bgcolor: "rgba(255, 255, 255, 0.04)",
+                              bgcolor: "rgba(37, 89, 65, 0.04)",
                             },
                           }}
                         >
@@ -406,11 +413,11 @@ function Settings() {
                         <Typography
                           variant="body2"
                           width={{ xs: "100%", sm: "180px" }}
-                          color={grey[500]}
+                          color="text.secondary"
                         >
                           {t("full_name")}
                         </Typography>
-                        <Typography variant="body1" fontWeight={500}>
+                        <Typography variant="body1" fontWeight={500} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
                           {fullName}
                         </Typography>
                       </Box>
@@ -426,11 +433,11 @@ function Settings() {
                         <Typography
                           variant="body2"
                           width={{ xs: "100%", sm: "180px" }}
-                          color={grey[500]}
+                          color="text.secondary"
                         >
                           {t("email_address")}
                         </Typography>
-                        <Typography variant="body1" fontWeight={500}>
+                        <Typography variant="body1" fontWeight={500} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
                           {email}
                         </Typography>
                       </Box>
@@ -441,7 +448,14 @@ function Settings() {
 
               <AccountDataSettings />
               {/* Options Section */}
-              <Box>
+              <Box
+                sx={{
+                  p: { xs: 2, sm: 3 },
+                  bgcolor: paletteTokens.bgCard,
+                  border: `1px solid ${paletteTokens.divider}`,
+                  borderRadius: 2,
+                }}
+              >
                 <Typography component="h2" variant="h6" mb={2} fontWeight={600}>
                   {t("options")}
                 </Typography>
@@ -458,7 +472,7 @@ function Settings() {
                     <Typography
                       variant="body2"
                       width={{ xs: "100%", sm: "180px" }}
-                      color={grey[500]}
+                      color="text.secondary"
                       pt={1}
                     >
                       {t("first_of_the_month")}
@@ -483,15 +497,15 @@ function Settings() {
                               },
                               sx: {
                                 width: "180px",
-                                bgcolor: "rgba(255, 255, 255, 0.04)",
+                                bgcolor: "rgba(37, 89, 65, 0.04)",
                                 borderRadius: 1.5,
                               },
                             },
                           }}
                         />
                       </LocalizationProvider>
-                      <Button variant="outlined" disabled={savingCycle || firstDayOfMonth.date() > 28 || firstDayOfMonth.date() === profile.monthly_cycle_start_day} onClick={() => void handleSaveCycle()}>{t("save_cycle")}</Button>
-                      <Typography variant="caption" color={grey[500]}>
+                      <Button variant="outlined" sx={{ alignSelf: "flex-start" }} disabled={savingCycle || firstDayOfMonth.date() > 28 || firstDayOfMonth.date() === profile.monthly_cycle_start_day} onClick={() => void handleSaveCycle()}>{t("save_cycle")}</Button>
+                      <Typography variant="caption" color="text.secondary">
                         {t("first_of_the_month_desc")}
                       </Typography>
                     </Stack>
@@ -517,7 +531,7 @@ function Settings() {
                   <Typography component="h2" variant="h6" fontWeight={600}>
                     {t("labels_management")}
                   </Typography>
-                  <Typography variant="body2" color={grey[500]}>
+                  <Typography variant="body2" color="text.secondary">
                     {t("labels_desc")}
                   </Typography>
                 </Box>
@@ -554,19 +568,23 @@ function Settings() {
                 >
                   <CircularProgress size={32} color="primary" />
                 </Box>
+              ) : isLabelsError ? (
+                <Alert severity="error" action={<Button color="inherit" onClick={() => void refetchLabels()}>{t("retry_load")}</Button>}>
+                  {t("unable_to_load_data")}
+                </Alert>
               ) : !labels || labels.length === 0 ? (
                 <Box
                   sx={{
                     textAlign: "center",
                     py: 8,
                     px: 3,
-                    borderRadius: 3,
-                    bgcolor: "rgba(255, 255, 255, 0.02)",
-                    border: "1px dashed rgba(255, 255, 255, 0.1)",
+                    borderRadius: 2,
+                    bgcolor: paletteTokens.bgCard,
+                    border: `1px dashed ${paletteTokens.divider}`,
                   }}
                 >
-                  <LocalOfferIcon sx={{ fontSize: 40, color: grey[600], mb: 1.5 }} />
-                  <Typography variant="body1" color={grey[400]} mb={2}>
+                  <LocalOfferIcon sx={{ fontSize: 40, color: paletteTokens.textSecondary, mb: 1.5 }} />
+                  <Typography variant="body1" color="text.secondary" mb={2}>
                     {t("no_labels")}
                   </Typography>
                   <Button
@@ -596,7 +614,7 @@ function Settings() {
                         transition: "all 0.2s ease",
                         "&:hover": {
                           borderColor: paletteTokens.controlBorder,
-                          bgcolor: "rgba(255, 255, 255, 0.04)",
+                          bgcolor: "rgba(37, 89, 65, 0.04)",
                         },
                       }}
                     >
@@ -619,7 +637,7 @@ function Settings() {
                           sx={{
                             height: 22,
                             fontSize: "11px",
-                            bgcolor: "rgba(255, 255, 255, 0.05)",
+                            bgcolor: "rgba(37, 89, 65, 0.05)",
                             color: paletteTokens.textSecondary,
                             border: `1px solid ${paletteTokens.divider}`,
                             fontFamily: "monospace",
@@ -633,7 +651,7 @@ function Settings() {
                           disabled={isDeleting}
                           aria-label={`${t("delete_label")}: ${item.name}`}
                           sx={{
-                            color: grey[500],
+                            color: "text.secondary",
                             "&:hover": {
                               color: paletteTokens.error,
                               bgcolor: paletteTokens.tint.error12,

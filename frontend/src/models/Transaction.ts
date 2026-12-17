@@ -32,11 +32,11 @@ export function typeOptionMask(type: TypeOption, lang?: "vi" | "en") {
 
 export function typeOptionColor(type: TypeOption) {
   let color = paletteTokens.textSecondary;
-  let bgColor = "rgba(255, 255, 255, 0.05)";
+  let bgColor = paletteTokens.tint.info12;
   switch (type) {
     case TypeOption.EXPENSE:
       color = paletteTokens.textSecondary;
-      bgColor = "rgba(255, 255, 255, 0.05)";
+      bgColor = paletteTokens.tint.info12;
       break;
     case TypeOption.EARNING:
       color = paletteTokens.success;
@@ -51,5 +51,3 @@ export enum DurationOption {
   MONTHS = "months",
   YEARS = "years",
 }
-
-export type TypeOptionType = (typeof TypeOption)[keyof typeof TypeOption];

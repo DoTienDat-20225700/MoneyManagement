@@ -1,3 +1,4 @@
+import { focusableChartLegend } from "../../utils/utils";
 import {
   Box,
   FormControl,
@@ -89,13 +90,17 @@ function ProfileChart() {
           id: "pie",
           toolbar: { show: false },
           animations: { enabled: !prefersReducedMotion },
+          events: { mounted: focusableChartLegend, updated: focusableChartLegend },
         },
         dataLabels: {
           enabled: false,
         },
         legend: {
           show: true,
-          position: "left",
+          position: "bottom",
+          horizontalAlign: "left",
+          fontSize: "12px",
+          itemMargin: { horizontal: 8, vertical: 3 },
           labels: {
             colors: paletteTokens.textSecondary,
           },
@@ -108,7 +113,7 @@ function ProfileChart() {
           },
         },
         tooltip: {
-          theme: "dark",
+          theme: "light",
           y: {
             formatter: function (val) {
               return formatValue(val);
@@ -128,20 +133,23 @@ function ProfileChart() {
       borderColor={paletteTokens.divider}
       borderRadius={2}
       padding={3}
-      height={380}
+      minHeight={380}
       sx={{ backgroundColor: paletteTokens.bgCard }}
     >
       <Box
         sx={{
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "center",
           justifyContent: "space-between",
+          gap: 1,
+          mb: 1,
         }}
       >
-        <Typography component="h2" variant="body1" mb={1}>
+        <Typography component="h2" variant="body1">
           {t("expenses_distribution")}
         </Typography>
-        <FormControl size="small" sx={{ width: "200px" }}>
+        <FormControl size="small" sx={{ minWidth: 165, width: { xs: "100%", sm: 185 } }}>
           <InputLabel id="pie-chart-range-select-label">{t("range")}</InputLabel>
           <Select
             labelId="pie-chart-range-select-label"
@@ -169,7 +177,7 @@ function ProfileChart() {
           options={state.options}
           series={state.series}
           type="pie"
-          width="90%"
+          width="100%"
           height="300px"
         />
       ) : (

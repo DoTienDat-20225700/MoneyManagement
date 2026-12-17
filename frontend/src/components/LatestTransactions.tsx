@@ -31,7 +31,6 @@ import { paletteTokens } from "../theme";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { grey } from "@mui/material/colors";
 import {
   DataGrid,
   GridActionsCellItem,
@@ -99,8 +98,8 @@ function LatestTransactions(props: Props) {
   const [confirmBulkOpen, setConfirmBulkOpen] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
-  const [mobilePage, setMobilePage] = useState(0);
-  const [mobilePageSize, setMobilePageSize] = useState(props.defaultPageSize ?? 25);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [pageSize, setPageSize] = useState(props.defaultPageSize ?? 25);
   const localeText = language === "vi"
     ? viVN.components.MuiDataGrid.defaultProps.localeText
     : enUS.components.MuiDataGrid.defaultProps.localeText;
@@ -286,7 +285,7 @@ function LatestTransactions(props: Props) {
               label={params.value.name}
               size="small"
               sx={{
-                backgroundColor: "rgba(255, 255, 255, 0.05)",
+                backgroundColor: "rgba(37, 89, 65, 0.05)",
                 border: `1px solid ${paletteTokens.divider}`,
                 color: "text.primary",
                 fontSize: "12px",
@@ -435,10 +434,10 @@ function LatestTransactions(props: Props) {
   }
 
   const transactions = props.data ?? [];
-  const currentPage = Math.min(mobilePage, Math.max(0, Math.ceil(transactions.length / mobilePageSize) - 1));
+  const currentPage = Math.min(pageIndex, Math.max(0, Math.ceil(transactions.length / pageSize) - 1));
   const visibleTransactions = props.headOnly
     ? transactions.slice(0, props.limit ?? DASHBOARD_MAX_ROWS)
-    : transactions.slice(currentPage * mobilePageSize, (currentPage + 1) * mobilePageSize);
+    : transactions.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
 
   return (
     <>
@@ -453,7 +452,7 @@ function LatestTransactions(props: Props) {
             p: 1.5,
             mb: 2,
             borderRadius: 2,
-            bgcolor: "rgba(255, 130, 133, 0.08)",
+            bgcolor: paletteTokens.tint.error12,
             border: `1px solid ${paletteTokens.error}`,
           }}
         >
@@ -481,9 +480,9 @@ function LatestTransactions(props: Props) {
                 textTransform: "none",
                 fontWeight: 600,
                 backgroundColor: paletteTokens.error,
-                color: "#fff",
+                color: paletteTokens.primaryContrastText,
                 "&:hover": {
-                  backgroundColor: "#e06c70",
+                  backgroundColor: "#86282e",
                 },
               }}
             >
@@ -493,7 +492,7 @@ function LatestTransactions(props: Props) {
         </Box>
       )}
 
-      {isMobile ? (
+      {isMobile || props.headOnly ? (
         props.loading ? <Skeleton variant="rounded" height={92} /> : (
           <>
             <Stack component="ul" spacing={1} sx={{ m: 0, p: 0, listStyle: "none" }}>
@@ -548,51 +547,55 @@ function LatestTransactions(props: Props) {
             {visibleTransactions.length === 0 && <Typography color="text.secondary" sx={{ py: 3 }}>
               {props.emptyMessage ?? localeText.noRowsLabel}
             </Typography>}
-            {!props.headOnly && transactions.length > 10 && (
-              <TablePagination component="div" count={transactions.length} page={currentPage}
-                rowsPerPage={mobilePageSize} rowsPerPageOptions={[10, 25, 50, 100]}
-                onPageChange={(_, page) => setMobilePage(page)}
-                onRowsPerPageChange={(event) => { setMobilePageSize(Number(event.target.value)); setMobilePage(0); }}
-                labelRowsPerPage={t("transaction_rows_per_page")}
-                getItemAriaLabel={(type) => type === "previous" ? t("previous_page") : t("next_page")}
-                labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
-                sx={{ "& .MuiTablePagination-toolbar": { px: 0, gap: 0.5 }, "& .MuiTablePagination-actions": { ml: 0 } }}
-              />
-            )}
           </>
         )
       ) : (
         <DataGrid
-        rows={
-          props.headOnly
-            ? transformData(props.data).slice(0, props.limit ?? DASHBOARD_MAX_ROWS)
-            : transformData(props.data)
-        }
+        rows={transformData(props.data)}
         columns={columns}
-        checkboxSelection={!props.headOnly}
+        checkboxSelection
         rowSelectionModel={rowSelectionModel}
         onRowSelectionModelChange={(newModel) => setRowSelectionModel(newModel)}
-        hideFooter={props.headOnly}
+        hideFooter
         autoHeight
         disableRowSelectionOnClick
-        initialState={{
-          pagination: {
-            paginationModel: { page: 0, pageSize: props.defaultPageSize ?? 25 },
-          },
-        }}
+        paginationModel={{ page: currentPage, pageSize }}
+        onPaginationModelChange={({ page, pageSize: nextPageSize }) => { setPageIndex(page); setPageSize(nextPageSize); }}
         pageSizeOptions={[10, 25, 50, 100]}
         loading={props.loading}
         localeText={{ ...localeText, noRowsLabel: props.emptyMessage ?? localeText.noRowsLabel }}
         sx={{
           "& .MuiDataGrid-row:hover": {
-            backgroundColor: "rgba(255, 255, 255, 0.03)",
+            backgroundColor: "rgba(37, 89, 65, 0.03)",
           },
           "& .MuiDataGrid-row.Mui-selected": {
-            backgroundColor: "rgba(255, 255, 255, 0.05)",
+            backgroundColor: "rgba(37, 89, 65, 0.05)",
           },
         }}
       />
       )}
+
+      {!props.headOnly && transactions.length > 0 && (
+          <TablePagination component="div" count={transactions.length} page={currentPage}
+            rowsPerPage={pageSize} rowsPerPageOptions={[10, 25, 50, 100]}
+            onPageChange={(_, page) => setPageIndex(page)}
+            onRowsPerPageChange={(event) => { setPageSize(Number(event.target.value)); setPageIndex(0); }}
+            labelRowsPerPage={t("transaction_rows_per_page")}
+            getItemAriaLabel={(type) => type === "previous" ? t("previous_page") : t("next_page")}
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+            sx={{
+              "& .MuiTablePagination-toolbar": {
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                rowGap: 0.5,
+                px: 0,
+                gap: 0.5,
+              },
+              "& .MuiTablePagination-spacer": { display: "none" },
+              "& .MuiTablePagination-actions": { ml: 0 },
+            }}
+          />
+        )}
 
       {/* Edit Transaction Dialog */}
       <Dialog
@@ -702,7 +705,7 @@ function LatestTransactions(props: Props) {
           {/* Type radio group in dark pill boxes matching NewTransactionForm */}
           <FormControl>
             <FormLabel
-              sx={{ mb: 1, "&.Mui-disabled": { color: "white" } }}
+              sx={{ mb: 1, "&.Mui-disabled": { color: paletteTokens.textSecondary } }}
               disabled={true}
             >
               {t("col_type")}
@@ -722,7 +725,8 @@ function LatestTransactions(props: Props) {
                   control={<Radio />}
                   label={typeOptionMask(item, language)}
                   sx={{
-                    backgroundColor: grey[900],
+                    backgroundColor: "rgba(37, 89, 65, 0.05)",
+                    border: `1px solid ${paletteTokens.divider}`,
                     p: 1,
                     m: 0.5,
                     borderRadius: 2,
@@ -785,7 +789,7 @@ function LatestTransactions(props: Props) {
                 textTransform: "none",
                 fontWeight: 600,
                 backgroundColor: paletteTokens.error,
-                color: "#fff",
+                color: paletteTokens.textPrimary,
               }}
             >
               {bulkDeleteLabel}

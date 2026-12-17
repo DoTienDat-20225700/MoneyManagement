@@ -1,3 +1,4 @@
+import { focusableChartLegend } from "../utils/utils";
 import { useFinance } from '../context/FinanceContext';
 import { currentCycle } from '../utils/cycles';
 import { useContext, useMemo, useState, useEffect } from "react";
@@ -25,7 +26,6 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { grey } from "@mui/material/colors";
 import { useQuery } from "@tanstack/react-query";
 import { useSnackbar } from "notistack";
 import Chart from "react-apexcharts";
@@ -158,6 +158,7 @@ export default function Reports() {
     data: reportSummary,
     isLoading: isSummaryLoading,
     isError: isSummaryError,
+    refetch: refetchSummary,
   } = useQuery({
     queryKey: ["report_summary", startDate, endDate, transactionType, selectedLabelId],
     queryFn: () =>
@@ -174,6 +175,8 @@ export default function Reports() {
   const {
     data: transactionsList,
     isLoading: isTxLoading,
+    isError: isTxError,
+    refetch: refetchTransactions,
   } = useQuery({
     queryKey: ["report_transactions", startDate, endDate, transactionType, selectedLabelId, debouncedSearch],
     queryFn: () =>
@@ -278,6 +281,7 @@ export default function Reports() {
           type: "bar",
           toolbar: { show: false },
           animations: { enabled: !prefersReducedMotion },
+          events: { mounted: focusableChartLegend, updated: focusableChartLegend },
         },
         colors: [paletteTokens.primary, paletteTokens.chart.expense],
         plotOptions: {
@@ -307,7 +311,7 @@ export default function Reports() {
           borderColor: paletteTokens.divider,
         },
         tooltip: {
-          theme: "dark",
+          theme: "light",
           y: {
             formatter: (val: number) => formatValue(val),
           },
@@ -372,6 +376,7 @@ export default function Reports() {
           type: "pie",
           toolbar: { show: false },
           animations: { enabled: !prefersReducedMotion },
+          events: { mounted: focusableChartLegend, updated: focusableChartLegend },
         },
         dataLabels: {
           enabled: false,
@@ -390,7 +395,7 @@ export default function Reports() {
           },
         },
         tooltip: {
-          theme: "dark",
+          theme: "light",
           y: {
             formatter: (val: number) => formatValue(val),
           },
@@ -502,10 +507,10 @@ export default function Reports() {
       </style>
 
       {/* Printable Header (Visible only in Print / PDF) */}
-      <Box className="print-only" sx={{ mb: 2.5, pb: 2, borderBottom: "2px solid #00863A" }}>
+      <Box className="print-only" sx={{ mb: 2.5, pb: 2, borderBottom: `2px solid ${paletteTokens.primary}` }}>
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <Box>
-            <Typography component="div" variant="h5" sx={{ fontWeight: 800, color: "#00863A !important", letterSpacing: 0.5 }}>
+            <Typography component="div" variant="h5" sx={{ fontWeight: 800, color: `${paletteTokens.primary} !important`, letterSpacing: 0.5 }}>
               MONEYMANAGER
             </Typography>
             <Typography component="div" variant="h6" sx={{ fontWeight: 700, mt: 0.3 }}>
@@ -594,9 +599,8 @@ export default function Reports() {
               onClick={handleExportPDF}
               disabled={isExporting || isDateInvalid}
               sx={{
-                backgroundColor: "#dc2626",
-                color: "#ffffff",
-                "&:hover": { backgroundColor: "#b91c1c" },
+                backgroundColor: paletteTokens.error,
+                color: paletteTokens.primaryContrastText,
               }}
             >
               {language === "vi" ? "Xuất PDF" : "Export PDF"}
@@ -613,7 +617,7 @@ export default function Reports() {
                 color: paletteTokens.textPrimary,
                 "&:hover": {
                   borderColor: paletteTokens.textSecondary,
-                  backgroundColor: "rgba(255, 255, 255, 0.04)",
+                  backgroundColor: "rgba(37, 89, 65, 0.04)",
                 },
               }}
             >
@@ -754,7 +758,7 @@ export default function Reports() {
 
       {/* Error Alert */}
       {isSummaryError && !isDateInvalid && (
-        <Alert severity="error" sx={{ mt: 2 }}>
+        <Alert severity="error" sx={{ mt: 2 }} action={<Button color="inherit" onClick={() => void refetchSummary()}>{t("retry_load")}</Button>}>
           {t("unable_to_load_data")}
         </Alert>
       )}
@@ -772,6 +776,7 @@ export default function Reports() {
                   borderRadius={2}
                   padding={3}
                   height={"100%"}
+                  sx={{ backgroundColor: paletteTokens.bgCard }}
                 >
                   <Skeleton variant="text" width={100} height={24} />
                   <Skeleton variant="rectangular" width="80%" height={36} sx={{ my: 1 }} />
@@ -791,6 +796,7 @@ export default function Reports() {
                 borderRadius={2}
                 padding={3}
                 height={"100%"}
+                sx={{ backgroundColor: paletteTokens.bgCard }}
               >
                 <Typography component="h2" variant="body1" mb={1}>
                   {t("income")}
@@ -826,6 +832,7 @@ export default function Reports() {
                 borderRadius={2}
                 padding={3}
                 height={"100%"}
+                sx={{ backgroundColor: paletteTokens.bgCard }}
               >
                 <Typography component="h2" variant="body1" mb={1}>
                   {language === "vi" ? "Tổng chi tiêu" : "Total Expenses"}
@@ -861,6 +868,7 @@ export default function Reports() {
                 borderRadius={2}
                 padding={3}
                 height={"100%"}
+                sx={{ backgroundColor: paletteTokens.bgCard }}
               >
                 <Typography component="h2" variant="body1" mb={1}>
                   {t("net_cash_flow")}
@@ -896,6 +904,7 @@ export default function Reports() {
                 borderRadius={2}
                 padding={3}
                 height={"100%"}
+                sx={{ backgroundColor: paletteTokens.bgCard }}
               >
                 <Typography component="h2" variant="body1" mb={1}>
                   {t("avg_daily_spending")}
@@ -924,6 +933,7 @@ export default function Reports() {
             borderRadius={2}
             padding={3}
             height={380}
+            sx={{ backgroundColor: paletteTokens.bgCard }}
           >
             <Box
               sx={{
@@ -971,6 +981,7 @@ export default function Reports() {
             borderRadius={2}
             padding={3}
             height={380}
+            sx={{ backgroundColor: paletteTokens.bgCard }}
           >
             <Box
               sx={{
@@ -1018,6 +1029,7 @@ export default function Reports() {
             borderColor={paletteTokens.divider}
             borderRadius={2}
             padding={3}
+            sx={{ backgroundColor: paletteTokens.bgCard }}
           >
             <Box
               sx={{
@@ -1047,6 +1059,7 @@ export default function Reports() {
                       borderColor={paletteTokens.divider}
                       borderRadius={2}
                       padding={2}
+                      sx={{ backgroundColor: paletteTokens.bgCard }}
                     >
                       <Box display="flex" justifyContent="space-between" alignItems="center" mb={1.5}>
                         <Chip
@@ -1070,7 +1083,7 @@ export default function Reports() {
                           }
                           size="small"
                           sx={{
-                            backgroundColor: "rgba(255, 255, 255, 0.05)",
+                            backgroundColor: "rgba(37, 89, 65, 0.05)",
                             border: `1px solid ${paletteTokens.divider}`,
                             color: "text.primary",
                             fontSize: "12px",
@@ -1127,7 +1140,7 @@ export default function Reports() {
                 InputProps={{
                   style: { fontSize: "14px", height: "40px" },
                   startAdornment: (
-                    <InputAdornment position="start" sx={{ color: grey[800] }}>
+                    <InputAdornment position="start" sx={{ color: paletteTokens.textSecondary }}>
                       <SearchIcon />
                     </InputAdornment>
                   ),
@@ -1154,7 +1167,11 @@ export default function Reports() {
 
             {/* Reused LatestTransactions component without actions - Screen only */}
             <Box className="no-print">
-              <LatestTransactions data={transactionsList ?? []} headOnly={false} hideActions={true} />
+              {isTxError ? (
+                <Alert severity="error" action={<Button color="inherit" onClick={() => void refetchTransactions()}>{t("retry_load")}</Button>}>
+                  {t("unable_to_load_data")}
+                </Alert>
+              ) : <LatestTransactions data={transactionsList ?? []} headOnly={false} hideActions loading={isTxLoading} />}
             </Box>
 
             {/* Print-only Semantic HTML Table for PDF Report */}

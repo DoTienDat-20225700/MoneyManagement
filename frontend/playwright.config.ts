@@ -40,7 +40,7 @@ export default defineConfig({
       name: 'general',
       testMatch: /.*\.spec\.ts$/,
       // Password recovery needs its own temporary database/mailbox: npm run test:password-reset.
-      testIgnore: [/auth\.setup\.ts/, /\.(risk|safe)\.spec\.ts$/, /password-reset\.spec\.ts$/],
+      testIgnore: [/\.(risk|safe)\.spec\.ts$/, /password-reset\.spec\.ts$/],
       use: {
         ...devices['Desktop Chrome'],
       },
@@ -49,6 +49,7 @@ export default defineConfig({
   webServer: [
     {
       command: `cd ../backend && ${pythonBin} manage.py migrate --settings=hubSettings.settings_e2e && ${pythonBin} hubSettings/seed_e2e.py && ${pythonBin} manage.py runserver ${E2E_BACKEND_PORT} --noreload --settings=hubSettings.settings_e2e`,
+      env: { EXTRA_CORS_ORIGINS: E2E_BASE_URL },
       url: `http://127.0.0.1:${E2E_BACKEND_PORT}/api/`,
       reuseExistingServer: false,
       timeout: 120 * 1000,

@@ -7,17 +7,17 @@ function AuthRoot() {
   const { language, toggleLanguage } = useLanguage();
   return (
     <Box
-      sx={{ display: "flex", justifyContent: "space-between", minHeight: "100dvh" }}
+      sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, minHeight: "100dvh" }}
     >
       <Box
         sx={{
-          flex: 1,
+          flex: { xs: "0 0 152px", md: 1 },
           position: "relative",
           overflow: "hidden",
-          display: { xs: "none", md: "flex" },
+          display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          minHeight: "100dvh",
+          minHeight: { xs: 152, md: "100dvh" },
         }}
       >
         {/* Background image layer with blur and overlay */}
@@ -28,7 +28,7 @@ function AuthRoot() {
             backgroundImage: "url('/auth-bg.png')",
             backgroundSize: "cover",
             backgroundPosition: "center",
-            filter: "blur(8px)",
+            filter: "saturate(0.72) brightness(1.08)",
             transform: "scale(1.08)",
             zIndex: 0,
           }}
@@ -37,7 +37,7 @@ function AuthRoot() {
           sx={{
             position: "absolute",
             inset: 0,
-            backgroundColor: "rgba(18, 18, 18, 0.65)",
+            backgroundColor: "rgba(19, 32, 26, 0.30)",
             zIndex: 1,
           }}
         />
@@ -46,7 +46,7 @@ function AuthRoot() {
           sx={{
             position: "relative",
             zIndex: 2,
-            p: 5,
+            p: { xs: 2, md: 5 },
             display: "flex",
             alignItems: "center",
             gap: 1.5,
@@ -55,12 +55,11 @@ function AuthRoot() {
           <Box
             component="img"
             src="/logo.png"
-            alt="MoneyManager Logo"
+            alt=""
             sx={{
               width: 38,
               height: 38,
               objectFit: "contain",
-              filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.5))",
             }}
           />
           <Typography
@@ -88,10 +87,10 @@ function AuthRoot() {
           position: "relative",
           minWidth: 0,
           px: { xs: 3, sm: 5 },
-          py: { xs: 12, md: 10 },
+          py: { xs: 7, md: 10 },
         }}
       >
-        <Box sx={{ position: "absolute", top: 24, right: 32 }}>
+        <Box sx={{ position: "absolute", top: 12, right: { xs: 16, md: 32 } }}>
           <Button
             onClick={toggleLanguage}
             variant="outlined"
@@ -100,9 +99,9 @@ function AuthRoot() {
               height: 34,
               px: 1.5,
               borderRadius: "20px",
-              color: "#fff",
-              borderColor: "rgba(255, 255, 255, 0.2)",
-              background: "rgba(255, 255, 255, 0.05)",
+              color: paletteTokens.textPrimary,
+              borderColor: paletteTokens.controlBorder,
+              background: paletteTokens.bgPaper,
               backdropFilter: "blur(8px)",
               fontSize: "13px",
               fontWeight: 600,

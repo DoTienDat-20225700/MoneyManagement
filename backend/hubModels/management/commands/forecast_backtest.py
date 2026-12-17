@@ -63,9 +63,10 @@ def normalize_daily_spend(
         'zero_filled_days',
     ), 0)
     totals: Dict[datetime.date, Decimal] = {}
+    amount_columns = ('amount', 'Số tiền', 'value', 'Chi tiêu biến đổi (VND)', 'Variable spending (VND)')
     for row in rows:
         stats['rows_read'] += 1
-        date_value = row.get('date') or row.get('Ngày')
+        date_value = row.get('date') or row.get('Ngày') or row.get('Date')
         if date_value is None or not str(date_value).strip():
             stats['missing_date'] += 1
             continue
@@ -78,7 +79,7 @@ def normalize_daily_spend(
             except ValueError:
                 stats['invalid_date'] += 1
                 continue
-        amount_value = next((row.get(key) for key in ('amount', 'Số tiền', 'value')
+        amount_value = next((row.get(key) for key in amount_columns
                              if row.get(key) is not None and str(row.get(key)).strip()), None)
         if amount_value is None:
             stats['missing_amount'] += 1
