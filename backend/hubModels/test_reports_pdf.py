@@ -67,10 +67,22 @@ class ReportPDFExportTestCase(TestCase):
         self.factory.create_transaction_filled(self.wallet, label=other_label, value=800000, type="EXPENSE", date=today)
         self.factory.create_transaction_filled(self.wallet, label=food, value=1000000, type="EARNING", date=today)
 
-        # Excel uses SUMIF (Thu - Chi), not unsigned SUM
+        # Excel uses 2 styled sheets, real dates, live SUMIF formulas, cached values, and charts
         excel_resp = self.client.get(f"/api/reports/export/excel/?start_date={today}&end_date={today}")
         self.assertEqual(excel_resp.status_code, 200)
-        ws = openpyxl.load_workbook(BytesIO(excel_resp.content)).active
+        wb_f = openpyxl.load_workbook(BytesIO(excel_resp.content), data_only=False)
+        wb_v = openpyxl.load_workbook(BytesIO(excel_resp.content), data_only=True)
+        self.assertEqual(wb_f.sheetnames, ["Báo cáo tài chính", "Tổng quan & Biểu đồ"])
+        ws = wb_f.active
+        self.assertEqual(ws.views.sheetView[0].showGridLines, False)
+        self.assertEqual(ws.freeze_panes, "A9")
+        self.assertIsNotNone(ws.auto_filter.ref)
+        self.assertEqual(ws["B9"].number_format, "dd/mm/yyyy")
+        self.assertIn("SUMIF(", str(ws["A5"].value))
+        self.assertEqual(wb_v.active["A5"].value, 1000000.0)
+        self.assertEqual(wb_v.active["C5"].value, 1500000.0)
+        self.assertEqual(wb_v.active["E5"].value, -500000.0)
+        self.assertEqual(len(wb_f["Tổng quan & Biểu đồ"]._charts), 2)
         last_formula = ws.cell(row=ws.max_row, column=6).value
         self.assertIn("SUMIF(", str(last_formula))
         self.assertIn("Khoản thu", str(last_formula))

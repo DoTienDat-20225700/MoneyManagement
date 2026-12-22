@@ -13,8 +13,12 @@ from django.db.models import Count, Q, Sum
 from django.http import HttpResponse
 from django.utils import timezone
 import openpyxl
+from openpyxl.chart import BarChart, Reference
+from openpyxl.chart.label import DataLabelList
+from openpyxl.chart.series import DataPoint
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.page import PageMargins
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
@@ -455,158 +459,530 @@ class ReportExportExcelAPIView(APIView):
         total_expense = tx_qs.filter(type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
         net_flow = total_income - total_expense
 
-        wb = openpyxl.Workbook()
-        ws = wb.active
-        ws.title = "Báo cáo tài chính"
-        ws.views.sheetView[0].showGridLines = True
+        tx_list = list(tx_qs)
+        tx_count = len(tx_list)
+        days_count = max(1, (end_date - start_date).days + 1)
+
+        # MoneyManager forest-green brand palette
+        primary_hex = "255941"
+        deep_hex = "1B4532"
+        sage_hex = "ECF1E7"
+        canvas_hex = "F7F8F4"
+        border_hex = "D9DFD3"
+        text_dark = "222A25"
+        text_muted = "546055"
+        income_hex = "216342"
+        income_tint = "E8F3EC"
+        expense_hex = "A03239"
+        expense_tint = "FBEAEA"
+        warning_hex = "754811"
+        warning_tint = "FBF4E4"
 
         font_family = "Arial"
-        thin_border = Border(
-            left=Side(style='thin', color='CBD5E1'),
-            right=Side(style='thin', color='CBD5E1'),
-            top=Side(style='thin', color='CBD5E1'),
-            bottom=Side(style='thin', color='CBD5E1'),
-        )
+        thin_line = Side(style='thin', color=border_hex)
+        med_primary = Side(style='medium', color=primary_hex)
+        double_primary = Side(style='double', color=primary_hex)
 
-        # Title Row
+        cell_border = Border(left=thin_line, right=thin_line, top=thin_line, bottom=thin_line)
+        row_border = Border(bottom=thin_line)
+        card_border = Border(left=thin_line, right=thin_line, top=thin_line, bottom=med_primary)
+        total_border = Border(top=Side(style='thin', color=primary_hex), bottom=double_primary, left=thin_line, right=thin_line)
+
+        def setup_print(sheet, landscape=True, title_rows=None):
+            sheet.page_setup.orientation = sheet.ORIENTATION_LANDSCAPE if landscape else sheet.ORIENTATION_PORTRAIT
+            sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
+            sheet.sheet_properties.pageSetUpPr.fitToPage = True
+            sheet.page_setup.fitToWidth = 1
+            sheet.page_setup.fitToHeight = 0
+            sheet.page_margins = PageMargins(left=0.4, right=0.4, top=0.5, bottom=0.55, header=0.25, footer=0.3)
+            sheet.print_options.horizontalCentered = True
+            sheet.oddFooter.left.text = "MoneyManager · Báo cáo tài chính cá nhân"
+            sheet.oddFooter.right.text = "Trang &P / &N"
+            if title_rows:
+                sheet.print_title_rows = title_rows
+
+        def style_merged_box(sheet, min_col, max_col, row_start, row_end, fill, border):
+            for r in range(row_start, row_end + 1):
+                for c in range(min_col, max_col + 1):
+                    cell = sheet.cell(row=r, column=c)
+                    cell.fill = fill
+                    cell.border = Border(
+                        left=border.left if c == min_col else None,
+                        right=border.right if c == max_col else None,
+                        top=border.top if r == row_start else None,
+                        bottom=border.bottom if r == row_end else None,
+                    )
+
+        # Helper: inject cached <v> values into formula cells so Quick Look / Preview / Numbers
+        # display exact totals before Excel recalculates, while preserving live formulas.
+        def inject_formula_cache(xlsx_bytes: bytes, sheet_caches: dict) -> bytes:
+            import zipfile
+            import xml.etree.ElementTree as ET
+            ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+            ET.register_namespace("", ns)
+            ET.register_namespace("r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships")
+            in_buf = BytesIO(xlsx_bytes)
+            out_buf = BytesIO()
+            with zipfile.ZipFile(in_buf, "r") as zin, zipfile.ZipFile(out_buf, "w", zipfile.ZIP_DEFLATED) as zout:
+                for item in zin.infolist():
+                    data = zin.read(item.filename)
+                    cell_map = sheet_caches.get(item.filename)
+                    if cell_map:
+                        root = ET.fromstring(data)
+                        for c_el in root.findall(f".//{{{ns}}}c"):
+                            ref = c_el.attrib.get("r")
+                            if ref in cell_map:
+                                f_el = c_el.find(f"{{{ns}}}f")
+                                if f_el is not None:
+                                    c_el.attrib.pop("t", None)
+                                    v_el = c_el.find(f"{{{ns}}}v")
+                                    if v_el is None:
+                                        v_el = ET.SubElement(c_el, f"{{{ns}}}v")
+                                    v_el.text = str(cell_map[ref])
+                        data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+                    zout.writestr(item, data)
+            return out_buf.getvalue()
+
+        wb = openpyxl.Workbook()
+        wb.properties.title = f"Báo cáo tài chính MoneyManager ({start_date.isoformat()} - {end_date.isoformat()})"
+        wb.properties.creator = "MoneyManager"
+        wb.properties.subject = f"Ví: {wallet.name}"
+
+        # ══════════════════════════════════════════════════════════════════════
+        # SHEET 1 (ACTIVE): BÁO CÁO TÀI CHÍNH (SỔ GIAO DỊCH CHI TIẾT)
+        # ══════════════════════════════════════════════════════════════════════
+        ws = wb.active
+        ws.title = "Báo cáo tài chính"
+        ws.sheet_properties.tabColor = primary_hex
+        ws.views.sheetView[0].showGridLines = False
+
+        # Outer padding row 1
+        ws.row_dimensions[1].height = 8
+
+        # Row 2: Brand Title Banner (A2:H2 kept for compatibility)
         ws.merge_cells('A2:H2')
         title_cell = ws['A2']
         title_cell.value = "BÁO CÁO TÀI CHÍNH MONEYMANAGER"
         title_cell.font = Font(name=font_family, size=15, bold=True, color="FFFFFF")
-        title_cell.fill = PatternFill(start_color="00863A", end_color="00863A", fill_type="solid")
+        title_cell.fill = PatternFill(start_color=primary_hex, end_color=primary_hex, fill_type="solid")
         title_cell.alignment = Alignment(horizontal="center", vertical="center")
         ws.row_dimensions[2].height = 42
 
-        # Subtitle / Metadata block
-        meta_data = [
-            ("Kỳ báo cáo:", f"{start_date.strftime('%d/%m/%Y')} đến {end_date.strftime('%d/%m/%Y')}",
-             "Tổng thu nhập:", f"+{total_income:,.0f} đ".replace(',', '.'), "15803D"),
-            ("Ngày xuất:", timezone.localtime().strftime('%d/%m/%Y %H:%M:%S'),
-             "Tổng chi tiêu:", f"-{total_expense:,.0f} đ".replace(',', '.'), "DC2626"),
-            ("Người dùng:", sanitize_csv_cell(f"{user.first_name} {user.last_name} ({user.email})".strip()),
-             "Dòng tiền ròng:", f"{net_flow:,.0f} đ".replace(',', '.'), "15803D" if net_flow >= 0 else "DC2626"),
+        # Row 3: Metadata bar
+        ws.merge_cells('A3:H3')
+        owner_label = sanitize_csv_cell(f"{user.first_name} {user.last_name}".strip() or user.email)
+        meta_cell = ws['A3']
+        meta_cell.value = (
+            f"Ví: {sanitize_csv_cell(wallet.name)}   |   "
+            f"Kỳ: {start_date.strftime('%d/%m/%Y')} – {end_date.strftime('%d/%m/%Y')} ({days_count} ngày)   |   "
+            f"Người dùng: {owner_label} ({sanitize_csv_cell(user.email)})   |   "
+            f"Xuất lúc: {timezone.localtime().strftime('%d/%m/%Y %H:%M')}"
+        )
+        meta_cell.font = Font(name=font_family, size=9, color=text_muted)
+        meta_cell.fill = PatternFill(start_color=sage_hex, end_color=sage_hex, fill_type="solid")
+        meta_cell.alignment = Alignment(horizontal="center", vertical="center")
+        ws.row_dimensions[3].height = 22
+        style_merged_box(ws, 1, 8, 3, 3, PatternFill(start_color=sage_hex, end_color=sage_hex, fill_type="solid"),
+                         Border(bottom=Side(style='thin', color=border_hex), left=thin_line, right=thin_line))
+
+        # Rows 4–6: Live KPI Cards (references actual data rows 9..last_data_row)
+        ws.row_dimensions[4].height = 18
+        ws.row_dimensions[5].height = 28
+        ws.row_dimensions[6].height = 14
+        ws.row_dimensions[7].height = 10
+
+        last_data_row = 8 + tx_count
+        if tx_count > 0:
+            income_formula = f'=SUMIF(D9:D{last_data_row},"Khoản thu",F9:F{last_data_row})'
+            expense_formula = f'=SUMIF(D9:D{last_data_row},"Khoản chi",F9:F{last_data_row})'
+            net_formula = '=A5-C5'
+            savings_formula = '=IF(A5>0,(A5-C5)/A5,0)'
+        else:
+            income_formula = 0
+            expense_formula = 0
+            net_formula = 0
+            savings_formula = 0
+
+        kpi_cards = [
+            (1, 2, "TỔNG THU NHẬP", income_formula, '#,##0" ₫"', income_hex, income_tint),
+            (3, 4, "TỔNG CHI TIÊU", expense_formula, '#,##0" ₫"', expense_hex, expense_tint),
+            (5, 6, "DÒNG TIỀN RÒNG", net_formula, '+#,##0" ₫";-#,##0" ₫";0" ₫"',
+             income_hex if net_flow >= 0 else expense_hex, income_tint if net_flow >= 0 else expense_tint),
+            (7, 8, f"TỶ LỆ TIẾT KIỆM ({tx_count} GD)", savings_formula, '0.0%', primary_hex, canvas_hex),
         ]
+        for c_start, c_end, label, formula, num_fmt, val_color, bg_hex in kpi_cards:
+            card_fill = PatternFill(start_color=bg_hex, end_color=bg_hex, fill_type="solid")
+            ws.merge_cells(start_row=4, start_column=c_start, end_row=4, end_column=c_end)
+            ws.merge_cells(start_row=5, start_column=c_start, end_row=5, end_column=c_end)
+            lbl_cell = ws.cell(row=4, column=c_start, value=label)
+            lbl_cell.font = Font(name=font_family, size=8.5, bold=True, color=text_muted)
+            lbl_cell.alignment = Alignment(horizontal="center", vertical="bottom")
 
-        for i, (label_left, val_left, label_right, val_right, color_right) in enumerate(meta_data, start=4):
-            ws.row_dimensions[i].height = 22
+            val_cell = ws.cell(row=5, column=c_start, value=formula)
+            val_cell.font = Font(name=font_family, size=13, bold=True, color=val_color)
+            val_cell.alignment = Alignment(horizontal="center", vertical="center")
+            val_cell.number_format = num_fmt
+            style_merged_box(ws, c_start, c_end, 4, 5, card_fill, card_border)
 
-            # Left key-value
-            c_lbl_l = ws.cell(row=i, column=1, value=label_left)
-            c_lbl_l.font = Font(name=font_family, size=10, bold=True, color="475569")
-            c_lbl_l.alignment = Alignment(horizontal="right", vertical="center")
-
-            ws.merge_cells(start_row=i, start_column=2, end_row=i, end_column=3)
-            c_val_l = ws.cell(row=i, column=2, value=val_left)
-            c_val_l.font = Font(name=font_family, size=10, color="0F172A")
-            c_val_l.alignment = Alignment(horizontal="left", vertical="center")
-
-            # Right key-value
-            ws.merge_cells(start_row=i, start_column=4, end_row=i, end_column=5)
-            c_lbl_r = ws.cell(row=i, column=4, value=label_right)
-            c_lbl_r.font = Font(name=font_family, size=10, bold=True, color="475569")
-            c_lbl_r.alignment = Alignment(horizontal="right", vertical="center")
-
-            ws.merge_cells(start_row=i, start_column=6, end_row=i, end_column=8)
-            c_val_r = ws.cell(row=i, column=6, value=val_right)
-            c_val_r.font = Font(name=font_family, size=10, bold=True, color=color_right)
-            c_val_r.alignment = Alignment(horizontal="left", vertical="center")
-
-        ws.row_dimensions[7].height = 14
-
-        # Table Headers (Row 8)
+        # Row 8: Table Headers (exact header names preserved for test compatibility)
         headers = [
-            ("Mã GD", 10, Alignment(horizontal="center", vertical="center")),
-            ("Ngày", 14, Alignment(horizontal="center", vertical="center")),
-            ("Tiêu đề", 28, Alignment(horizontal="left", vertical="center")),
-            ("Loại", 14, Alignment(horizontal="center", vertical="center")),
-            ("Danh mục", 18, Alignment(horizontal="left", vertical="center")),
-            ("Số tiền (VND)", 18, Alignment(horizontal="right", vertical="center")),
-            ("Định kỳ", 12, Alignment(horizontal="center", vertical="center")),
-            ("Nhập từ hoá đơn", 18, Alignment(horizontal="center", vertical="center")),
+            ("Mã GD", 8, Alignment(horizontal="center", vertical="center")),
+            ("Ngày", 13, Alignment(horizontal="center", vertical="center")),
+            ("Tiêu đề", 32, Alignment(horizontal="left", vertical="center", wrap_text=True)),
+            ("Loại", 13, Alignment(horizontal="center", vertical="center")),
+            ("Danh mục", 20, Alignment(horizontal="left", vertical="center", wrap_text=True)),
+            ("Số tiền (VND)", 17, Alignment(horizontal="right", vertical="center")),
+            ("Định kỳ", 10, Alignment(horizontal="center", vertical="center")),
+            ("Nhập từ hoá đơn", 14, Alignment(horizontal="center", vertical="center", wrap_text=True)),
         ]
 
-        ws.row_dimensions[8].height = 28
-        header_fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
-        header_font = Font(name=font_family, size=11, bold=True, color="FFFFFF")
+        ws.row_dimensions[8].height = 30
+        header_fill = PatternFill(start_color=deep_hex, end_color=deep_hex, fill_type="solid")
+        header_font = Font(name=font_family, size=10, bold=True, color="FFFFFF")
+        header_border = Border(
+            left=Side(style='thin', color=primary_hex),
+            right=Side(style='thin', color=primary_hex),
+            top=med_primary,
+            bottom=med_primary,
+        )
 
-        for col_idx, (col_name, col_width, col_align) in enumerate(headers, start=1):
+        col_widths = [w for _, w, _ in headers]
+        for col_idx, (col_name, _, col_align) in enumerate(headers, start=1):
             cell = ws.cell(row=8, column=col_idx, value=col_name)
             cell.font = header_font
             cell.fill = header_fill
             cell.alignment = col_align
-            cell.border = thin_border
-            ws.column_dimensions[get_column_letter(col_idx)].width = col_width
+            cell.border = header_border
 
-        # Rows
+        # Data Rows (Row 9+)
         row_idx = 9
-        zebra_fill = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
+        zebra_fill = PatternFill(start_color=canvas_hex, end_color=canvas_hex, fill_type="solid")
         white_fill = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
+        income_fill = PatternFill(start_color=income_tint, end_color=income_tint, fill_type="solid")
+        expense_fill = PatternFill(start_color=expense_tint, end_color=expense_tint, fill_type="solid")
+        badge_fill = PatternFill(start_color=warning_tint, end_color=warning_tint, fill_type="solid")
 
-        tx_count = tx_qs.count()
-        for tx in tx_qs:
-            ws.row_dimensions[row_idx].height = 22
-            fill = zebra_fill if row_idx % 2 == 1 else white_fill
-            type_display = "Khoản thu" if tx.type == "EARNING" else "Khoản chi"
-            type_color = "15803D" if tx.type == "EARNING" else "DC2626"
-            label_name = tx.label.name if tx.label else "Chưa phân loại"
+        for tx in tx_list:
+            fill = zebra_fill if row_idx % 2 == 0 else white_fill
+            is_income = tx.type == "EARNING"
+            type_display = "Khoản thu" if is_income else "Khoản chi"
+            type_color = income_hex if is_income else expense_hex
+            type_fill = income_fill if is_income else expense_fill
+            safe_title = sanitize_csv_cell(tx.title)
+            safe_label = sanitize_csv_cell(tx.label.name if tx.label else "Chưa phân loại")
+
+            # Expand column widths softly within readable bounds and wrap long titles
+            col_widths[2] = max(col_widths[2], min(48, len(safe_title) + 4))
+            col_widths[4] = max(col_widths[4], min(28, len(safe_label) + 4))
+            est_lines = max(1, (len(safe_title) // 36) + 1)
+            ws.row_dimensions[row_idx].height = max(23, est_lines * 16 + 6)
 
             row_data = [
-                (tx.id, Alignment(horizontal="center", vertical="center"), Font(name=font_family, size=10)),
-                (tx.date.strftime('%d/%m/%Y'), Alignment(horizontal="center", vertical="center"), Font(name=font_family, size=10)),
-                (sanitize_csv_cell(tx.title), Alignment(horizontal="left", vertical="center"), Font(name=font_family, size=10)),
-                (type_display, Alignment(horizontal="center", vertical="center"), Font(name=font_family, size=10, bold=True, color=type_color)),
-                (sanitize_csv_cell(label_name), Alignment(horizontal="left", vertical="center"), Font(name=font_family, size=10)),
-                (float(tx.value), Alignment(horizontal="right", vertical="center"), Font(name=font_family, size=10, bold=True)),
-                ("Có" if tx.recurrent else "Không", Alignment(horizontal="center", vertical="center"), Font(name=font_family, size=10)),
-                ("Có" if tx.imported else "Không", Alignment(horizontal="center", vertical="center"), Font(name=font_family, size=10)),
+                (tx.id, Alignment(horizontal="center", vertical="center"),
+                 Font(name=font_family, size=9.5, color=text_muted), fill, None),
+                (tx.date, Alignment(horizontal="center", vertical="center"),
+                 Font(name=font_family, size=9.5, color=text_dark), fill, 'dd/mm/yyyy'),
+                (safe_title, Alignment(horizontal="left", vertical="center", wrap_text=True),
+                 Font(name=font_family, size=10, color=text_dark), fill, None),
+                (type_display, Alignment(horizontal="center", vertical="center"),
+                 Font(name=font_family, size=9.5, bold=True, color=type_color), type_fill, None),
+                (safe_label, Alignment(horizontal="left", vertical="center", wrap_text=True),
+                 Font(name=font_family, size=9.5, color=text_dark), fill, None),
+                (float(tx.value), Alignment(horizontal="right", vertical="center"),
+                 Font(name=font_family, size=10, bold=True, color=type_color), fill, '#,##0'),
+                ("Có" if tx.recurrent else "—", Alignment(horizontal="center", vertical="center"),
+                 Font(name=font_family, size=9, bold=bool(tx.recurrent), color=warning_hex if tx.recurrent else "94A3B8"),
+                 badge_fill if tx.recurrent else fill, None),
+                ("Có" if tx.imported else "—", Alignment(horizontal="center", vertical="center"),
+                 Font(name=font_family, size=9, bold=bool(tx.imported), color=primary_hex if tx.imported else "94A3B8"),
+                 PatternFill(start_color=sage_hex, end_color=sage_hex, fill_type="solid") if tx.imported else fill, None),
             ]
 
-            for col_idx, (val, align, font) in enumerate(row_data, start=1):
+            for col_idx, (val, align, font, c_fill, num_fmt) in enumerate(row_data, start=1):
                 cell = ws.cell(row=row_idx, column=col_idx, value=val)
                 cell.font = font
                 cell.alignment = align
-                cell.fill = fill
-                cell.border = thin_border
-                if col_idx == 6:  # Số tiền
-                    cell.number_format = '#,##0'
+                cell.fill = c_fill
+                cell.border = row_border
+                if num_fmt:
+                    cell.number_format = num_fmt
 
             row_idx += 1
 
+        if tx_count == 0:
+            ws.merge_cells('A9:H9')
+            empty_cell = ws['A9']
+            empty_cell.value = "Không có giao dịch nào trong kỳ báo cáo đã chọn."
+            empty_cell.font = Font(name=font_family, size=10, italic=True, color=text_muted)
+            empty_cell.alignment = Alignment(horizontal="center", vertical="center")
+            ws.row_dimensions[9].height = 30
+            style_merged_box(ws, 1, 8, 9, 9, white_fill, cell_border)
+            row_idx = 10
+
         # Summary net cash flow row (Income minus Expense, never unsigned sum)
-        ws.row_dimensions[row_idx].height = 26
+        ws.row_dimensions[row_idx].height = 28
+        total_fill = PatternFill(start_color=sage_hex, end_color=sage_hex, fill_type="solid")
         ws.merge_cells(start_row=row_idx, start_column=1, end_row=row_idx, end_column=5)
         tot_label = ws.cell(row=row_idx, column=1, value=f"DÒNG TIỀN RÒNG - THU TRỪ CHI ({tx_count} giao dịch)")
-        tot_label.font = Font(name=font_family, size=10, bold=True, color="0F172A")
+        tot_label.font = Font(name=font_family, size=10, bold=True, color=deep_hex)
         tot_label.alignment = Alignment(horizontal="right", vertical="center")
-        tot_label.fill = PatternFill(start_color="E2E8F0", end_color="E2E8F0", fill_type="solid")
 
-        for col_idx in range(1, 6):
-            ws.cell(row=row_idx, column=col_idx).border = thin_border
-            ws.cell(row=row_idx, column=col_idx).fill = PatternFill(start_color="E2E8F0", end_color="E2E8F0", fill_type="solid")
+        for col_idx in range(1, 9):
+            c = ws.cell(row=row_idx, column=col_idx)
+            c.fill = total_fill
+            c.border = total_border
 
         tot_val = ws.cell(row=row_idx, column=6)
-        if row_idx > 9:
-            tot_val.value = f'=SUMIF(D9:D{row_idx-1},"Khoản thu",F9:F{row_idx-1})-SUMIF(D9:D{row_idx-1},"Khoản chi",F9:F{row_idx-1})'
+        if tx_count > 0:
+            tot_val.value = f'=SUMIF(D9:D{last_data_row},"Khoản thu",F9:F{last_data_row})-SUMIF(D9:D{last_data_row},"Khoản chi",F9:F{last_data_row})'
         else:
             tot_val.value = 0
-        tot_val.font = Font(name=font_family, size=10, bold=True, color="0F172A")
+        tot_val.font = Font(name=font_family, size=10.5, bold=True, color=income_hex if net_flow >= 0 else expense_hex)
         tot_val.alignment = Alignment(horizontal="right", vertical="center")
-        tot_val.number_format = '#,##0'
-        tot_val.fill = PatternFill(start_color="E2E8F0", end_color="E2E8F0", fill_type="solid")
-        tot_val.border = thin_border
+        tot_val.number_format = '+#,##0" ₫";-#,##0" ₫";0" ₫"'
 
-        for col_idx in (7, 8):
-            c_empty = ws.cell(row=row_idx, column=col_idx, value="")
-            c_empty.fill = PatternFill(start_color="E2E8F0", end_color="E2E8F0", fill_type="solid")
-            c_empty.border = thin_border
+        for col_idx, width in enumerate(col_widths, start=1):
+            ws.column_dimensions[get_column_letter(col_idx)].width = width
+
+        if tx_count > 0:
+            ws.auto_filter.ref = f"A8:H{last_data_row}"
+        ws.freeze_panes = "A9"
+        setup_print(ws, landscape=True, title_rows="8:8")
+
+        # ══════════════════════════════════════════════════════════════════════
+        # SHEET 2: TỔNG QUAN & BIỂU ĐỒ
+        # ══════════════════════════════════════════════════════════════════════
+        ws2 = wb.create_sheet(title="Tổng quan & Biểu đồ")
+        ws2.sheet_properties.tabColor = "4F7B64"
+        ws2.views.sheetView[0].showGridLines = False
+        ws2.row_dimensions[1].height = 8
+
+        ws2.merge_cells('A2:L2')
+        t2 = ws2['A2']
+        t2.value = f"TỔNG QUAN TÀI CHÍNH · {sanitize_csv_cell(wallet.name).upper()}"
+        t2.font = Font(name=font_family, size=14, bold=True, color="FFFFFF")
+        t2.fill = PatternFill(start_color=primary_hex, end_color=primary_hex, fill_type="solid")
+        t2.alignment = Alignment(horizontal="center", vertical="center")
+        ws2.row_dimensions[2].height = 38
+
+        ws2.merge_cells('A3:L3')
+        m2 = ws2['A3']
+        m2.value = f"Kỳ báo cáo: {start_date.strftime('%d/%m/%Y')} – {end_date.strftime('%d/%m/%Y')} ({days_count} ngày)   |   Tổng số giao dịch: {tx_count}"
+        m2.font = Font(name=font_family, size=9.5, color=text_muted)
+        m2.alignment = Alignment(horizontal="center", vertical="center")
+        ws2.row_dimensions[3].height = 20
+        style_merged_box(ws2, 1, 12, 3, 3, PatternFill(start_color=sage_hex, end_color=sage_hex, fill_type="solid"),
+                         Border(bottom=Side(style='thin', color=border_hex), left=thin_line, right=thin_line))
+
+        ws2.row_dimensions[4].height = 12
+
+        # Compact Income vs Expense table (A5:B7) feeding Chart 1
+        ws2['A5'] = "Chỉ tiêu dòng tiền"
+        ws2['B5'] = "Số tiền (VND)"
+        for col in ('A', 'B'):
+            c = ws2[f'{col}5']
+            c.font = Font(name=font_family, size=10, bold=True, color="FFFFFF")
+            c.fill = header_fill
+            c.alignment = Alignment(horizontal="center" if col == 'B' else "left", vertical="center")
+            c.border = header_border
+        ws2.row_dimensions[5].height = 26
+
+        summary_rows = [
+            ("Tổng thu nhập", "='Báo cáo tài chính'!A5", income_hex, income_tint),
+            ("Tổng chi tiêu", "='Báo cáo tài chính'!C5", expense_hex, expense_tint),
+            ("Dòng tiền ròng", "='Báo cáo tài chính'!E5", income_hex if net_flow >= 0 else expense_hex, sage_hex),
+            ("Chi TB / ngày", f"='Báo cáo tài chính'!C5/{days_count}", text_dark, canvas_hex),
+        ]
+        for idx, (lbl, formula, color_hex, bg_hex) in enumerate(summary_rows, start=6):
+            ws2.row_dimensions[idx].height = 24
+            cl = ws2.cell(row=idx, column=1, value=lbl)
+            cl.font = Font(name=font_family, size=10, bold=(idx == 8), color=text_dark)
+            cl.fill = PatternFill(start_color=bg_hex, end_color=bg_hex, fill_type="solid")
+            cl.alignment = Alignment(horizontal="left", vertical="center")
+            cl.border = cell_border
+
+            cv = ws2.cell(row=idx, column=2, value=formula)
+            cv.font = Font(name=font_family, size=10, bold=True, color=color_hex)
+            cv.fill = PatternFill(start_color=bg_hex, end_color=bg_hex, fill_type="solid")
+            cv.alignment = Alignment(horizontal="right", vertical="center")
+            cv.number_format = '#,##0" ₫"'
+            cv.border = cell_border
+
+        # Category Breakdown Table (A11+)
+        ws2.row_dimensions[10].height = 14
+        ws2.merge_cells('A11:D11')
+        sec_title = ws2['A11']
+        sec_title.value = "Cơ cấu chi tiêu theo danh mục"
+        sec_title.font = Font(name=font_family, size=11, bold=True, color=deep_hex)
+        sec_title.alignment = Alignment(horizontal="left", vertical="center")
+        ws2.row_dimensions[11].height = 24
+
+        cat_headers = [
+            ("Danh mục", Alignment(horizontal="left", vertical="center")),
+            ("Số GD", Alignment(horizontal="center", vertical="center")),
+            ("Tổng chi (VND)", Alignment(horizontal="right", vertical="center")),
+            ("Tỷ lệ (%)", Alignment(horizontal="right", vertical="center")),
+        ]
+        ws2.row_dimensions[12].height = 26
+        for c_idx, (h_text, h_align) in enumerate(cat_headers, start=1):
+            hc = ws2.cell(row=12, column=c_idx, value=h_text)
+            hc.font = Font(name=font_family, size=10, bold=True, color="FFFFFF")
+            hc.fill = header_fill
+            hc.alignment = h_align
+            hc.border = header_border
+
+        expense_by_cat = {}
+        for tx in tx_list:
+            if tx.type != "EXPENSE":
+                continue
+            cname = sanitize_csv_cell(tx.label.name if tx.label else "Chưa phân loại")
+            prev_amt, prev_cnt = expense_by_cat.get(cname, (Decimal('0.00'), 0))
+            expense_by_cat[cname] = (prev_amt + tx.value, prev_cnt + 1)
+
+        sorted_cats = sorted(expense_by_cat.items(), key=lambda kv: kv[1][0], reverse=True)
+        cat_row = 13
+        if sorted_cats:
+            cat_end_row = 12 + len(sorted_cats)
+            for idx_c, (cname, (amt, cnt)) in enumerate(sorted_cats):
+                r_fill = zebra_fill if idx_c % 2 == 1 else white_fill
+                ws2.row_dimensions[cat_row].height = 22
+
+                c1 = ws2.cell(row=cat_row, column=1, value=cname)
+                c1.font = Font(name=font_family, size=9.5, color=text_dark)
+                c1.alignment = Alignment(horizontal="left", vertical="center")
+                c2 = ws2.cell(row=cat_row, column=2, value=cnt)
+                c2.font = Font(name=font_family, size=9.5, color=text_muted)
+                c2.alignment = Alignment(horizontal="center", vertical="center")
+                c3 = ws2.cell(row=cat_row, column=3, value=float(amt))
+                c3.font = Font(name=font_family, size=9.5, bold=True, color=expense_hex)
+                c3.alignment = Alignment(horizontal="right", vertical="center")
+                c3.number_format = '#,##0'
+                c4 = ws2.cell(row=cat_row, column=4, value=f'=IF($C${cat_end_row+1}>0,C{cat_row}/$C${cat_end_row+1},0)')
+                c4.font = Font(name=font_family, size=9.5, color=text_dark)
+                c4.alignment = Alignment(horizontal="right", vertical="center")
+                c4.number_format = '0.0%'
+                for cell in (c1, c2, c3, c4):
+                    cell.fill = r_fill
+                    cell.border = row_border
+                cat_row += 1
+
+            # Category Total Row
+            ws2.row_dimensions[cat_row].height = 24
+            t_c1 = ws2.cell(row=cat_row, column=1, value="Tổng chi tiêu")
+            t_c1.alignment = Alignment(horizontal="left", vertical="center")
+            t_c2 = ws2.cell(row=cat_row, column=2, value=f'=SUM(B13:B{cat_end_row})')
+            t_c2.alignment = Alignment(horizontal="center", vertical="center")
+            t_c3 = ws2.cell(row=cat_row, column=3, value=f'=SUM(C13:C{cat_end_row})')
+            t_c3.alignment = Alignment(horizontal="right", vertical="center")
+            t_c3.number_format = '#,##0" ₫"'
+            t_c4 = ws2.cell(row=cat_row, column=4, value=f'=SUM(D13:D{cat_end_row})')
+            t_c4.alignment = Alignment(horizontal="right", vertical="center")
+            t_c4.number_format = '0.0%'
+            for tc in (t_c1, t_c2, t_c3, t_c4):
+                tc.font = Font(name=font_family, size=10, bold=True, color=deep_hex)
+                tc.fill = total_fill
+                tc.border = total_border
+        else:
+            ws2.merge_cells('A13:D13')
+            ec = ws2['A13']
+            ec.value = "Chưa có khoản chi nào trong kỳ báo cáo."
+            ec.font = Font(name=font_family, size=9.5, italic=True, color=text_muted)
+            ec.alignment = Alignment(horizontal="center", vertical="center")
+            ws2.row_dimensions[13].height = 26
+            style_merged_box(ws2, 1, 4, 13, 13, white_fill, cell_border)
+
+        # Chart 1: Income vs Expense vertical bar chart (anchored at F5)
+        ie_chart = BarChart()
+        ie_chart.type = "col"
+        ie_chart.title = "So sánh Thu nhập và Chi tiêu"
+        ie_chart.style = 2
+        ie_chart.y_axis.title = "VND"
+        ie_chart.y_axis.numFmt = '#,##0'
+        ie_chart.y_axis.majorGridlines = openpyxl.chart.axis.ChartLines()
+        ie_chart.legend = None
+        ie_data = Reference(ws2, min_col=2, min_row=5, max_row=7)
+        ie_cats = Reference(ws2, min_col=1, min_row=6, max_row=7)
+        ie_chart.add_data(ie_data, titles_from_data=True)
+        ie_chart.set_categories(ie_cats)
+        ie_series = ie_chart.series[0]
+        dp_inc = DataPoint(idx=0)
+        dp_inc.graphicalProperties.solidFill = income_hex
+        dp_exp = DataPoint(idx=1)
+        dp_exp.graphicalProperties.solidFill = expense_hex
+        ie_series.data_points = [dp_inc, dp_exp]
+        ie_chart.dataLabels = DataLabelList()
+        ie_chart.dataLabels.showVal = True
+        ie_chart.dataLabels.numFmt = '#,##0'
+        ie_chart.width = 16
+        ie_chart.height = 8.5
+        ws2.add_chart(ie_chart, "F5")
+
+        # Chart 2: Category Expense horizontal bar chart (anchored at F19)
+        if sorted_cats:
+            cat_chart = BarChart()
+            cat_chart.type = "bar"
+            cat_chart.title = "Chi tiêu theo danh mục (Top 10)"
+            cat_chart.style = 2
+            cat_chart.legend = None
+            max_chart_row = 12 + min(len(sorted_cats), 10)
+            c_data = Reference(ws2, min_col=3, min_row=12, max_row=max_chart_row)
+            c_cats = Reference(ws2, min_col=1, min_row=13, max_row=max_chart_row)
+            cat_chart.add_data(c_data, titles_from_data=True)
+            cat_chart.set_categories(c_cats)
+            cat_chart.series[0].graphicalProperties.solidFill = primary_hex
+            cat_chart.x_axis.numFmt = '#,##0'
+            cat_chart.dataLabels = DataLabelList()
+            cat_chart.dataLabels.showVal = True
+            cat_chart.dataLabels.numFmt = '#,##0'
+            cat_chart.width = 16
+            cat_chart.height = max(8.5, min(14, 1.3 * min(len(sorted_cats), 10) + 3))
+            ws2.add_chart(cat_chart, "F19")
+
+        # Column widths on Summary sheet
+        summary_widths = {
+            'A': max(26, max((len(k) for k, _ in sorted_cats), default=18) + 4),
+            'B': 18, 'C': 18, 'D': 12, 'E': 3,
+            'F': 12, 'G': 12, 'H': 12, 'I': 12, 'J': 12, 'K': 12, 'L': 12,
+        }
+        for col_letter, width in summary_widths.items():
+            ws2.column_dimensions[col_letter].width = width
+        setup_print(ws2, landscape=True)
 
         buf = BytesIO()
         wb.save(buf)
-        buf.seek(0)
+        savings_rate = float(net_flow / total_income) if total_income > 0 else 0.0
+        avg_daily = float(total_expense / Decimal(days_count))
+        s1_cache = {
+            'A5': float(total_income),
+            'C5': float(total_expense),
+            'E5': float(net_flow),
+            'G5': savings_rate,
+            f'F{row_idx}': float(net_flow),
+        }
+        s2_cache = {
+            'B6': float(total_income),
+            'B7': float(total_expense),
+            'B8': float(net_flow),
+            'B9': avg_daily,
+        }
+        if sorted_cats:
+            total_cat_exp = sum((amt for _, (amt, _) in sorted_cats), Decimal('0.00'))
+            total_cat_cnt = sum((cnt for _, (_, cnt) in sorted_cats), 0)
+            cat_end_row = 12 + len(sorted_cats)
+            for idx_c, (_, (amt, _)) in enumerate(sorted_cats, start=13):
+                s2_cache[f'D{idx_c}'] = float(amt / total_cat_exp) if total_cat_exp > 0 else 0.0
+            s2_cache[f'B{cat_end_row + 1}'] = total_cat_cnt
+            s2_cache[f'C{cat_end_row + 1}'] = float(total_cat_exp)
+            s2_cache[f'D{cat_end_row + 1}'] = 1.0 if total_cat_exp > 0 else 0.0
+
+        final_bytes = inject_formula_cache(buf.getvalue(), {
+            'xl/worksheets/sheet1.xml': s1_cache,
+            'xl/worksheets/sheet2.xml': s2_cache,
+        })
 
         filename = f"bao_cao_tai_chinh_{start_date.isoformat()}_{end_date.isoformat()}.xlsx"
         response = HttpResponse(
-            buf.getvalue(),
+            final_bytes,
             content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         )
         response['Content-Disposition'] = f'attachment; filename="{filename}"'
