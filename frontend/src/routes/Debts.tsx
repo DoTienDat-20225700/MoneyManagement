@@ -13,7 +13,6 @@ import {
   FormControl,
   FormControlLabel,
   FormGroup,
-  FormHelperText,
   Grid,
   IconButton,
   InputAdornment,
@@ -40,6 +39,7 @@ import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import PaymentIcon from "@mui/icons-material/Payment";
 import PhoneIcon from "@mui/icons-material/Phone";
 import HandshakeIcon from "@mui/icons-material/Handshake";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
@@ -50,6 +50,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { useDebts } from "../hooks/api/useDebts";
+import { useFinance } from "../context/FinanceContext";
 import { useLanguage } from "../context/LanguageContext";
 import { DebtLoan, DebtType } from "../models/Debt";
 import {
@@ -65,7 +66,9 @@ import { paletteTokens } from "../theme";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 
 export default function Debts() {
-  const { dateFormat, t } = useLanguage();
+  const { language, dateFormat, t } = useLanguage();
+  const { wallets, walletId } = useFinance();
+  const isCreditWallet = wallets.find((w) => w.id === walletId)?.wallet_type === "CREDIT";
   const queryClient = useQueryClient();
   const { enqueueSnackbar } = useSnackbar();
   const {
@@ -212,7 +215,11 @@ export default function Debts() {
       invalidateAll();
     },
     onError: (err: any) => {
-      enqueueSnackbar(err?.response?.data?.error || t("err_debt_delete"), {
+      const msg =
+        err?.response?.data?.error ||
+        err?.response?.data?.message ||
+        t("err_debt_delete");
+      enqueueSnackbar(typeof msg === "object" ? JSON.stringify(msg) : String(msg), {
         variant: "error",
       });
     },
@@ -245,6 +252,7 @@ export default function Debts() {
     onError: (err: any) => {
       const msg =
         err?.response?.data?.error ||
+        err?.response?.data?.message ||
         err?.response?.data?.amount ||
         t("err_payment_record");
       enqueueSnackbar(typeof msg === "object" ? JSON.stringify(msg) : String(msg), {
@@ -421,12 +429,21 @@ export default function Debts() {
             variant="contained"
             size="medium"
             startIcon={<AddIcon />}
+            disabled={isCreditWallet}
             onClick={handleOpenCreateModal}
           >
             {t("new_debt_contract")}
           </Button>
         </Box>
       </Box>
+
+      {isCreditWallet && (
+        <Alert severity="warning" sx={{ mt: 2 }}>
+          {language === "vi"
+            ? "Ví thẻ tín dụng không hỗ trợ tạo hợp đồng vay/nợ hoặc trả góp. Vui lòng chọn ví thường hoặc ví tiết kiệm."
+            : "Credit card wallets do not support debt or installment contracts. Please select a regular or savings wallet."}
+        </Alert>
+      )}
 
       {/* 2. KPI Summary Cards matching Budgets.tsx and WalletGridRow.tsx */}
       <Grid mt={1} container spacing={2} alignItems={"stretch"}>
@@ -633,6 +650,11 @@ export default function Debts() {
               const isOverdue = debt.status === "OVERDUE" || debt.overdue_days > 0;
               const isPaymentDisabled = debt.status === "FULLY_PAID" || debt.status === "CLOSED";
               const progressColor = getProgressColor(debt.status, debt.overdue_days);
+              const nextUnpaidInstallment =
+                debt.type === "INSTALLMENT" && debt.installment_schedule
+                  ? debt.installment_schedule.find((s) => !s.is_paid)
+                  : undefined;
+              const effectiveDueDate = nextUnpaidInstallment?.due_date || debt.due_date;
 
               return (
                 <Grid item xs={12} sm={6} lg={4} key={debt.id}>
@@ -767,7 +789,7 @@ export default function Debts() {
                           }}
                         >
                           {t("due_date")}:{" "}
-                          {debt.due_date ? dayjs(debt.due_date).format(dateFormat) : "—"}
+                          {effectiveDueDate ? dayjs(effectiveDueDate).format(dateFormat) : "—"}
                         </Typography>
                       </Box>
 
@@ -899,16 +921,14 @@ export default function Debts() {
             <HandshakeIcon
               sx={{ fontSize: 48, color: "text.secondary", opacity: 0.5, mb: 1.5 }}
             />
-            <Typography component="h2" variant="h6" fontWeight={600} mb={1}>
+            <Typography component="h2" variant="h6" fontWeight={600} mb={2}>
               {t("no_debts_in_tab")}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" maxWidth={480} mx="auto" mb={2}>
-              {t("debts_subtitle")}
             </Typography>
             <Button
               variant="contained"
               size="medium"
               startIcon={<AddIcon />}
+              disabled={isCreditWallet}
               onClick={handleOpenCreateModal}
             >
               {t("new_debt_contract")}
@@ -1072,11 +1092,15 @@ export default function Debts() {
                     )}
                   />
                 }
-                label={t("update_wallet")}
+                label={
+                  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+                    <span>{t("update_wallet")}</span>
+                    <Tooltip title={t("update_wallet_initial_loan_hint")}>
+                      <InfoOutlinedIcon fontSize="small" color="action" />
+                    </Tooltip>
+                  </Box>
+                }
               />
-              <FormHelperText sx={{ ml: 4, mt: -0.5, color: "text.secondary" }}>
-                {t("update_wallet_initial_loan_hint")}
-              </FormHelperText>
             </FormGroup>
 
             {/* Description */}
@@ -1203,11 +1227,15 @@ export default function Debts() {
                       )}
                     />
                   }
-                  label={t("update_wallet")}
+                  label={
+                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+                      <span>{t("update_wallet")}</span>
+                      <Tooltip title={t("update_wallet_payment_hint")}>
+                        <InfoOutlinedIcon fontSize="small" color="action" />
+                      </Tooltip>
+                    </Box>
+                  }
                 />
-                <FormHelperText sx={{ ml: 4, mt: -0.5, color: "text.secondary" }}>
-                  {t("update_wallet_payment_hint")}
-                </FormHelperText>
               </FormGroup>
 
               {/* Note */}

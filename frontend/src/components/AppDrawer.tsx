@@ -274,7 +274,6 @@ export default function AppDrawer(props: AppDrawerProps) {
                 disablePadding
                 sx={{
                   mb: 0.35,
-                  mt: item.path === "/settings" ? 1 : 0,
                   display: "flex",
                   width: "100%",
                 }}

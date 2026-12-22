@@ -42,13 +42,29 @@ export const debtContractSchema = z
   .refine(
     (data) => {
       if (data.type === "INSTALLMENT") {
-        return data.installment_months !== null && data.installment_months > 0;
+        return (
+          data.installment_months !== null &&
+          data.installment_months > 0 &&
+          data.installment_months <= 120
+        );
       }
       return true;
     },
     {
       message: "err_installment_months_req",
       path: ["installment_months"],
+    }
+  )
+  .refine(
+    (data) => {
+      if (data.due_date && data.start_date) {
+        return !data.due_date.isBefore(data.start_date, "day");
+      }
+      return true;
+    },
+    {
+      message: "err_date_req",
+      path: ["due_date"],
     }
   );
 

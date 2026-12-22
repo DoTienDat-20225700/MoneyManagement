@@ -17,7 +17,6 @@ function App() {
   });
 
   return (
-    // <React.StrictMode>
     <ThemeProvider theme={appTheme}>
       <CssBaseline />
       <QueryClientProvider client={queryClient}>
@@ -30,7 +29,6 @@ function App() {
         </SnackbarProvider>
       </QueryClientProvider>
     </ThemeProvider>
-    // </React.StrictMode>
   );
 }
 

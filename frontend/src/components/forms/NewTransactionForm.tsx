@@ -172,8 +172,11 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
     },
     onError: (err: any) => {
       console.log(err);
+      const serverMsg = err?.response?.data?.message;
       const errorMsg = !err?.response
         ? t("no_server_response")
+        : typeof serverMsg === "string" && serverMsg.trim()
+        ? serverMsg
         : t("err_transaction_create");
       enqueueSnackbar(errorMsg, {
         variant: "error",

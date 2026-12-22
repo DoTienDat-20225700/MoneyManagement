@@ -486,7 +486,9 @@ export default function SavingPlans() {
                 </Typography>
               </Box>
               <Typography component="p" variant="caption" color="text.secondary" sx={{ mt: 1 }}>
-                {language === "vi" ? "Tổng tiền đã đóng góp thực tế" : "Real money contributed"}
+                {language === "vi"
+                  ? "Theo dõi tiến độ mục tiêu (không tự động trừ số dư ví)"
+                  : "Recorded goal progress (does not auto-deduct wallet balance)"}
               </Typography>
             </Box>
           </Grid>

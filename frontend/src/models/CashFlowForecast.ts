@@ -28,6 +28,7 @@ export interface RecommendationItem {
 
 export interface CashFlowForecastResponse {
   horizon_days: number;
+  is_credit_wallet?: boolean;
   unassigned_credit_cards?: number;
   current_balance: string;
   projected_end_balance: string;

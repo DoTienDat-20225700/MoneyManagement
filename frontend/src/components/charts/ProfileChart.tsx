@@ -33,7 +33,7 @@ function ProfileChart() {
     PieChartRangeOptions.Last30Days
   );
 
-  const endDate = new Date(new Date()); //TO-DO
+  const endDate = new Date();
   const startDate = useMemo(() => {
     return getStartDate(range);
   }, [range]);
@@ -75,7 +75,7 @@ function ProfileChart() {
       amounts: finalAmounts,
       colors: finalColors,
     };
-  }, [transactions, t]);
+  }, [transactions, t, language]);
 
   const state = useMemo<{
     series: ApexAxisChartSeries | ApexNonAxisChartSeries;
@@ -125,7 +125,7 @@ function ProfileChart() {
         },
       },
     };
-  }, [processedData, prefersReducedMotion]);
+  }, [processedData, prefersReducedMotion, language]);
 
   return (
     <Box

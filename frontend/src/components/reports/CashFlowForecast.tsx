@@ -8,6 +8,7 @@ import {
   Chip,
   CircularProgress,
   Grid,
+  IconButton,
   InputAdornment,
   Skeleton,
   Stack,
@@ -28,6 +29,7 @@ import EventNoteOutlinedIcon from "@mui/icons-material/EventNoteOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { isAxiosError } from "axios";
 import Chart from "react-apexcharts";
 import { ApexOptions } from "apexcharts";
@@ -514,7 +516,13 @@ export default function CashFlowForecast() {
           backgroundColor: paletteTokens.bgPaper,
         }}
       >
-        <Alert severity="info" sx={{ mb: 2 }}>{t("forecast_limitations")}</Alert>
+        {forecast?.is_credit_wallet && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            {language === "vi"
+              ? "Thẻ tín dụng: biểu đồ hiển thị hạn mức khả dụng, không phải số dư tiền mặt. Hãy chọn ví thanh toán để xem dự báo trả sao kê."
+              : "Credit card: chart tracks available credit limit, not cash balance. Select the linked payment wallet to forecast statement outflows."}
+          </Alert>
+        )}
         {!!forecast?.unassigned_credit_cards && (
           <Alert severity="warning" sx={{ mb: 2 }} action={
             <Button component={Link} to="/settings?tab=wallets" color="inherit" size="small">{t("forecast_link_wallets")}</Button>
@@ -524,15 +532,27 @@ export default function CashFlowForecast() {
         )}
         <Grid container spacing={3} alignItems="center">
           <Grid item xs={12} md={7}>
-            <Box display="flex" alignItems="center" gap={1.5} mb={0.5}>
+            <Box display="flex" alignItems="center" flexWrap="wrap" gap={1}>
               <Typography component="h2" variant="h5" fontWeight={600} color={paletteTokens.textPrimary}>
                 {t("forecast_title")}
               </Typography>
+              <Tooltip title={t("forecast_limitations")}>
+                <IconButton size="small" aria-label={t("forecast_limitations")} sx={{ color: "text.secondary" }}>
+                  <InfoOutlinedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+              {!isLoading && forecast?.low_confidence && (
+                <Tooltip title={t("low_confidence_tooltip")}>
+                  <Chip
+                    label={t("low_confidence_badge")}
+                    size="small"
+                    sx={{ backgroundColor: paletteTokens.tint.warning12, color: paletteTokens.warning, borderColor: paletteTokens.warning }}
+                    variant="outlined"
+                  />
+                </Tooltip>
+              )}
               {isFetching && <CircularProgress size={16} sx={{ color: paletteTokens.primary }} />}
             </Box>
-            <Typography variant="body2" color="text.secondary">
-              {t("forecast_subtitle")}
-            </Typography>
           </Grid>
 
           {/* Controls: Horizon & Safety buffer */}
@@ -738,20 +758,6 @@ export default function CashFlowForecast() {
             </Alert>
           )}
 
-          {forecast.risk_level === "SAFE" && forecast.low_confidence && (
-            <Alert
-              severity="info"
-              sx={{
-                backgroundColor: "rgba(37, 89, 65, 0.04)",
-                color: paletteTokens.textSecondary,
-                border: `1px solid ${paletteTokens.divider}`,
-              }}
-            >
-              <Typography variant="body2">
-                {t("low_confidence_tooltip")}
-              </Typography>
-            </Alert>
-          )}
         </Box>
       )}
 

@@ -5,7 +5,6 @@ import SavingsIcon from "@mui/icons-material/Savings";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import HandshakeIcon from "@mui/icons-material/Handshake";
-import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import { TranslationKey } from "./i18n/translations";
 
 export interface NavigationItem {
@@ -51,12 +50,6 @@ export const navigation: NavigationItem[] = [
     path: "/debts",
     icon: <HandshakeIcon aria-hidden="true" />,
     translationKey: "debts",
-  },
-  {
-    label: "Settings",
-    path: "/settings",
-    icon: <SettingsOutlinedIcon aria-hidden="true" />,
-    translationKey: "settings",
   },
 ];
 

@@ -154,7 +154,6 @@ export default function WalletSettings() {
               </TextField>
               <TextField label={t(kind === 'CREDIT' ? 'credit_limit' : 'opening_balance')} value={amount} onChange={event => setAmount(formatCurrency(event.target.value))} inputProps={{ inputMode: 'decimal' }} disabled={busy} />
               {kind === 'CREDIT' && <>
-                <Alert severity="info">{t('credit_hint')}</Alert>
                 <TextField label={t('statement_day')} type="number" value={statementDay} onChange={event => setStatementDay(event.target.value)} inputProps={{ min: 1, max: 28 }} disabled={busy} />
                 <TextField label={t('payment_due_day')} type="number" value={dueDay} onChange={event => setDueDay(event.target.value)} inputProps={{ min: 1, max: 28 }} disabled={busy} />
               </>}
