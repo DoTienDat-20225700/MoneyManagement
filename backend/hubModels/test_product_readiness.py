@@ -295,6 +295,32 @@ class ProductReadinessTests(TestCase):
                 self.assertEqual(daily, [(date(2026, 11, 23), Decimal('100.25')), (date(2026, 11, 24), Decimal('0.00'))])
                 self.assertEqual(stats['rows_excluded'], 0)
 
+    def test_forecast_history_excel_export_has_kpis_cache_and_chart(self):
+        from io import BytesIO
+        import openpyxl
+
+        wallet = self.user.get_wallet()
+        Transaction.objects.create(wallet=wallet, title='Lunch', type='EXPENSE', value=Decimal('150000.00'),
+                                   update_wallet=True, date=date(2026, 11, 22))
+        Transaction.objects.create(wallet=wallet, title='Coffee', type='EXPENSE', value=Decimal('50000.00'),
+                                   update_wallet=True, date=date(2026, 11, 23))
+        with patch('hubAPI.forecast_views.timezone.localdate', return_value=date(2026, 11, 24)):
+            response = self.client.get('/api/forecast/history.xlsx', {'lang': 'vi'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        self.assertEqual(response['Content-Disposition'],
+                         'attachment; filename="moneymanager-chi-tieu-bien-doi_2026-11-22_2026-11-24.xlsx"')
+        wb_f = openpyxl.load_workbook(BytesIO(response.content), data_only=False)
+        wb_v = openpyxl.load_workbook(BytesIO(response.content), data_only=True)
+        ws = wb_f.active
+        self.assertEqual(ws.views.sheetView[0].showGridLines, False)
+        self.assertEqual(ws.freeze_panes, 'A9')
+        self.assertEqual(ws['A9'].number_format, 'dd/mm/yyyy')
+        self.assertEqual(wb_v.active['A5'].value, 200000.0)
+        self.assertEqual(wb_v.active['E5'].value, 150000.0)
+        self.assertEqual(wb_v.active['H5'].value, 2)
+        self.assertEqual(len(ws._charts), 1)
+
     def test_report_defaults_use_saved_monthly_cycle(self):
         self.user.monthly_cycle_start_day = 25
         self.user.save(update_fields=['monthly_cycle_start_day'])

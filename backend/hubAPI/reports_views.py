@@ -430,6 +430,38 @@ class ReportExportCSVAPIView(APIView):
         return response
 
 
+def inject_formula_cache(xlsx_bytes: bytes, sheet_caches: dict) -> bytes:
+    """Inject cached <v> values into formula cells so Quick Look / Preview / Numbers
+    display exact totals before Excel recalculates, while preserving live formulas.
+    """
+    import zipfile
+    import xml.etree.ElementTree as ET
+    ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    ET.register_namespace("", ns)
+    ET.register_namespace("r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships")
+    in_buf = BytesIO(xlsx_bytes)
+    out_buf = BytesIO()
+    with zipfile.ZipFile(in_buf, "r") as zin, zipfile.ZipFile(out_buf, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            cell_map = sheet_caches.get(item.filename)
+            if cell_map:
+                root = ET.fromstring(data)
+                for c_el in root.findall(f".//{{{ns}}}c"):
+                    ref = c_el.attrib.get("r")
+                    if ref in cell_map:
+                        f_el = c_el.find(f"{{{ns}}}f")
+                        if f_el is not None:
+                            c_el.attrib.pop("t", None)
+                            v_el = c_el.find(f"{{{ns}}}v")
+                            if v_el is None:
+                                v_el = ET.SubElement(c_el, f"{{{ns}}}v")
+                            v_el.text = str(cell_map[ref])
+                data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+            zout.writestr(item, data)
+    return out_buf.getvalue()
+
+
 class ReportExportExcelAPIView(APIView):
     permission_classes = (IsAuthenticated,)
 
@@ -512,36 +544,6 @@ class ReportExportExcelAPIView(APIView):
                         top=border.top if r == row_start else None,
                         bottom=border.bottom if r == row_end else None,
                     )
-
-        # Helper: inject cached <v> values into formula cells so Quick Look / Preview / Numbers
-        # display exact totals before Excel recalculates, while preserving live formulas.
-        def inject_formula_cache(xlsx_bytes: bytes, sheet_caches: dict) -> bytes:
-            import zipfile
-            import xml.etree.ElementTree as ET
-            ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
-            ET.register_namespace("", ns)
-            ET.register_namespace("r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships")
-            in_buf = BytesIO(xlsx_bytes)
-            out_buf = BytesIO()
-            with zipfile.ZipFile(in_buf, "r") as zin, zipfile.ZipFile(out_buf, "w", zipfile.ZIP_DEFLATED) as zout:
-                for item in zin.infolist():
-                    data = zin.read(item.filename)
-                    cell_map = sheet_caches.get(item.filename)
-                    if cell_map:
-                        root = ET.fromstring(data)
-                        for c_el in root.findall(f".//{{{ns}}}c"):
-                            ref = c_el.attrib.get("r")
-                            if ref in cell_map:
-                                f_el = c_el.find(f"{{{ns}}}f")
-                                if f_el is not None:
-                                    c_el.attrib.pop("t", None)
-                                    v_el = c_el.find(f"{{{ns}}}v")
-                                    if v_el is None:
-                                        v_el = ET.SubElement(c_el, f"{{{ns}}}v")
-                                    v_el.text = str(cell_map[ref])
-                        data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
-                    zout.writestr(item, data)
-            return out_buf.getvalue()
 
         wb = openpyxl.Workbook()
         wb.properties.title = f"Báo cáo tài chính MoneyManager ({start_date.isoformat()} - {end_date.isoformat()})"

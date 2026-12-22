@@ -13,7 +13,7 @@ from .job_views import ScheduledJobsLogAPIView
 from .password_reset import PasswordResetRequestView, PasswordResetValidateView, PasswordResetConfirmView
 from .wallet_views import WalletListAPIView
 from .account_views import AccountBackupAPIView, AccountDeleteAPIView
-from .forecast_views import ForecastHistoryExportAPIView
+from .forecast_views import ForecastHistoryExcelExportAPIView, ForecastHistoryExportAPIView
 from .views import (MyTokenObtainPairView, MyTokenRefreshView, LogoutAPIView, TransactionAPIView, get_transactions,
                     get_routes, create_user, WalletAPIView, ProfileAPIView, LabelAPIView, ImportInvoicesAPIView, ImportPreviewAPIView, SavingPlanAPIView,
                     SavingPlanContributionAPIView, BudgetAPIView, BudgetSummaryAPIView,
@@ -83,6 +83,7 @@ urlpatterns = [
     path('import/preview/', ImportPreviewAPIView.as_view(), name='import_preview'),
     path('forecast/cashflow/', CashFlowForecastAPIView.as_view(), name='forecast_cashflow'),
     path('forecast/history.csv', ForecastHistoryExportAPIView.as_view(), name='forecast_history'),
+    path('forecast/history.xlsx', ForecastHistoryExcelExportAPIView.as_view(), name='forecast_history_excel'),
     path('forecast/cashflow', CashFlowForecastAPIView.as_view(), name='forecast_cashflow_no_slash'),
     path('transfers/', TransferAPIView.as_view(), name='transfers'),
     path('credit-cards/', CreditCardAPIView.as_view(), name='credit_cards'),

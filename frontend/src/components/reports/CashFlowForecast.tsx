@@ -70,19 +70,22 @@ export default function CashFlowForecast() {
   const [safetyBuffer, setSafetyBuffer] = useState<number>(0);
   const [bufferError, setBufferError] = useState<string>("");
   const [showConfidenceBands, setShowConfidenceBands] = useState<boolean>(true);
-  const [isExporting, setIsExporting] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<"csv" | "xlsx" | null>(null);
 
-  async function handleHistoryExport() {
-    if (isExporting) return;
-    setIsExporting(true);
+  async function handleHistoryExport(format: "csv" | "xlsx") {
+    if (exportingFormat) return;
+    setExportingFormat(format);
     try {
-      await downloadHistory(language);
-      enqueueSnackbar(t("forecast_history_success"), { variant: "success" });
+      await downloadHistory(language, format);
+      enqueueSnackbar(t(format === "xlsx" ? "forecast_history_excel_success" : "forecast_history_success"), { variant: "success" });
     } catch (error) {
       const empty = isAxiosError(error) && error.response?.status === 400;
-      enqueueSnackbar(t(empty ? "forecast_history_empty" : "forecast_history_error"), { variant: empty ? "info" : "error" });
+      enqueueSnackbar(
+        t(empty ? "forecast_history_empty" : format === "xlsx" ? "forecast_history_excel_error" : "forecast_history_error"),
+        { variant: empty ? "info" : "error" }
+      );
     } finally {
-      setIsExporting(false);
+      setExportingFormat(null);
     }
   }
 
@@ -653,17 +656,30 @@ export default function CashFlowForecast() {
               {t("forecast_history_hint")}
             </Typography>
           </Box>
-          <Button
-            variant="outlined"
-            startIcon={isExporting ? <CircularProgress size={16} color="inherit" aria-hidden="true" /> : <DownloadOutlinedIcon />}
-            aria-describedby="forecast-history-description"
-            aria-busy={isExporting}
-            disabled={isExporting}
-            onClick={() => void handleHistoryExport()}
-            sx={{ minHeight: 44, minWidth: 156, flexShrink: 0 }}
-          >
-            {t(isExporting ? "forecast_history_loading" : "forecast_history_export")}
-          </Button>
+          <Stack direction={{ xs: "column", sm: "row" }} gap={1} sx={{ flexShrink: 0 }}>
+            <Button
+              variant="contained"
+              startIcon={exportingFormat === "xlsx" ? <CircularProgress size={16} color="inherit" aria-hidden="true" /> : <DownloadOutlinedIcon />}
+              aria-describedby="forecast-history-description"
+              aria-busy={exportingFormat === "xlsx"}
+              disabled={exportingFormat !== null}
+              onClick={() => void handleHistoryExport("xlsx")}
+              sx={{ minHeight: 44, minWidth: 140 }}
+            >
+              {t(exportingFormat === "xlsx" ? "forecast_history_excel_loading" : "forecast_history_export_excel")}
+            </Button>
+            <Button
+              variant="outlined"
+              startIcon={exportingFormat === "csv" ? <CircularProgress size={16} color="inherit" aria-hidden="true" /> : <DownloadOutlinedIcon />}
+              aria-describedby="forecast-history-description"
+              aria-busy={exportingFormat === "csv"}
+              disabled={exportingFormat !== null}
+              onClick={() => void handleHistoryExport("csv")}
+              sx={{ minHeight: 44, minWidth: 128 }}
+            >
+              {t(exportingFormat === "csv" ? "forecast_history_loading" : "forecast_history_export")}
+            </Button>
+          </Stack>
         </Stack>
       </Box>
 
