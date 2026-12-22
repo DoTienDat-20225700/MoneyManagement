@@ -1,6 +1,3 @@
-import datetime
-from datetime import timedelta, date
-
 from django.contrib.auth.base_user import BaseUserManager
 from django.apps import apps
 from django.utils import timezone

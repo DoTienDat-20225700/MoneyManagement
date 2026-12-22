@@ -1,8 +1,5 @@
-import os
-import sys
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Optional
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -10,11 +7,8 @@ from django.db import transaction as db_transaction
 from django.utils import timezone
 
 from hubModels.demo_seed import (
-    DEMO_ACCOUNTS,
-    DEMO_USER_SAFE_EMAIL,
     DEMO_USER_STRESSED_EMAIL,
     DemoDataSeeder,
-    delete_demo_user_data,
     get_demo_password,
     is_demo_seeded,
     verify_demo_data,

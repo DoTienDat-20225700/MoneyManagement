@@ -6,7 +6,6 @@ from decimal import Decimal
 from typing import Dict, List, Optional, Tuple
 
 from dateutil.relativedelta import relativedelta
-from django.conf import settings
 from django.db import transaction as db_transaction
 from django.utils import timezone
 

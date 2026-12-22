@@ -1,6 +1,6 @@
 import datetime
 
-from .models import HubUser, Transaction, TransactionRecurrency, Wallet
+from .models import HubUser, Transaction
 from faker import Faker
 from faker.providers import DynamicProvider
 
