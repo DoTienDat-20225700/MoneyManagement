@@ -179,3 +179,106 @@ class TransferAndCreditTestCase(TestCase):
         get_resp = self.client.get(url)
         self.assertEqual(get_resp.status_code, 200)
         self.assertEqual(len(get_resp.json()["transfers"]), 1)
+
+    def test_statement_summary_excludes_transfers_and_accounts_for_unbilled_refunds(self):
+        """Sao kê tách đúng unbilled khi có hoàn tiền sau ngày chốt và loại bỏ giao dịch chuyển tiền."""
+        credit_wallet = Wallet.objects.create(
+            user=self.user, name="Thẻ Techcombank", wallet_type="CREDIT", current_amount=Decimal("20000000.00"),
+        )
+        card = CreditCardDetails.objects.create(
+            wallet=credit_wallet, credit_limit=Decimal("20000000.00"), statement_day=20, payment_due_day=5,
+        )
+        # Dư nợ đã chốt sao kê trước ngày 20/03 = 5.000.000đ
+        Transaction.create_from_json({
+            'wallet_id': credit_wallet.id,
+            'title': 'Chi kỳ trước',
+            'value': '5000000.00',
+            'type': 'EXPENSE',
+            'date': '2026-03-10',
+            'updateWallet': True,
+        }, self.user.pk)
+        # Chi sau ngày chốt sao kê 2.000.000đ và hoàn tiền 1.000.000đ -> unbilled ròng = 1.000.000đ
+        Transaction.create_from_json({
+            'wallet_id': credit_wallet.id,
+            'title': 'Mua sắm kỳ mới',
+            'value': '2000000.00',
+            'type': 'EXPENSE',
+            'date': '2026-03-22',
+            'updateWallet': True,
+        }, self.user.pk)
+        Transaction.create_from_json({
+            'wallet_id': credit_wallet.id,
+            'title': 'Hoàn tiền đơn hàng',
+            'value': '1000000.00',
+            'type': 'EARNING',
+            'date': '2026-03-24',
+            'updateWallet': True,
+        }, self.user.pk)
+
+        # Thanh toán bớt 2.000.000đ cho thẻ -> sinh tx is_transfer=True không được tính vào unbilled
+        TransferTransaction.execute_transfer(
+            user=self.user,
+            from_wallet_id=self.wallet_1.id,
+            to_wallet_id=credit_wallet.id,
+            amount=Decimal("2000000.00"),
+            tx_date=datetime.date(2026, 3, 24),
+        )
+
+        credit_wallet.refresh_from_db()
+        summary = card.get_statement_summary(as_of_date=datetime.date(2026, 3, 25))
+        self.assertEqual(summary['total_outstanding_debt'], Decimal('4000000.00'))
+        self.assertEqual(summary['unbilled_balance'], Decimal('1000000.00'))
+        self.assertEqual(summary['billed_statement_balance'], Decimal('3000000.00'))
+
+    def test_transfer_out_from_credit_wallet_rejected(self):
+        """Không cho phép chuyển tiền từ thẻ tín dụng sang ví khác."""
+        credit_wallet = Wallet.objects.create(
+            user=self.user, name="Thẻ Visa", wallet_type="CREDIT", current_amount=Decimal("10000000.00"),
+        )
+        CreditCardDetails.objects.create(wallet=credit_wallet, credit_limit=Decimal("10000000.00"))
+        with self.assertRaises(ValidationError):
+            TransferTransaction.execute_transfer(
+                user=self.user,
+                from_wallet_id=credit_wallet.id,
+                to_wallet_id=self.wallet_1.id,
+                amount=Decimal("1000000.00"),
+            )
+
+    def test_statement_due_date_same_month_when_due_day_after_statement_day(self):
+        """Thẻ chốt ngày 5, hạn ngày 20 phải đến hạn trong cùng tháng (không cộng thêm 1 tháng)."""
+        credit_wallet = Wallet.objects.create(
+            user=self.user, name="Thẻ VPBank", wallet_type="CREDIT", current_amount=Decimal("10000000.00"),
+        )
+        card = CreditCardDetails.objects.create(
+            wallet=credit_wallet, credit_limit=Decimal("10000000.00"), statement_day=5, payment_due_day=20,
+        )
+        summary = card.get_statement_summary(as_of_date=datetime.date(2026, 3, 10))
+        self.assertEqual(summary['latest_closed_statement'], '2026-03-05')
+        self.assertEqual(summary['payment_due_date'], '2026-03-20')
+
+        card.statement_day = 20
+        card.payment_due_day = 20
+        card.save(update_fields=['statement_day', 'payment_due_day'])
+        summary_equal = card.get_statement_summary(as_of_date=datetime.date(2026, 3, 25))
+        self.assertEqual(summary_equal['payment_due_date'], '2026-04-20')
+
+    def test_statement_unbilled_ignores_non_wallet_transactions(self):
+        """Giao dịch lịch sử update_wallet=False không được làm sai lệch unbilled/billed."""
+        credit_wallet = Wallet.objects.create(
+            user=self.user, name="Thẻ ACB", wallet_type="CREDIT", current_amount=Decimal("20000000.00"),
+        )
+        card = CreditCardDetails.objects.create(
+            wallet=credit_wallet, credit_limit=Decimal("20000000.00"), statement_day=20, payment_due_day=5,
+        )
+        Transaction.create_from_json({
+            'wallet_id': credit_wallet.id, 'title': 'Chi kỳ trước', 'value': '3000000.00',
+            'type': 'EXPENSE', 'date': '2026-03-10', 'updateWallet': True,
+        }, self.user.pk)
+        Transaction.create_from_json({
+            'wallet_id': credit_wallet.id, 'title': 'Chi lịch sử không trừ ví', 'value': '1000000.00',
+            'type': 'EXPENSE', 'date': '2026-03-22', 'updateWallet': False,
+        }, self.user.pk)
+        credit_wallet.refresh_from_db()
+        summary = card.get_statement_summary(as_of_date=datetime.date(2026, 3, 25))
+        self.assertEqual(summary['unbilled_balance'], Decimal('0.00'))
+        self.assertEqual(summary['billed_statement_balance'], Decimal('3000000.00'))

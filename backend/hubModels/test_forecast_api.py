@@ -433,3 +433,70 @@ class CashFlowForecastAPITestCase(TestCase):
             card.payment_due_day = 5
             card.save(update_fields=['payment_due_day'])
             self.assertEqual(statement_dates(secondary), [today])
+
+    def test_integration_credit_card_unbilled_balance_included_in_60d_forecast(self):
+        from unittest.mock import patch
+
+        from hubModels.models import CreditCardDetails, Wallet
+
+        today = datetime.date(2026, 12, 7)
+        secondary = Wallet.objects.create(user=self.user, name='Ví thanh toán', current_amount=10000000)
+        credit_wallet = Wallet.objects.create(
+            user=self.user, name='Thẻ Visa Unbilled', wallet_type='CREDIT', current_amount=10000000,
+        )
+        CreditCardDetails.objects.create(
+            wallet=credit_wallet, payment_wallet=secondary,
+            credit_limit=10000000, statement_day=20, payment_due_day=5,
+        )
+        # Quẹt 1.500.000đ sau kỳ sao kê 20/11 -> sẽ lên sao kê 20/12 và đến hạn trả 05/01/2027
+        Transaction.create_from_json({
+            'wallet_id': credit_wallet.id,
+            'title': 'Chi tiêu unbilled',
+            'value': '1500000.00',
+            'type': 'EXPENSE',
+            'date': '2026-12-01',
+            'updateWallet': True,
+        }, self.user.pk)
+
+        with patch('hubModels.services.forecasting_inputs.timezone.localdate', return_value=today):
+            forecast = CashFlowForecastService.forecast(secondary, days=60)
+        card_events = [
+            (pt['date'], ev['amount'])
+            for pt in forecast.daily_timeline
+            for ev in pt['fixed_events']
+            if ev['source'] == 'CREDIT_CARD'
+        ]
+        self.assertEqual(card_events, [(datetime.date(2027, 1, 5), Decimal('-1500000.00'))])
+
+    def test_integration_credit_card_unbilled_due_same_month_when_due_after_statement(self):
+        from unittest.mock import patch
+
+        from hubModels.models import CreditCardDetails, Wallet
+
+        today = datetime.date(2026, 12, 10)
+        secondary = Wallet.objects.create(user=self.user, name='Ví thanh toán 2', current_amount=10000000)
+        credit_wallet = Wallet.objects.create(
+            user=self.user, name='Thẻ Visa Cùng Tháng', wallet_type='CREDIT', current_amount=10000000,
+        )
+        CreditCardDetails.objects.create(
+            wallet=credit_wallet, payment_wallet=secondary,
+            credit_limit=10000000, statement_day=5, payment_due_day=20,
+        )
+        Transaction.create_from_json({
+            'wallet_id': credit_wallet.id,
+            'title': 'Chi unbilled cùng tháng',
+            'value': '1200000.00',
+            'type': 'EXPENSE',
+            'date': '2026-12-08',
+            'updateWallet': True,
+        }, self.user.pk)
+
+        with patch('hubModels.services.forecasting_inputs.timezone.localdate', return_value=today):
+            forecast = CashFlowForecastService.forecast(secondary, days=60)
+        card_events = [
+            (pt['date'], ev['amount'])
+            for pt in forecast.daily_timeline
+            for ev in pt['fixed_events']
+            if ev['source'] == 'CREDIT_CARD'
+        ]
+        self.assertEqual(card_events, [(datetime.date(2027, 1, 20), Decimal('-1200000.00'))])

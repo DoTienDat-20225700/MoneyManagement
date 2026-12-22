@@ -155,7 +155,7 @@ def restore_account(user, payload):
                     raise ValidationError('Hạn mức khả dụng của thẻ không hợp lệ.')
                 if instance.payment_wallet_id and instance.payment_wallet.wallet_type == 'CREDIT':
                     raise ValidationError('Ví thanh toán sao kê phải là ví thường hoặc ví tiết kiệm.')
-                if not (1 <= instance.statement_day <= 31 and 1 <= instance.payment_due_day <= 31):
+                if not (1 <= instance.statement_day <= 28 and 1 <= instance.payment_due_day <= 28):
                     raise ValidationError('Ngày sao kê không hợp lệ.')
             # raw=True preserves snapshot balances/timestamps and bypasses business
             # save hooks. Normal saves would apply transactions/contributions twice.

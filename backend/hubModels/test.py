@@ -10,7 +10,7 @@ from rest_framework.test import APIClient
 from .factory import TransactionFactory
 
 from .models import (HubUser, CustomLabel, Transaction, TransactionRecurrency, SavingPlan,
-                     CategoryBudget, SavingPlanContribution, DebtLoan, DebtPayment)
+                     CategoryBudget, SavingPlanContribution, DebtLoan, DebtPayment, Wallet)
 
 
 
@@ -511,6 +511,31 @@ class SavingPlanAdvancedTrackingTestCase(TestCase):
         est3 = self.plan.get_estimated_completion()
         self.assertEqual(est3['status'], 'completed')
         self.assertIn('hoàn thành', est3['message'].lower())
+
+    def test_same_day_contributions_and_closed_or_future_validation(self):
+        today = datetime.date.today()
+        # Nhiều lần góp cùng hôm nay không bị chia cho 1.0 ngày để thổi phồng tốc độ
+        self.plan.contributions.create(user=self.user, amount=Decimal('1000.00'), date=today)
+        self.plan.contributions.create(user=self.user, amount=Decimal('2000.00'), date=today)
+        est_same_day = self.plan.get_estimated_completion()
+        self.assertIsNone(est_same_day['estimated_date'])
+        self.assertEqual(est_same_day['daily_rate'], 0.0)
+
+        # Ngày góp ở tương lai bị từ chối
+        future_resp = self.client.post(f'/api/savingplans/{self.plan.pk}/contributions/', {
+            'amount': '500.00',
+            'date': (today + datetime.timedelta(days=2)).isoformat(),
+        }, format='json')
+        self.assertEqual(future_resp.status_code, 400)
+
+        # Kế hoạch đã đóng không nhận thêm đóng góp
+        self.plan.active = False
+        self.plan.save(update_fields=['active'])
+        closed_resp = self.client.post(f'/api/savingplans/{self.plan.pk}/contributions/', {
+            'amount': '500.00',
+            'date': today.isoformat(),
+        }, format='json')
+        self.assertEqual(closed_resp.status_code, 400)
 
 
 class RecurringTransactionsTestCase(TestCase):
@@ -1767,6 +1792,35 @@ class InvoiceImportValidationTestCase(TestCase):
                 self.assertEqual(result['date'], '')
                 self.assertFalse(result['is_valid'])
 
+    def test_import_credit_limit_exceeded_returns_400_with_specific_reason(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from hubModels.models import CreditCardDetails
+
+        card_wallet = Wallet.objects.create(
+            user=self.user, name='Thẻ test import', wallet_type='CREDIT', current_amount=Decimal('100.00'),
+        )
+        CreditCardDetails.objects.create(wallet=card_wallet, credit_limit=Decimal('100.00'))
+        reviewed = [{'title': 'Over limit', 'value': '250.00', 'date': '2026-10-11'}]
+        response = self.client.post(
+            '/api/import/?type=EXPENSE&updateWallet=1',
+            {
+                'files[]': [SimpleUploadedFile('bill.pdf', b'pdf')],
+                'reviewed_invoices': json.dumps(reviewed),
+            },
+            format='multipart',
+            HTTP_X_WALLET_ID=str(card_wallet.id),
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('hạn mức', response.json()['message'])
+
+    def test_import_update_wallet_without_type_rejected(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        response = self.client.post('/api/import/?updateWallet=1', {
+            'files[]': [SimpleUploadedFile('bill.pdf', b'pdf')],
+        }, format='multipart')
+        self.assertEqual(response.status_code, 400)
+
 class BoundaryAndValidationTestCase(TestCase):
     def setUp(self):
         self.factory = TransactionFactory()
@@ -2261,6 +2315,32 @@ class BudgetWarningAndRebalanceTestCase(TestCase):
         # Kiểm tra kiểu dữ liệu chuỗi Decimal (tiêu chí B5)
         self.assertEqual(item_giai_tri['amount'], '1000000.00')
         self.assertEqual(item_giai_tri['available_rebalance'], '1000000.00')
+
+    def test_rebalance_suggestions_fallback_to_partial_when_no_single_budget_covers_deficit(self):
+        """Nếu thâm hụt lớn hơn từng danh mục đơn lẻ, gợi ý nguồn bù từng phần thay vì trả rỗng."""
+        past_month, past_year = 9, 2020
+        CategoryBudget.objects.create(
+            wallet=self.wallet, label=self.label_a, amount=Decimal('1000000.00'), month=past_month, year=past_year
+        )
+        # Thâm hụt 2.000.000đ
+        self.factory.create_transaction_filled(
+            self.wallet, label=self.label_a, type='EXPENSE', value=3000000, date=datetime.date(past_year, past_month, 5)
+        )
+        # Hai nguồn dư nhỏ hơn 2.000.000đ nhưng tổng >= 2.000.000đ
+        CategoryBudget.objects.create(
+            wallet=self.wallet, label=self.label_b, amount=Decimal('1500000.00'), month=past_month, year=past_year
+        )
+        CategoryBudget.objects.create(
+            wallet=self.wallet, label=self.label_c, amount=Decimal('1200000.00'), month=past_month, year=past_year
+        )
+
+        res = self.client.get(
+            f'/api/budgets/rebalance-suggestions/?label_id={self.label_a.pk}&month={past_month}&year={past_year}'
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(res.data), 2)
+        self.assertEqual(res.data[0]['available_rebalance'], '1500000.00')
+        self.assertEqual(res.data[1]['available_rebalance'], '1200000.00')
 
 
 class DebtManagementTestCase(TestCase):
@@ -2932,6 +3012,42 @@ class DebtManagementTestCase(TestCase):
         self.assertEqual(s_paid[0]['paid_amount'], '7500000.00')
         self.assertEqual(debt.get_computed_status(), 'FULLY_PAID')
 
+    def test_23b_installment_overdue_period_and_closed_status_handling(self):
+        """Trả góp trễ kỳ 1 phải báo OVERDUE dù kỳ cuối chưa đến; hợp đồng CLOSED giữ nguyên CLOSED và không cộng vào summary."""
+        today = datetime.date.today()
+        # Hợp đồng trả góp 12 tháng bắt đầu từ 40 ngày trước -> kỳ 1 trễ ~10 ngày, nhưng due_date cuối còn xa
+        start_date = today - datetime.timedelta(days=40)
+        inst = DebtLoan.create_from_json({
+            'person_name': 'Trả góp laptop',
+            'type': 'INSTALLMENT',
+            'principal_amount': '12000000.00',
+            'installment_months': 12,
+            'start_date': start_date.isoformat(),
+            'update_wallet': False,
+        }, user_pk=self.user.pk)
+
+        self.assertEqual(inst.get_computed_status(), 'OVERDUE')
+        self.assertGreater(inst.get_overdue_days(), 0)
+
+        # Hợp đồng đã trả 1 phần nhưng đánh dấu CLOSED phải giữ nguyên CLOSED và bị loại khỏi tổng nợ summary
+        closed_debt = DebtLoan.create_from_json({
+            'person_name': 'Khoản nợ đã tất toán thỏa thuận',
+            'type': 'DEBT_BORROWED',
+            'principal_amount': '2000000.00',
+            'start_date': start_date.isoformat(),
+            'due_date': (today - datetime.timedelta(days=5)).isoformat(),
+            'update_wallet': False,
+        }, user_pk=self.user.pk)
+        DebtPayment.create_from_json(closed_debt.pk, self.user, {'amount': '500000.00'})
+        DebtLoan.update_from_json(closed_debt.pk, self.user, {'status': 'CLOSED'})
+        closed_debt.refresh_from_db()
+        self.assertEqual(closed_debt.get_computed_status(), 'CLOSED')
+        self.assertEqual(closed_debt.get_overdue_days(), 0)
+
+        summary = self.client.get('/api/debts/summary/').data
+        self.assertEqual(summary['total_debt_borrowed_remaining'], '12000000.00')
+        self.assertEqual(summary['overdue_count'], 1)
+
     def test_24_lock_order_and_concurrent_payments(self):
         """Khóa Wallet trước DebtLoan và bảo đảm 2 thanh toán đồng thời không vượt dư nợ."""
         import threading
@@ -3073,6 +3189,76 @@ class DebtManagementTestCase(TestCase):
         debt.delete()
         self.wallet.refresh_from_db()
         self.assertEqual(self.wallet.get_current_amount(), Decimal('1000000.00'))
+
+    def test_29_business_guardrails_credit_wallet_closed_debt_and_saving_plan(self):
+        """Kiểm tra chặn ví CREDIT cho nợ/tiết kiệm, chặn trả nợ CLOSED, chặn sửa/xóa đóng góp plan đóng và làm tròn %."""
+        from django.core.exceptions import ValidationError
+        from django.utils import timezone
+        from hubModels.models import CreditCardDetails, SavingPlan, SavingPlanContribution
+
+        credit_wallet = Wallet.objects.create(
+            user=self.user, name='The Tin Dung Test', wallet_type='CREDIT', current_amount=Decimal('10000000.00'),
+        )
+        CreditCardDetails.objects.create(wallet=credit_wallet, credit_limit=Decimal('10000000.00'))
+
+        # 1. Chặn tạo nợ và kế hoạch tiết kiệm trên ví CREDIT
+        with self.assertRaises(ValidationError):
+            DebtLoan.create_from_json({
+                'wallet_id': credit_wallet.pk,
+                'person_name': 'Khong hop le',
+                'type': 'LOAN_GIVEN',
+                'principal_amount': '1000000.00',
+                'update_wallet': True,
+            }, user_pk=self.user.pk)
+
+        with self.assertRaises(ValidationError):
+            SavingPlan.create_from_json({
+                'wallet_id': credit_wallet.pk,
+                'title': 'Tiet kiem the',
+                'amount': '1000000.00',
+            }, user_pk=self.user.pk)
+
+        # 2. Chặn thanh toán vào hợp đồng nợ đã CLOSED
+        debt = DebtLoan.create_from_json({
+            'wallet_id': self.wallet.pk,
+            'person_name': 'No Da Dong',
+            'type': 'DEBT_BORROWED',
+            'principal_amount': '1000000.00',
+            'update_wallet': False,
+        }, user_pk=self.user.pk)
+        DebtLoan.update_from_json(debt.pk, self.user, {'status': 'CLOSED'})
+        with self.assertRaises(ValidationError):
+            DebtPayment.create_from_json(debt.pk, self.user, {'amount': '100000.00', 'update_wallet': True})
+
+        # 3. SavingPlan làm tròn 99.99% xuống 99.9% khi chưa đủ mục tiêu
+        plan = SavingPlan.create_from_json({
+            'wallet_id': self.wallet.pk,
+            'title': 'Muc tieu 10M',
+            'amount': '10000000.00',
+        }, user_pk=self.user.pk)
+        contrib = SavingPlanContribution.create_from_json(plan.pk, self.user, {
+            'amount': '9999000.00',
+            'date': timezone.localdate().isoformat(),
+        })
+        self.assertEqual(plan.get_completion_percentage(), 99.9)
+        self.assertEqual(plan.get_status(), 'active')
+
+        # 4. Đóng kế hoạch: chặn sửa, chặn xóa qua API, và API trả message dict đúng cấu trúc
+        SavingPlan.update_from_json(plan.pk, self.user, {'active': False})
+        with self.assertRaises(ValidationError):
+            SavingPlanContribution.update_from_json(contrib.pk, self.user, {'amount': '5000000.00'})
+
+        self.client.force_authenticate(user=self.user)
+        resp_post = self.client.post(f'/api/savingplans/{plan.pk}/contributions/', {
+            'amount': '1000.00',
+            'date': timezone.localdate().isoformat(),
+        }, format='json')
+        self.assertEqual(resp_post.status_code, 400)
+        self.assertIsInstance(resp_post.json().get('message'), dict)
+
+        resp_del = self.client.delete(f'/api/savingplans/{plan.pk}/contributions/{contrib.pk}/')
+        self.assertEqual(resp_del.status_code, 400)
+        self.assertTrue(SavingPlanContribution.objects.filter(pk=contrib.pk).exists())
 
 
 

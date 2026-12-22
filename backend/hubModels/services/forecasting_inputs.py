@@ -401,17 +401,28 @@ def get_credit_card_events(
     for card in cards:
         summary = card.get_statement_summary(as_of_date=today)
         billed = summary['billed_statement_balance']
-        if billed <= Decimal('0.00'):
-            continue
-        due_date = max(start, date.fromisoformat(summary['payment_due_date']))
-        if due_date <= end:
-            events.append(FixedEvent(
-                date=due_date,
-                title=f"Thanh toán sao kê {card.wallet.name}",
-                amount=-billed,
-                source='CREDIT_CARD',
-                source_id=card.id,
-            ))
+        if billed > Decimal('0.00'):
+            due_date = max(start, date.fromisoformat(summary['payment_due_date']))
+            if due_date <= end:
+                events.append(FixedEvent(
+                    date=due_date,
+                    title=f"Thanh toán sao kê {card.wallet.name}",
+                    amount=-billed,
+                    source='CREDIT_CARD',
+                    source_id=card.id,
+                ))
+        unbilled = summary['unbilled_balance']
+        if unbilled > Decimal('0.00'):
+            next_stmt = date.fromisoformat(summary['next_statement_date'])
+            next_due_date = card.get_due_date_for_statement(next_stmt)
+            if start <= next_due_date <= end:
+                events.append(FixedEvent(
+                    date=next_due_date,
+                    title=f"Thanh toán sao kê kỳ tới {card.wallet.name}",
+                    amount=-unbilled,
+                    source='CREDIT_CARD',
+                    source_id=card.id,
+                ))
     return events
 
 

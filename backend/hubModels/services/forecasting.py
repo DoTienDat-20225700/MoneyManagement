@@ -12,7 +12,7 @@ Architecture:
 - CashFlowForecastService: Service class integrating with forecasting_inputs.py with O(1) database queries.
 """
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_CEILING, ROUND_HALF_UP
 import math

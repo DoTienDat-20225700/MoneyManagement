@@ -1,28 +1,24 @@
 import os
 import json
 import hashlib
-import re
 import datetime
-import calendar
 import tempfile
 import unicodedata
 from decimal import Decimal, InvalidOperation
 from django.core.exceptions import ValidationError
-from django.http import JsonResponse
 from django.db.models import F, QuerySet, Sum, Q, Value
-from django.db.models.functions import TruncDate, Coalesce
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from .utils import custom_server_error_response, custom_success_response, custom_user_error_response, request_wallet, wallet_payload
-from hubModels.cycles import cycle_bounds, cycle_month, current_cycle
-from hubModels.serializers import MyTokenObtainPairSerializer, MyTokenRefreshSerializer
+from hubModels.cycles import cycle_bounds, cycle_month
+from hubModels.serializers import MyTokenObtainPairSerializer
 from hubModels.models import (HubUser, Transaction, CustomLabel, SavingPlan, CategoryBudget, Wallet, InvoiceImportBatch, CreditCardDetails,
-                              SavingPlanContribution, DebtLoan, DebtPayment)
+                              SavingPlanContribution, DebtLoan, DebtPayment, calculate_installment_schedule_data)
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated, AllowAny
 import uuid
-from rest_framework.parsers import FileUploadParser
 from hubModels.serializers import (SavingPlanSerializer, WalletSerializer, TransactionSerializer,
                                   CategoryBudgetSerializer, SavingPlanContributionSerializer,
                                   DebtLoanSerializer, DebtPaymentSerializer)
@@ -33,9 +29,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from datetime import date
 from datetime import timedelta
-from hubModels.models import CustomLabel
 from hubModels.serializers import LabelSerializer
-from hubModels.importer import InvoiceImporter, PDFInvoiceImporter, InvoiceProcessingException, parse_date
+from hubModels.importer import InvoiceImporter, InvoiceProcessingException, parse_date
 from django.conf import settings
 from django.db import transaction as db_transaction
 
@@ -372,8 +367,7 @@ class ImportInvoicesAPIView(APIView):
         custom_title = request.query_params.get('title', '').strip()
 
         if update_wallet and not transaction_type:
-            # Update wallet has no effect if transaction type is None
-            update_wallet = False
+            return custom_user_error_response('Vui lòng chọn loại giao dịch (Thu hoặc Chi) khi cập nhật số dư ví.', 400)
 
         reviewed_data = request.data.get('reviewed_invoices')
         duplicate_overrides = set()
@@ -492,8 +486,11 @@ class ImportInvoicesAPIView(APIView):
                 }
                 if key is not None:
                     InvoiceImportBatch.objects.create(wallet=wallet, key=key, fingerprint=fingerprint, response=result)
-        except (ValidationError, Wallet.DoesNotExist):
-            return custom_user_error_response('Có lỗi xảy ra khi lưu giao dịch từ hoá đơn. Vui lòng thử lại.')
+        except ValidationError as error:
+            msg = error.message_dict if hasattr(error, 'message_dict') else (error.messages[0] if getattr(error, 'messages', None) else str(error))
+            return custom_user_error_response(msg, 400)
+        except Wallet.DoesNotExist:
+            return custom_user_error_response('Không tìm thấy ví để lưu giao dịch.', 404)
 
         return Response(result)
 
@@ -628,7 +625,8 @@ class SavingPlanAPIView(APIView):
             plan = SavingPlan.create_from_json(wallet_payload(request), user_pk=user.pk)
             return Response(self.serializer_class(plan).data, status=201)
         except ValidationError as error:
-            return custom_user_error_response(error.message if hasattr(error, 'message') else str(error), 400)
+            msg = error.message_dict if hasattr(error, 'message_dict') else (error.message if hasattr(error, 'message') else str(error))
+            return custom_user_error_response(msg, 400)
         except PermissionError:
             return custom_user_error_response('Wallet was not found.', 404)
 
@@ -644,7 +642,8 @@ class SavingPlanAPIView(APIView):
         except SavingPlan.DoesNotExist:
             return custom_user_error_response("Không tìm thấy kế hoạch tiết kiệm.", 404)
         except ValidationError as error:
-            return custom_user_error_response(error.message if hasattr(error, 'message') else str(error), 400)
+            msg = error.message_dict if hasattr(error, 'message_dict') else (error.message if hasattr(error, 'message') else str(error))
+            return custom_user_error_response(msg, 400)
 
     def patch(self, request, saving_plan_pk=None):
         user: HubUser = request.user
@@ -729,7 +728,7 @@ class SavingPlanContributionAPIView(APIView):
             )
             return Response(self.serializer_class(contribution).data, status=201)
         except ValidationError as error:
-            msg = error.message if hasattr(error, 'message') else str(error)
+            msg = error.message_dict if hasattr(error, 'message_dict') else (error.message if hasattr(error, 'message') else str(error))
             return custom_user_error_response(msg, 400)
         except SavingPlan.DoesNotExist:
             return custom_user_error_response("Không tìm thấy kế hoạch tiết kiệm.", 404)
@@ -753,7 +752,7 @@ class SavingPlanContributionAPIView(APIView):
         except SavingPlanContribution.DoesNotExist:
             return custom_user_error_response("Không tìm thấy khoản đóng góp.", 404)
         except ValidationError as error:
-            msg = error.message if hasattr(error, 'message') else str(error)
+            msg = error.message_dict if hasattr(error, 'message_dict') else (error.message if hasattr(error, 'message') else str(error))
             return custom_user_error_response(msg, 400)
 
     def delete(self, request, saving_plan_pk=None, contribution_pk=None):
@@ -761,6 +760,11 @@ class SavingPlanContributionAPIView(APIView):
         plan = self.get_plan(user, saving_plan_pk)
         if not plan:
             return custom_user_error_response("Không tìm thấy kế hoạch tiết kiệm.", 404)
+
+        if not plan.active:
+            return custom_user_error_response(
+                {'saving_plan': ['Không thể xóa đóng góp của kế hoạch tiết kiệm đã đóng.']}, 400
+            )
 
         if not contribution_pk:
             return custom_user_error_response("Thiếu mã khoản đóng góp.", 400)
@@ -771,17 +775,6 @@ class SavingPlanContributionAPIView(APIView):
             return custom_success_response("Khoản đóng góp đã được xoá thành công!")
         except SavingPlanContribution.DoesNotExist:
             return custom_user_error_response("Không tìm thấy khoản đóng góp.", 404)
-
-
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def get_saving_plans(request):
-    user: HubUser = request.user
-
-    saving_plans = request_wallet(request).get_saving_plans()
-    saving_plans_serialized = SavingPlanSerializer(saving_plans, many=True)
-
-    return Response(saving_plans_serialized.data)
 
 
 class BudgetAPIView(APIView):
@@ -1237,7 +1230,7 @@ class BudgetRebalanceSuggestionsAPIView(APIView):
             ).values('label_id').annotate(total=Sum('value')).values_list('label_id', 'total')
         )
 
-        candidates = []
+        all_underused = []
         for b in source_budgets_qs:
             spent = expenses_by_label.get(b.label_id, Decimal('0.00'))
             if b.amount <= 0:
@@ -1247,12 +1240,10 @@ class BudgetRebalanceSuggestionsAPIView(APIView):
                 continue
 
             available_rebalance = max(Decimal('0.00'), b.amount - spent)
-            if deficit > 0 and available_rebalance < deficit:
-                continue
             if available_rebalance <= 0:
                 continue
 
-            candidates.append({
+            all_underused.append({
                 'budget_id': b.id,
                 'label_id': b.label.id,
                 'label_name': b.label.name,
@@ -1264,6 +1255,12 @@ class BudgetRebalanceSuggestionsAPIView(APIView):
                 'is_non_essential': is_category_non_essential(b.label.name),
             })
 
+        full_cover = [
+            c for c in all_underused
+            if deficit <= 0 or Decimal(c['available_rebalance']) >= deficit
+        ]
+        # Fall back to partial-cover sources only when no single budget can cover the full deficit.
+        candidates = full_cover if full_cover else all_underused
         candidates.sort(key=lambda x: (0 if x['is_non_essential'] else 1, -Decimal(x['available_rebalance'])))
 
         return Response(candidates)
@@ -1522,6 +1519,8 @@ class DebtSummaryAPIView(APIView):
         overdue_count = 0
 
         for debt in debts:
+            if debt.status == 'CLOSED':
+                continue
             remaining = max(Decimal('0.00'), debt.principal_amount - debt.annotated_paid)
             if remaining > Decimal('0.00'):
                 if debt.type == 'LOAN_GIVEN':
@@ -1529,10 +1528,22 @@ class DebtSummaryAPIView(APIView):
                 elif debt.type in ('DEBT_BORROWED', 'INSTALLMENT'):
                     total_debt_borrowed_remaining += remaining
 
-                if debt.due_date:
-                    if debt.due_date < today:
+                effective_due = debt.due_date
+                if debt.type == 'INSTALLMENT' and debt.installment_months:
+                    schedule = calculate_installment_schedule_data(
+                        debt.principal_amount,
+                        debt.installment_months,
+                        debt.start_date,
+                        debt.annotated_paid,
+                    )
+                    next_unpaid = next((item for item in schedule if not item['is_paid']), None)
+                    if next_unpaid:
+                        effective_due = date.fromisoformat(next_unpaid['due_date'])
+
+                if effective_due:
+                    if effective_due < today:
                         overdue_count += 1
-                    elif today <= debt.due_date <= in_7_days:
+                    elif today <= effective_due <= in_7_days:
                         due_in_7_days_count += 1
 
         return Response({
@@ -1588,6 +1599,7 @@ class CashFlowForecastAPIView(APIView):
         )
 
         data = result.to_dict()
+        data['is_credit_wallet'] = wallet.wallet_type == 'CREDIT'
         if wallet.wallet_type != 'CREDIT':
             data['unassigned_credit_cards'] = CreditCardDetails.objects.filter(
                 wallet__user=user, payment_wallet__isnull=True, credit_limit__gt=F('wallet__current_amount'),

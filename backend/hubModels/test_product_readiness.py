@@ -175,6 +175,17 @@ class ProductReadinessTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(Wallet.objects.filter(user=self.user).count(), 1)
 
+    def test_backup_rejects_card_statement_day_above_28(self):
+        credit_wallet = Wallet.objects.create(user=self.user, name='Card28', wallet_type='CREDIT', current_amount=700)
+        CreditCardDetails.objects.create(wallet=credit_wallet, credit_limit=1000)
+        backup = self.client.get('/api/account/backup/').json()
+        for record in backup['records']:
+            if record['model'] == 'hubModels.creditcarddetails':
+                record['fields']['statement_day'] = 30
+        response = self.client.post(
+            '/api/account/backup/', {'password': 'Review@2026!', 'backup': backup}, format='json')
+        self.assertEqual(response.status_code, 400)
+
     def test_account_delete_requires_password_and_preserves_other_accounts(self):
         other = HubUser.objects.create_user(
             'Other', 'User', 'other@example.com', 'Other@2026!')

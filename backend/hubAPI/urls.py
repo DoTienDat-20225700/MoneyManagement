@@ -1,7 +1,4 @@
 from django.urls import path
-from rest_framework_simplejwt.views import (
-    TokenRefreshView,
-)
 
 from .reports_views import (
     ReportSummaryAPIView,
@@ -17,7 +14,7 @@ from .password_reset import PasswordResetRequestView, PasswordResetValidateView,
 from .wallet_views import WalletListAPIView
 from .account_views import AccountBackupAPIView, AccountDeleteAPIView
 from .forecast_views import ForecastHistoryExportAPIView
-from .views import (MyTokenObtainPairView, MyTokenRefreshView, LogoutAPIView, TransactionAPIView, get_saving_plans, get_transactions,
+from .views import (MyTokenObtainPairView, MyTokenRefreshView, LogoutAPIView, TransactionAPIView, get_transactions,
                     get_routes, create_user, WalletAPIView, ProfileAPIView, LabelAPIView, ImportInvoicesAPIView, ImportPreviewAPIView, SavingPlanAPIView,
                     SavingPlanContributionAPIView, BudgetAPIView, BudgetSummaryAPIView,
                     BudgetCheckImpactAPIView, BudgetRebalanceAPIView, BudgetRebalanceSuggestionsAPIView,

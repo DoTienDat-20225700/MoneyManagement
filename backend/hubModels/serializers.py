@@ -4,10 +4,7 @@ from rest_framework import serializers
 from .models import (Transaction, SavingPlan, Wallet, CustomLabel, CategoryBudget,
                      SavingPlanContribution, DebtLoan, DebtPayment)
 
-from django.utils import timezone
-
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
-from rest_framework_simplejwt.exceptions import InvalidToken
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 
 class SafeDateField(serializers.DateField):
@@ -28,16 +25,6 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
         token['password_version'] = user.password_version
 
         return token
-
-
-class MyTokenRefreshSerializer(TokenRefreshSerializer):
-    refresh = None
-    def validate(self, attrs):
-        attrs['refresh'] = self.context['request'].COOKIES.get('refresh_token')
-        if attrs['refresh']:
-            return super().validate(attrs)
-        else:
-            raise InvalidToken('No valid token found in cookie \'refresh_token\'')
 
 
 class LabelSerializer(serializers.ModelSerializer):

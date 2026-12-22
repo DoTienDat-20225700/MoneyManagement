@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 from rest_framework import serializers
 from django.core.exceptions import ValidationError
 
-from hubModels.models import HubUser, TransferTransaction, Wallet
+from hubModels.models import HubUser, TransferTransaction
 from hubAPI.utils import custom_user_error_response
 
 

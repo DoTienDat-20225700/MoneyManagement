@@ -84,8 +84,8 @@ class CreditCardAPIView(APIView):
         except (InvalidOperation, ValueError, TypeError):
             return custom_user_error_response("Thông số thẻ tín dụng không hợp lệ.", 400)
 
-        if not (1 <= statement_day_int <= 31) or not (1 <= due_day_int <= 31):
-            return custom_user_error_response("Ngày chốt sao kê và hạn thanh toán phải từ 1 đến 31.", 400)
+        if not (1 <= statement_day_int <= 28) or not (1 <= due_day_int <= 28):
+            return custom_user_error_response("Ngày chốt sao kê và hạn thanh toán phải từ 1 đến 28.", 400)
 
         if wallet_id:
             wallet = wallets.get(wallet_id)

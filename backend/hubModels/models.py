@@ -2,7 +2,7 @@ from decimal import Decimal, InvalidOperation, ROUND_FLOOR
 import re
 from django.core.exceptions import ValidationError
 from django.db import models, transaction as db_transaction
-from django.db.models import QuerySet, Sum, F
+from django.db.models import QuerySet, Sum
 from django.core.mail import send_mail
 from django.contrib.auth.models import PermissionsMixin
 from django.contrib.auth.base_user import AbstractBaseUser
@@ -10,7 +10,7 @@ from .managers import HubUserManager, TransactionsManager, TransactionsQueryset
 
 from datetime import date, datetime, timedelta
 import math
-from typing import Union, Optional, List, Dict, Any
+from typing import Union, Optional, Any
 from dateutil.relativedelta import relativedelta
 from django.utils import timezone
 from .cycles import cycle_bounds, cycle_month, current_cycle
@@ -727,6 +727,9 @@ class SavingPlan(WalletBasedModel):
         except (HubUser.DoesNotExist, Wallet.DoesNotExist):
             raise PermissionError()
 
+        if user_wallet.wallet_type == 'CREDIT':
+            raise ValidationError({'wallet_id': 'Không thể tạo kế hoạch tiết kiệm trên ví thẻ tín dụng.'})
+
         title = data.get('title')
         if not isinstance(title, str) or not title.strip():
             raise ValidationError({'title': 'Title is required.'})
@@ -805,8 +808,10 @@ class SavingPlan(WalletBasedModel):
         if not self.amount or self.amount <= Decimal('0.00'):
             return 0.0
         saved = self.get_amount_saved()
-        pct = float((saved / self.amount) * 100)
-        return round(pct, 1)
+        pct = round(float((saved / self.amount) * 100), 1)
+        if saved < self.amount and pct >= 100.0:
+            return 99.9
+        return pct
 
     def get_status(self) -> str:
         if not self.active:
@@ -850,17 +855,14 @@ class SavingPlan(WalletBasedModel):
         total_contributed = sum((c.amount for c in contribs), Decimal('0.00'))
 
         if days_span <= 0:
-            if len(contribs) < 2:
-                return {
-                    'status': 'active',
-                    'estimated_date': None,
-                    'message': 'Cần thêm thời gian và các lần đóng góp tiếp theo để dự đoán chính xác.',
-                    'daily_rate': 0.0,
-                    'days_remaining': None,
-                }
-            effective_days = Decimal('1.0')
-        else:
-            effective_days = Decimal(str(days_span))
+            return {
+                'status': 'active',
+                'estimated_date': None,
+                'message': 'Cần thêm thời gian và các lần đóng góp tiếp theo để dự đoán chính xác.',
+                'daily_rate': 0.0,
+                'days_remaining': None,
+            }
+        effective_days = Decimal(str(days_span))
 
         daily_rate = total_contributed / effective_days
         if daily_rate <= Decimal('0.00'):
@@ -920,6 +922,9 @@ class SavingPlanContribution(models.Model):
         except SavingPlan.DoesNotExist:
             raise SavingPlan.DoesNotExist()
 
+        if not plan.active:
+            raise ValidationError({'saving_plan': 'Không thể đóng góp vào kế hoạch tiết kiệm đã đóng.'})
+
         idempotency_key = data.get('idempotency_key') or data.get('idempotencyKey')
         if idempotency_key:
             idempotency_key = str(idempotency_key).strip()
@@ -929,6 +934,8 @@ class SavingPlanContribution(models.Model):
 
         amount = SavingPlan._parse_amount(data.get('amount'))
         contrib_date = SavingPlan._parse_date(data.get('date')) or timezone.localdate()
+        if contrib_date > timezone.localdate():
+            raise ValidationError({'date': 'Ngày đóng góp không được ở tương lai.'})
         description = data.get('description', '')
         if description and len(str(description).strip()) > 200:
             raise ValidationError({'description': 'Description must not exceed 200 characters.'})
@@ -952,12 +959,17 @@ class SavingPlanContribution(models.Model):
         except cls.DoesNotExist:
             raise cls.DoesNotExist()
 
+        if not contribution.saving_plan.active:
+            raise ValidationError({'saving_plan': 'Không thể sửa đóng góp của kế hoạch tiết kiệm đã đóng.'})
+
         if 'amount' in data:
             contribution.amount = SavingPlan._parse_amount(data['amount'])
 
         if 'date' in data:
             contrib_date = SavingPlan._parse_date(data['date'])
             if contrib_date:
+                if contrib_date > timezone.localdate():
+                    raise ValidationError({'date': 'Ngày đóng góp không được ở tương lai.'})
                 contribution.date = contrib_date
 
         if 'description' in data:
@@ -1240,25 +1252,36 @@ class DebtLoan(WalletBasedModel):
         remaining = self.principal_amount - paid
         return max(Decimal('0.00'), remaining)
 
+    def get_effective_due_date(self) -> Optional[date]:
+        if self.type == 'INSTALLMENT' and self.installment_months:
+            for item in self.get_installment_schedule():
+                if not item['is_paid']:
+                    return date.fromisoformat(item['due_date'])
+        return self.due_date
+
     def get_computed_status(self) -> str:
         paid = self.get_total_paid()
         remaining = self.principal_amount - paid
         if remaining <= Decimal('0.00'):
             return 'FULLY_PAID'
+        if self.status == 'CLOSED':
+            return 'CLOSED'
         today = timezone.localdate()
-        if self.due_date and today > self.due_date and remaining > Decimal('0.00'):
+        effective_due = self.get_effective_due_date()
+        if effective_due and today > effective_due and remaining > Decimal('0.00'):
             return 'OVERDUE'
         if paid > Decimal('0.00'):
             return 'PARTIALLY_PAID'
-        if self.status == 'CLOSED':
-            return 'CLOSED'
         return 'ACTIVE'
 
     def get_overdue_days(self) -> int:
+        if self.status == 'CLOSED':
+            return 0
         today = timezone.localdate()
         remaining = self.get_remaining_amount()
-        if self.due_date and today > self.due_date and remaining > Decimal('0.00'):
-            return (today - self.due_date).days
+        effective_due = self.get_effective_due_date()
+        if effective_due and today > effective_due and remaining > Decimal('0.00'):
+            return (today - effective_due).days
         return 0
 
     def get_installment_schedule(self) -> list:
@@ -1325,6 +1348,9 @@ class DebtLoan(WalletBasedModel):
                 user_wallet = Wallet.objects.select_for_update().get(pk=user.get_wallet(data.get('wallet_id')).pk, user=user)
             except (HubUser.DoesNotExist, Wallet.DoesNotExist):
                 raise PermissionError('Không tìm thấy ví của người dùng.')
+
+            if user_wallet.wallet_type == 'CREDIT':
+                raise ValidationError({'wallet_id': 'Không thể tạo hợp đồng nợ trên ví thẻ tín dụng.'})
 
             person_name = data.get('person_name', data.get('personName'))
             if not person_name or not str(person_name).strip():
@@ -1469,6 +1495,13 @@ class DebtLoan(WalletBasedModel):
                             wallet.update_balance(diff)
                 debt.principal_amount = new_principal
 
+            if 'status' in data:
+                req_status = data['status']
+                valid_statuses = {s[0] for s in cls.STATUS_CHOICES}
+                if req_status not in valid_statuses:
+                    raise ValidationError({'status': 'Trạng thái hợp đồng không hợp lệ.'})
+                debt.status = 'CLOSED' if req_status == 'CLOSED' else 'ACTIVE'
+
             debt.status = debt.get_computed_status()
             debt.save()
             return debt
@@ -1537,6 +1570,9 @@ class DebtPayment(models.Model):
                 raise DebtLoan.DoesNotExist('Không tìm thấy hợp đồng nợ.')
             except Wallet.DoesNotExist:
                 raise PermissionError('Không tìm thấy ví của người dùng.')
+
+            if debt.status == 'CLOSED':
+                raise ValidationError({'status': 'Không thể ghi nhận thanh toán cho hợp đồng đã đóng.'})
 
             raw_amount = data.get('amount')
             amount = DebtLoan._parse_amount(raw_amount, 'amount')
@@ -1689,6 +1725,14 @@ class CreditCardDetails(models.Model):
     def __str__(self):
         return f"CreditCard ({self.wallet.name}): Hạn mức {self.credit_limit:,.0f} đ"
 
+    def get_due_date_for_statement(self, statement_date: date) -> date:
+        due_day = min(self.payment_due_day, 28)
+        if self.payment_due_day > self.statement_day:
+            return date(statement_date.year, statement_date.month, due_day)
+        due_month = statement_date.month + 1 if statement_date.month < 12 else 1
+        due_year = statement_date.year if statement_date.month < 12 else statement_date.year + 1
+        return date(due_year, due_month, due_day)
+
     def get_statement_summary(self, as_of_date=None) -> dict:
         """
         Tính toán chu kỳ sao kê, dư nợ sao kê đã chốt, dư nợ chưa lên sao kê và hạn mức khả dụng.
@@ -1722,18 +1766,21 @@ class CreditCardDetails(models.Model):
             next_statement_date = date(next_year, next_month, min(self.statement_day, 28))
 
         # Hạn thanh toán của kỳ sao kê đã chốt gần nhất
-        due_month = latest_closed_statement.month + 1 if latest_closed_statement.month < 12 else 1
-        due_year = latest_closed_statement.year if latest_closed_statement.month < 12 else latest_closed_statement.year + 1
-        payment_due_date = date(due_year, due_month, min(self.payment_due_day, 28))
+        payment_due_date = self.get_due_date_for_statement(latest_closed_statement)
 
-        # Tính tổng chi tiêu phát sinh sau ngày chốt sao kê gần nhất (unbilled)
-        unbilled_expenses = self.wallet.transactions.filter(
+        # Tính chi tiêu ròng phát sinh sau ngày chốt sao kê gần nhất (loại bỏ chuyển khoản, phí chuyển, và giao dịch không cập nhật ví)
+        unbilled_qs = self.wallet.transactions.filter(
             date__gt=latest_closed_statement,
             date__lte=as_of_date,
-            type='EXPENSE',
-        ).aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+            is_transfer=False,
+            is_transfer_fee=False,
+            update_wallet=True,
+        )
+        unbilled_expenses = unbilled_qs.filter(type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        unbilled_refunds = unbilled_qs.filter(type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        unbilled_net = max(Decimal('0.00'), unbilled_expenses - unbilled_refunds)
 
-        billed_balance = max(Decimal('0.00'), total_outstanding - unbilled_expenses)
+        billed_balance = max(Decimal('0.00'), total_outstanding - unbilled_net)
 
         return {
             'wallet_id': self.wallet_id,
@@ -1743,7 +1790,7 @@ class CreditCardDetails(models.Model):
             'available_credit': available_credit,
             'total_outstanding_debt': total_outstanding,
             'billed_statement_balance': billed_balance,
-            'unbilled_balance': unbilled_expenses,
+            'unbilled_balance': unbilled_net,
             'statement_day': self.statement_day,
             'payment_due_day': self.payment_due_day,
             'latest_closed_statement': latest_closed_statement.isoformat(),
@@ -1815,12 +1862,12 @@ class TransferTransaction(models.Model):
             to_w = locked_wallets[to_wallet_id]
 
             total_deduction = amt + fee_amt
-            if from_w.wallet_type == 'CREDIT' and from_w.current_amount < total_deduction:
-                raise ValidationError('Hạn mức khả dụng không đủ.')
+            if from_w.wallet_type == 'CREDIT':
+                raise ValidationError({'from_wallet_id': 'Không thể chuyển tiền từ thẻ tín dụng sang ví khác.'})
             if to_w.wallet_type == 'CREDIT' and hasattr(to_w, 'credit_details'):
                 if to_w.current_amount + amt > to_w.credit_details.credit_limit:
                     raise ValidationError('Số tiền thanh toán vượt quá dư nợ thẻ.')
-            if from_w.current_amount < total_deduction and from_w.wallet_type != 'CREDIT':
+            if from_w.current_amount < total_deduction:
                 raise ValidationError({
                     'amount': f'Số dư ví nguồn ({from_w.name}: {from_w.current_amount:,.0f} đ) không đủ để chuyển {total_deduction:,.0f} đ.'
                 })
