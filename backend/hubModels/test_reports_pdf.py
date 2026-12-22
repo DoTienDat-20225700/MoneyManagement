@@ -52,6 +52,8 @@ class ReportPDFExportTestCase(TestCase):
         resp = self.client.get("/api/reports/export/pdf/")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp["Content-Type"], "application/pdf")
+        # Confirm Unicode TTF font is embedded so Vietnamese diacritics render cleanly
+        self.assertIn(b"DejaVuSans", resp.content)
 
     def test_excel_net_formula_and_filtered_summary_consistency(self):
         from io import BytesIO

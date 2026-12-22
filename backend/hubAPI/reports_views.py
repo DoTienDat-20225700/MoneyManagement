@@ -2,6 +2,7 @@ from dateutil.relativedelta import relativedelta
 from .utils import request_wallet
 from hubModels.cycles import cycle_bounds, cycle_month, current_cycle
 import csv
+import os
 from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO, StringIO
@@ -18,7 +19,32 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
+
+
+def _register_pdf_fonts():
+    fonts_dir = os.path.join(os.path.dirname(__file__), 'fonts')
+    regular_path = os.path.join(fonts_dir, 'DejaVuSans.ttf')
+    bold_path = os.path.join(fonts_dir, 'DejaVuSans-Bold.ttf')
+    if os.path.exists(regular_path) and os.path.exists(bold_path):
+        if 'DejaVuSans' not in pdfmetrics.getRegisteredFontNames():
+            pdfmetrics.registerFont(TTFont('DejaVuSans', regular_path))
+        if 'DejaVuSans-Bold' not in pdfmetrics.getRegisteredFontNames():
+            pdfmetrics.registerFont(TTFont('DejaVuSans-Bold', bold_path))
+            pdfmetrics.registerFontFamily(
+                'DejaVuSans',
+                normal='DejaVuSans',
+                bold='DejaVuSans-Bold',
+                italic='DejaVuSans',
+                boldItalic='DejaVuSans-Bold',
+            )
+        return 'DejaVuSans', 'DejaVuSans-Bold'
+    return 'Helvetica', 'Helvetica-Bold'
+
+
+PDF_FONT_REGULAR, PDF_FONT_BOLD = _register_pdf_fonts()
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -607,7 +633,7 @@ class NumberedCanvas(canvas.Canvas):
 
     def draw_page_number(self, page_count):
         self.saveState()
-        self.setFont("Helvetica", 9)
+        self.setFont(PDF_FONT_REGULAR, 9)
         self.setFillColor(colors.HexColor("#64748B"))
         # Header line
         self.setStrokeColor(colors.HexColor("#CBD5E1"))
@@ -666,7 +692,7 @@ class ReportExportPDFAPIView(APIView):
         title_style = ParagraphStyle(
             'ReportTitle',
             parent=styles['Heading1'],
-            fontName='Helvetica-Bold',
+            fontName=PDF_FONT_BOLD,
             fontSize=18,
             leading=22,
             textColor=colors.HexColor('#0F172A'),
@@ -676,7 +702,7 @@ class ReportExportPDFAPIView(APIView):
         subtitle_style = ParagraphStyle(
             'ReportSubtitle',
             parent=styles['Normal'],
-            fontName='Helvetica',
+            fontName=PDF_FONT_REGULAR,
             fontSize=10,
             leading=14,
             textColor=colors.HexColor('#475569'),
@@ -686,7 +712,7 @@ class ReportExportPDFAPIView(APIView):
         h2_style = ParagraphStyle(
             'ReportH2',
             parent=styles['Heading2'],
-            fontName='Helvetica-Bold',
+            fontName=PDF_FONT_BOLD,
             fontSize=12,
             leading=16,
             textColor=colors.HexColor('#1E293B'),
@@ -696,7 +722,7 @@ class ReportExportPDFAPIView(APIView):
         cell_style = ParagraphStyle(
             'CellText',
             parent=styles['Normal'],
-            fontName='Helvetica',
+            fontName=PDF_FONT_REGULAR,
             fontSize=8.5,
             leading=11,
             textColor=colors.HexColor('#1E293B'),
@@ -704,32 +730,32 @@ class ReportExportPDFAPIView(APIView):
         cell_bold = ParagraphStyle(
             'CellTextBold',
             parent=cell_style,
-            fontName='Helvetica-Bold',
+            fontName=PDF_FONT_BOLD,
         )
 
         elements = []
 
         # Title & Subtitle
-        elements.append(Paragraph("BAO CAO TAI CHINH CA NHAN (FINANCIAL STATEMENT)", title_style))
+        elements.append(Paragraph("BÁO CÁO TÀI CHÍNH CÁ NHÂN (FINANCIAL STATEMENT)", title_style))
         sub_text = (
-            f"Ky bao cao: {start_date.strftime('%d/%m/%Y')} - {end_date.strftime('%d/%m/%Y')} | "
-            f"Nguoi dung: {escape(user.first_name)} {escape(user.last_name)} ({escape(user.email)}) | "
-            f"Vi: {escape(wallet.name)}"
+            f"Kỳ báo cáo: {start_date.strftime('%d/%m/%Y')} - {end_date.strftime('%d/%m/%Y')} | "
+            f"Người dùng: {escape(user.first_name)} {escape(user.last_name)} ({escape(user.email)}) | "
+            f"Ví: {escape(wallet.name)}"
         )
         elements.append(Paragraph(sub_text, subtitle_style))
 
         # KPI Summary Table (4 Cards)
         kpi_data = [
             [
-                Paragraph("<b>Tong Thu Nhap (Income)</b>", cell_style),
-                Paragraph("<b>Tong Chi Tieu (Expense)</b>", cell_style),
-                Paragraph("<b>Dong Tien Rong (Net Flow)</b>", cell_style),
-                Paragraph("<b>Ty Le Tiet Kiem (Savings Rate)</b>", cell_style),
+                Paragraph("<b>Tổng Thu Nhập (Income)</b>", cell_style),
+                Paragraph("<b>Tổng Chi Tiêu (Expense)</b>", cell_style),
+                Paragraph("<b>Dòng Tiền Ròng (Net Flow)</b>", cell_style),
+                Paragraph("<b>Tỷ Lệ Tiết Kiệm (Savings Rate)</b>", cell_style),
             ],
             [
-                Paragraph(f"<font size=12 color='#15803D'><b>+{total_income:,.0f} d</b></font>".replace(',', '.'), cell_style),
-                Paragraph(f"<font size=12 color='#DC2626'><b>-{total_expense:,.0f} d</b></font>".replace(',', '.'), cell_style),
-                Paragraph(f"<font size=12 color='{'#15803D' if net_flow >= 0 else '#DC2626'}'><b>{net_flow:,.0f} d</b></font>".replace(',', '.'), cell_style),
+                Paragraph(f"<font size=12 color='#15803D'><b>+{total_income:,.0f} đ</b></font>".replace(',', '.'), cell_style),
+                Paragraph(f"<font size=12 color='#DC2626'><b>-{total_expense:,.0f} đ</b></font>".replace(',', '.'), cell_style),
+                Paragraph(f"<font size=12 color='{'#15803D' if net_flow >= 0 else '#DC2626'}'><b>{net_flow:,.0f} đ</b></font>".replace(',', '.'), cell_style),
                 Paragraph(f"<font size=12 color='#2563EB'><b>{savings_rate:.1f}%</b></font>", cell_style),
             ]
         ]
@@ -746,7 +772,7 @@ class ReportExportPDFAPIView(APIView):
         elements.append(Spacer(1, 12))
 
         # Category Breakdown
-        elements.append(Paragraph("1. Phan Bo Chi Tieu Theo Danh Muc (Category Breakdown)", h2_style))
+        elements.append(Paragraph("1. Phân Bổ Chi Tiêu Theo Danh Mục (Category Breakdown)", h2_style))
         cat_qs = (
             tx_qs.filter(type='EXPENSE')
             .values('label__name')
@@ -755,24 +781,24 @@ class ReportExportPDFAPIView(APIView):
         )
         cat_rows = [
             [
-                Paragraph("<b>Danh Muc</b>", cell_bold),
-                Paragraph("<b>So Giao Dich</b>", cell_bold),
-                Paragraph("<b>Tong Chi (VND)</b>", cell_bold),
-                Paragraph("<b>Ty Le (%)</b>", cell_bold),
+                Paragraph("<b>Danh Mục</b>", cell_bold),
+                Paragraph("<b>Số Giao Dịch</b>", cell_bold),
+                Paragraph("<b>Tổng Chi (VND)</b>", cell_bold),
+                Paragraph("<b>Tỷ Lệ (%)</b>", cell_bold),
             ]
         ]
         for c in cat_qs:
-            c_name = escape(c['label__name'] or 'Khong phan loai')
+            c_name = escape(c['label__name'] or 'Không phân loại')
             c_tot = c['total'] or Decimal('0.00')
             c_pct = (c_tot / total_expense * 100) if total_expense > 0 else 0
             cat_rows.append([
                 Paragraph(c_name, cell_style),
                 Paragraph(str(c['count']), cell_style),
-                Paragraph(f"{c_tot:,.0f} d".replace(',', '.'), cell_style),
+                Paragraph(f"{c_tot:,.0f} đ".replace(',', '.'), cell_style),
                 Paragraph(f"{c_pct:.1f}%", cell_style),
             ])
         if len(cat_rows) == 1:
-            cat_rows.append([Paragraph("Khong co giao dich chi tieu trong ky.", cell_style), Paragraph("-", cell_style), Paragraph("0 d", cell_style), Paragraph("0%", cell_style)])
+            cat_rows.append([Paragraph("Không có giao dịch chi tiêu trong kỳ.", cell_style), Paragraph("-", cell_style), Paragraph("0 đ", cell_style), Paragraph("0%", cell_style)])
 
         cat_table = Table(cat_rows, colWidths=[180, 110, 140, 85])
         cat_table.setStyle(TableStyle([
@@ -792,23 +818,23 @@ class ReportExportPDFAPIView(APIView):
 
         # Detailed Transactions Table
         total_tx_count = tx_qs.count()
-        trunc_note = ", hien thi 150 giao dich gan nhat" if total_tx_count > 150 else ""
-        elements.append(Paragraph(f"2. Sao Ke Chi Tiet Giao Dich ({total_tx_count} giao dich{trunc_note})", h2_style))
+        trunc_note = ", hiển thị 150 giao dịch gần nhất" if total_tx_count > 150 else ""
+        elements.append(Paragraph(f"2. Sao Kê Chi Tiết Giao Dịch ({total_tx_count} giao dịch{trunc_note})", h2_style))
         tx_rows = [
             [
                 Paragraph("<b>STT</b>", cell_bold),
-                Paragraph("<b>Ngay</b>", cell_bold),
-                Paragraph("<b>Tieu De Giao Dich</b>", cell_bold),
-                Paragraph("<b>Danh Muc</b>", cell_bold),
-                Paragraph("<b>Loai</b>", cell_bold),
-                Paragraph("<b>So Tien (VND)</b>", cell_bold),
+                Paragraph("<b>Ngày</b>", cell_bold),
+                Paragraph("<b>Tiêu Đề Giao Dịch</b>", cell_bold),
+                Paragraph("<b>Danh Mục</b>", cell_bold),
+                Paragraph("<b>Loại</b>", cell_bold),
+                Paragraph("<b>Số Tiền (VND)</b>", cell_bold),
             ]
         ]
         for idx, tx in enumerate(tx_qs[:150], start=1):  # Cap at 150 for page budget
             is_inc = tx.type == 'EARNING'
             color_hex = "#15803D" if is_inc else "#DC2626"
             sign = "+" if is_inc else "-"
-            amt_text = f"<font color='{color_hex}'><b>{sign}{tx.value:,.0f} d</b></font>".replace(',', '.')
+            amt_text = f"<font color='{color_hex}'><b>{sign}{tx.value:,.0f} đ</b></font>".replace(',', '.')
             tx_rows.append([
                 Paragraph(str(idx), cell_style),
                 Paragraph(tx.date.strftime('%d/%m/%Y'), cell_style),
@@ -818,7 +844,7 @@ class ReportExportPDFAPIView(APIView):
                 Paragraph(amt_text, cell_style),
             ])
         if len(tx_rows) == 1:
-            tx_rows.append([Paragraph("-", cell_style), Paragraph("-", cell_style), Paragraph("Khong co giao dich phu hop.", cell_style), Paragraph("-", cell_style), Paragraph("-", cell_style), Paragraph("0 d", cell_style)])
+            tx_rows.append([Paragraph("-", cell_style), Paragraph("-", cell_style), Paragraph("Không có giao dịch phù hợp.", cell_style), Paragraph("-", cell_style), Paragraph("-", cell_style), Paragraph("0 đ", cell_style)])
 
         for i in range(6):
             tx_rows[0][i].style.textColor = colors.white
