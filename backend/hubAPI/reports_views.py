@@ -19,12 +19,11 @@ from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.pdfgen import canvas
-from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from hubModels.models import CustomLabel, HubUser, Transaction, Wallet
+from hubModels.models import CustomLabel, HubUser, Wallet
 from hubModels.serializers import TransactionSerializer
 from .utils import custom_user_error_response
 
@@ -163,15 +162,18 @@ class ReportSummaryAPIView(APIView):
         net_change_pct = calc_net_pct_change(net_cash_flow, prev_net)
 
         # Category spending breakdown (for expenses)
-        # Groups all expenses in the current period by label
+        # Groups expenses in the current period by label (matching any active label_id filter)
+        breakdown_qs = tx_base.filter(type='EXPENSE')
+        if label_id:
+            breakdown_qs = breakdown_qs.filter(label_id=label_id)
         labeled_breakdown = list(
-            tx_base.filter(type='EXPENSE', label__isnull=False)
+            breakdown_qs.filter(label__isnull=False)
             .values('label_id', 'label__name', 'label__color')
             .annotate(total=Sum('value'), count=Count('id'))
             .order_by('-total')
         )
 
-        unlabeled_expense = tx_base.filter(type='EXPENSE', label__isnull=True).aggregate(
+        unlabeled_expense = breakdown_qs.filter(label__isnull=True).aggregate(
             total=Sum('value'), count=Count('id')
         )
         if unlabeled_expense['total'] and unlabeled_expense['total'] > 0:
@@ -340,9 +342,9 @@ class ReportExportCSVAPIView(APIView):
 
         tx_qs = tx_qs.select_related('label').order_by('-date', '-id')
 
-        # Compute summary
-        total_income = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
-        total_expense = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        # Compute summary from the same filtered queryset as the exported rows
+        total_income = tx_qs.filter(type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        total_expense = tx_qs.filter(type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
         net_flow = total_income - total_expense
 
         # Build CSV buffer with UTF-8 BOM (\ufeff) and sep=, directive for Excel compatibility
@@ -422,9 +424,9 @@ class ReportExportExcelAPIView(APIView):
 
         tx_qs = tx_qs.select_related('label').order_by('-date', '-id')
 
-        # Summary figures
-        total_income = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
-        total_expense = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        # Summary figures match the filtered rows in the sheet
+        total_income = tx_qs.filter(type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        total_expense = tx_qs.filter(type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
         net_flow = total_income - total_expense
 
         wb = openpyxl.Workbook()
@@ -544,10 +546,10 @@ class ReportExportExcelAPIView(APIView):
 
             row_idx += 1
 
-        # Summary total row
+        # Summary net cash flow row (Income minus Expense, never unsigned sum)
         ws.row_dimensions[row_idx].height = 26
         ws.merge_cells(start_row=row_idx, start_column=1, end_row=row_idx, end_column=5)
-        tot_label = ws.cell(row=row_idx, column=1, value=f"TỔNG CỘNG ({tx_count} giao dịch)")
+        tot_label = ws.cell(row=row_idx, column=1, value=f"DÒNG TIỀN RÒNG - THU TRỪ CHI ({tx_count} giao dịch)")
         tot_label.font = Font(name=font_family, size=10, bold=True, color="0F172A")
         tot_label.alignment = Alignment(horizontal="right", vertical="center")
         tot_label.fill = PatternFill(start_color="E2E8F0", end_color="E2E8F0", fill_type="solid")
@@ -558,7 +560,7 @@ class ReportExportExcelAPIView(APIView):
 
         tot_val = ws.cell(row=row_idx, column=6)
         if row_idx > 9:
-            tot_val.value = f"=SUM(F9:F{row_idx-1})"
+            tot_val.value = f'=SUMIF(D9:D{row_idx-1},"Khoản thu",F9:F{row_idx-1})-SUMIF(D9:D{row_idx-1},"Khoản chi",F9:F{row_idx-1})'
         else:
             tot_val.value = 0
         tot_val.font = Font(name=font_family, size=10, bold=True, color="0F172A")
@@ -630,39 +632,22 @@ class ReportExportPDFAPIView(APIView):
         if not wallet:
             return custom_user_error_response("Wallet was not found.", 404)
 
-        start_date_str = request.query_params.get('start_date')
-        end_date_str = request.query_params.get('end_date')
-        tx_type = request.query_params.get('type')
-        label_id_param = request.query_params.get('label_id') or request.query_params.get('label')
-
-        today = date.today()
-        if not start_date_str and not end_date_str:
-            start_date, end_date = current_cycle(user.monthly_cycle_start_day, today)
-        elif bool(start_date_str) != bool(end_date_str):
-            return custom_user_error_response("Both start_date and end_date are required.", 400)
-        else:
-            try:
-                start_date = date.fromisoformat(start_date_str)
-                end_date = date.fromisoformat(end_date_str)
-                if start_date > end_date:
-                    return custom_user_error_response("start_date must not be after end_date.", 400)
-            except ValueError:
-                return custom_user_error_response("Dates must use YYYY-MM-DD format.", 400)
+        filters, err = _parse_report_filters(request, wallet, user, default_to_cycle=True)
+        if err:
+            return err
+        start_date, end_date, tx_type, label_id = filters
 
         tx_qs = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date])
-        if tx_type and tx_type.upper() in ['EXPENSE', 'EARNING']:
-            tx_qs = tx_qs.filter(type=tx_type.upper())
-        if label_id_param:
-            try:
-                tx_qs = tx_qs.filter(label_id=int(label_id_param))
-            except ValueError:
-                return custom_user_error_response("Invalid label_id.", 400)
+        if tx_type:
+            tx_qs = tx_qs.filter(type=tx_type)
+        if label_id:
+            tx_qs = tx_qs.filter(label_id=label_id)
 
         tx_qs = tx_qs.select_related('label').order_by('-date', '-id')
 
-        # KPI aggregations
-        total_income = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
-        total_expense = wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        # KPI aggregations match active filters
+        total_income = tx_qs.filter(type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+        total_expense = tx_qs.filter(type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
         net_flow = total_income - total_expense
         savings_rate = ((net_flow / total_income) * 100) if total_income > 0 else Decimal('0.00')
 
@@ -763,7 +748,7 @@ class ReportExportPDFAPIView(APIView):
         # Category Breakdown
         elements.append(Paragraph("1. Phan Bo Chi Tieu Theo Danh Muc (Category Breakdown)", h2_style))
         cat_qs = (
-            wallet.transactions.filter(is_transfer=False, date__range=[start_date, end_date], type='EXPENSE')
+            tx_qs.filter(type='EXPENSE')
             .values('label__name')
             .annotate(total=Sum('value'), count=models.Count('id'))
             .order_by('-total')

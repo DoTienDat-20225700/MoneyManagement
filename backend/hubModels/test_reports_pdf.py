@@ -52,3 +52,38 @@ class ReportPDFExportTestCase(TestCase):
         resp = self.client.get("/api/reports/export/pdf/")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp["Content-Type"], "application/pdf")
+
+    def test_excel_net_formula_and_filtered_summary_consistency(self):
+        from io import BytesIO
+        import openpyxl
+        from hubModels.models import CustomLabel
+
+        food = CustomLabel.objects.create(wallet=self.wallet, name="Ăn uống", color="#112233")
+        other_label = CustomLabel.objects.create(wallet=self.wallet, name="Di chuyển", color="#445566")
+        today = datetime.date.today()
+        self.factory.create_transaction_filled(self.wallet, label=food, value=200000, type="EXPENSE", date=today)
+        self.factory.create_transaction_filled(self.wallet, label=other_label, value=800000, type="EXPENSE", date=today)
+        self.factory.create_transaction_filled(self.wallet, label=food, value=1000000, type="EARNING", date=today)
+
+        # Excel uses SUMIF (Thu - Chi), not unsigned SUM
+        excel_resp = self.client.get(f"/api/reports/export/excel/?start_date={today}&end_date={today}")
+        self.assertEqual(excel_resp.status_code, 200)
+        ws = openpyxl.load_workbook(BytesIO(excel_resp.content)).active
+        last_formula = ws.cell(row=ws.max_row, column=6).value
+        self.assertIn("SUMIF(", str(last_formula))
+        self.assertIn("Khoản thu", str(last_formula))
+        self.assertIn("Khoản chi", str(last_formula))
+
+        # Filtered summary breakdown stays <= 100% and only includes selected label
+        summary_resp = self.client.get(f"/api/reports/summary/?start_date={today}&end_date={today}&label_id={food.pk}")
+        self.assertEqual(summary_resp.status_code, 200)
+        breakdown = summary_resp.json()["category_breakdown"]
+        self.assertEqual(len(breakdown), 1)
+        self.assertEqual(breakdown[0]["label_id"], food.pk)
+        self.assertEqual(breakdown[0]["percentage"], 100.0)
+
+        # PDF export rejects label belonging to another user's wallet
+        other_user = self.factory.create_user(email="other-pdf@example.com")
+        foreign_label = CustomLabel.objects.create(wallet=other_user.get_wallet(), name="Riêng", color="#000000")
+        pdf_resp = self.client.get(f"/api/reports/export/pdf/?label_id={foreign_label.pk}")
+        self.assertEqual(pdf_resp.status_code, 404)
