@@ -42,14 +42,13 @@ test.describe('Dự báo dòng tiền - Kịch bản An toàn (Forecast Safe)', 
     await expect(chart).toBeVisible();
 
     const downloaded = safePage.waitForEvent('download');
-    await safePage.getByRole('button', { name: 'Tải CSV', exact: true }).click();
+    await safePage.getByRole('button', { name: 'Tải Excel', exact: true }).click();
     const download = await downloaded;
-    const [header, ...rows] = (await readFile(await download.path(), 'utf8')).trimEnd().split('\r\n');
-    expect(header).toBe('\uFEFFNgày,Chi tiêu biến đổi (VND)');
-    expect(rows[0]).toMatch(/^\d{4}-\d{2}-\d{2},\d+\.\d{2}$/);
-    const from = rows[0].split(',')[0];
-    const to = rows[rows.length - 1].split(',')[0];
-    expect(download.suggestedFilename()).toBe(`moneymanager-chi-tieu-bien-doi_${from}_${to}.csv`);
+    const fileBytes = await readFile(await download.path());
+    // Valid .xlsx files are ZIP archives starting with PK\x03\x04
+    expect(fileBytes.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+    expect(fileBytes.length).toBeGreaterThan(2000);
+    expect(download.suggestedFilename()).toMatch(/^moneymanager-chi-tieu-bien-doi_\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\.xlsx$/);
   });
 });
 
