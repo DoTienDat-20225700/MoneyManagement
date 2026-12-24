@@ -40,7 +40,7 @@ import { useForecast } from "../../hooks/api/useForecast";
 import { useSnackbar } from 'notistack';
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { useLanguage } from "../../context/LanguageContext";
-import { formatValue } from "../../utils/utils";
+import { formatCurrency, formatValue, parseCurrencyInput } from "../../utils/utils";
 import { paletteTokens } from "../../theme";
 import {
   DailyTimelinePoint,
@@ -87,13 +87,21 @@ export default function CashFlowForecast() {
   }
 
   const handleBufferChange = (val: string) => {
-    setBufferInput(val);
     if (!val || val.trim() === "") {
+      setBufferInput("");
       setSafetyBuffer(0);
       setBufferError("");
       return;
     }
-    const num = Number(val);
+    const formatted = formatCurrency(val);
+    setBufferInput(formatted);
+    const parsed = parseCurrencyInput(formatted);
+    if (parsed === "") {
+      setSafetyBuffer(0);
+      setBufferError("");
+      return;
+    }
+    const num = Number(parsed);
     if (isNaN(num) || num < 0) {
       setBufferError(t("safety_buffer_invalid"));
     } else {
@@ -183,30 +191,52 @@ export default function CashFlowForecast() {
     const timeline = fullTimeline.slice(0, effectiveRange);
     const categories = timeline.map((pt) => dayjs(pt.date).format("DD/MM"));
     const balanceData = timeline.map((pt) => Number(pt.balance));
+    const lower95Data = timeline.map((pt) => Number(pt.lower_95 ?? pt.balance));
+    const upper95Data = timeline.map((pt) => Number(pt.upper_95 ?? pt.balance));
+    const allPlottedY = showConfidenceBands
+      ? [...balanceData, ...lower95Data, ...upper95Data]
+      : balanceData;
+    const minY = Math.min(...allPlottedY, 0);
+    const escapeHtml = (raw: string) =>
+      raw
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 
-    // Y-axis annotations for zero danger line and safety buffer
-    const yaxisAnnotations = [
-      {
+    // Y-axis annotations for negative danger zone, zero line, and safety buffer
+    const yaxisAnnotations: any[] = [];
+    if (minY < 0) {
+      yaxisAnnotations.push({
         y: 0,
+        y2: minY * 1.15,
+        fillColor: paletteTokens.error,
+        opacity: 0.07,
+        borderColor: "transparent",
+      });
+    }
+    yaxisAnnotations.push({
+      y: 0,
+      borderColor: paletteTokens.error,
+      strokeDashArray: 4,
+      label: {
+        position: "right",
+        textAnchor: "end",
+        offsetX: -8,
+        offsetY: 16,
         borderColor: paletteTokens.error,
-        strokeDashArray: 3,
-        label: {
-          position: "left",
-          textAnchor: "start",
-          offsetX: 6,
-          offsetY: -6,
-          borderColor: paletteTokens.error,
-          style: {
-            color: paletteTokens.primaryContrastText,
-            background: paletteTokens.error,
-            fontSize: "11px",
-            fontFamily: "Inter",
-            fontWeight: 600,
-          },
-          text: language === "vi" ? "Mức 0đ (Nguy cơ cạn quỹ)" : "0 VND (Insolvency line)",
+        style: {
+          color: paletteTokens.primaryContrastText,
+          background: paletteTokens.error,
+          fontSize: "11px",
+          fontFamily: "Inter",
+          fontWeight: 600,
+          padding: { left: 6, right: 6, top: 2, bottom: 2 },
         },
+        text: language === "vi" ? "0đ (Cạn quỹ)" : "0 VND (Danger)",
       },
-    ];
+    });
 
     if (safetyBuffer > 0) {
       yaxisAnnotations.push({
@@ -214,9 +244,9 @@ export default function CashFlowForecast() {
         borderColor: paletteTokens.warning,
         strokeDashArray: 4,
         label: {
-          position: "left",
-          textAnchor: "start",
-          offsetX: 6,
+          position: "right",
+          textAnchor: "end",
+          offsetX: -8,
           offsetY: -6,
           borderColor: paletteTokens.warning,
           style: {
@@ -225,6 +255,7 @@ export default function CashFlowForecast() {
             fontSize: "11px",
             fontFamily: "Inter",
             fontWeight: 600,
+            padding: { left: 6, right: 6, top: 2, bottom: 2 },
           },
           text: `${t("safety_buffer")} (${formatValue(safetyBuffer)})`,
         },
@@ -282,35 +313,45 @@ export default function CashFlowForecast() {
     let colors: string[] = [];
     let strokeWidths: number[] = [];
     let strokeDashes: number[] = [];
+    let fillTypes: string[] = [];
+    let fillOpacities: number[] = [];
 
     if (showConfidenceBands) {
       series.push({
-        name: language === "vi" ? "Cận trên (95%)" : "Upper Bound (95%)",
-        type: "line",
-        data: timeline.map((pt) => Number(pt.upper_95 ?? pt.balance)),
+        name: language === "vi" ? "Dải tin cậy 95%" : "95% Confidence Band",
+        type: "rangeArea",
+        data: timeline.map((_, i) => ({
+          x: categories[i],
+          y: [lower95Data[i], upper95Data[i]],
+        })),
       });
       series.push({
         name: t("chart_balance_series"),
-        type: "area",
-        data: balanceData,
-      });
-      series.push({
-        name: language === "vi" ? "Cận dưới (95%)" : "Lower Bound (95%)",
         type: "line",
-        data: timeline.map((pt) => Number(pt.lower_95 ?? pt.balance)),
+        data: timeline.map((_, i) => ({
+          x: categories[i],
+          y: balanceData[i],
+        })),
       });
-      colors = [paletteTokens.chart.colors[2], paletteTokens.textPrimary, paletteTokens.warning];
-      strokeWidths = [1.5, 2.5, 1.5];
-      strokeDashes = [4, 0, 4];
+      colors = [paletteTokens.chart.colors[2], paletteTokens.textPrimary];
+      strokeWidths = [1, 2.5];
+      strokeDashes = [3, 0];
+      fillTypes = ["solid", "solid"];
+      fillOpacities = [0.16, 1];
     } else {
       series.push({
         name: t("chart_balance_series"),
         type: "area",
-        data: balanceData,
+        data: timeline.map((_, i) => ({
+          x: categories[i],
+          y: balanceData[i],
+        })),
       });
       colors = [paletteTokens.textPrimary];
       strokeWidths = [2.5];
       strokeDashes = [0];
+      fillTypes = ["gradient"];
+      fillOpacities = [0.22];
     }
 
     const options: ApexOptions = {
@@ -319,7 +360,7 @@ export default function CashFlowForecast() {
       },
       chart: {
         id: "cashflow-forecast-line",
-        type: "line",
+        type: showConfidenceBands ? "rangeArea" : "area",
         toolbar: {
           show: false,
         },
@@ -336,8 +377,8 @@ export default function CashFlowForecast() {
         dashArray: strokeDashes,
       },
       fill: {
-        type: showConfidenceBands ? ["solid", "gradient", "solid"] : "gradient",
-        opacity: showConfidenceBands ? [1, 0.25, 1] : 0.25,
+        type: fillTypes,
+        opacity: fillOpacities,
         gradient: {
           shadeIntensity: 1,
           opacityFrom: 0.24,
@@ -345,7 +386,21 @@ export default function CashFlowForecast() {
           stops: [0, 90, 100],
         },
       },
+      markers: {
+        size: 0,
+        hover: {
+          size: 6,
+          sizeOffset: 2,
+        },
+      },
       dataLabels: { enabled: false },
+      legend: {
+        show: true,
+        position: "bottom",
+        horizontalAlign: "center",
+        fontSize: "12px",
+        fontFamily: "Inter",
+      },
       xaxis: {
         categories,
         tickAmount: timeline.length <= 14 ? undefined : 8,
@@ -357,6 +412,10 @@ export default function CashFlowForecast() {
         },
         axisBorder: { show: true, color: paletteTokens.divider },
         axisTicks: { show: false },
+        crosshairs: {
+          show: true,
+          stroke: { color: paletteTokens.divider, width: 1, dashArray: 3 },
+        },
         tooltip: { enabled: false },
       },
       yaxis: {
@@ -373,11 +432,15 @@ export default function CashFlowForecast() {
         xaxis: { lines: { show: false } },
       },
       tooltip: {
+        enabled: true,
         theme: "light",
-        shared: false,
+        shared: true,
         intersect: false,
-        custom: function ({ dataPointIndex }) {
-          const pt = timeline[dataPointIndex];
+        fixed: { enabled: false },
+        custom: function ({ dataPointIndex, seriesIndex }) {
+          const idx = typeof dataPointIndex === "number" && dataPointIndex >= 0 ? dataPointIndex : -1;
+          if (idx < 0 || seriesIndex === -1) return "";
+          const pt = timeline[idx];
           if (!pt) return "";
           const bal = Number(pt.balance);
           const dateStr = dayjs(pt.date).format(dateFormat);
@@ -393,9 +456,9 @@ export default function CashFlowForecast() {
           const lower95 = pt.lower_95 ? Number(pt.lower_95) : bal;
           const upper95 = pt.upper_95 ? Number(pt.upper_95) : bal;
           const ciHtml = showConfidenceBands ? `
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: ${paletteTokens.textSecondary}; margin-top: 6px; padding-top: 6px; border-top: 1px dashed ${paletteTokens.divider};">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 11px; color: ${paletteTokens.textSecondary}; margin-top: 6px; padding-top: 6px; border-top: 1px dashed ${paletteTokens.divider};">
               <span>${language === "vi" ? "Khoảng tin cậy 95%:" : "95% Confidence:"}</span>
-              <span style="font-weight: 600; color: ${paletteTokens.chart.colors[2]}; font-family: monospace;">${formatValue(lower95)} ~ ${formatValue(upper95)}</span>
+              <span style="font-weight: 600; color: ${paletteTokens.chart.colors[2]}; font-family: monospace; white-space: nowrap;">${formatValue(lower95)} ~ ${formatValue(upper95)}</span>
             </div>
           ` : "";
 
@@ -418,10 +481,10 @@ export default function CashFlowForecast() {
                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px;">
                           <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
                             <span style="display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 9px; font-weight: 600; background: rgba(37, 89, 65, 0.06); color: ${paletteTokens.textSecondary}; border: 1px solid ${paletteTokens.divider}; flex-shrink: 0;">
-                              ${sourceName}
+                              ${escapeHtml(sourceName)}
                             </span>
                             <span style="color: ${paletteTokens.textPrimary}; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 170px;">
-                              ${e.title}
+                              ${escapeHtml(e.title)}
                             </span>
                           </div>
                           <strong style="color: ${amtColor}; flex-shrink: 0; font-family: monospace;">
@@ -618,7 +681,7 @@ export default function CashFlowForecast() {
                   onChange={(e) => handleBufferChange(e.target.value)}
                   error={Boolean(bufferError)}
                   helperText={bufferError}
-                  inputProps={{ "aria-label": t("safety_buffer") }}
+                  inputProps={{ "aria-label": t("safety_buffer"), inputMode: "numeric" }}
                   InputProps={{
                     startAdornment: (
                       <InputAdornment position="start">
@@ -1075,8 +1138,14 @@ export default function CashFlowForecast() {
         {isLoading ? (
           <Skeleton variant="rectangular" width="100%" height={360} sx={{ borderRadius: 2 }} />
         ) : chartConfig.series.length > 0 ? (
-          <Box sx={{ minHeight: 360, width: "100%", position: "relative" }}>
-            <Chart key={`chart-${viewRange}-${days}`} options={chartConfig.options} series={chartConfig.series} type="area" height={360} />
+          <Box sx={{ minHeight: 360, width: "100%", position: "relative", overflow: "visible" }}>
+            <Chart
+              key={`chart-${viewRange}-${days}-${showConfidenceBands ? "band" : "line"}`}
+              options={chartConfig.options}
+              series={chartConfig.series}
+              type={showConfidenceBands ? "rangeArea" : "area"}
+              height={360}
+            />
             <Box
               component="div"
               sx={{
@@ -1111,13 +1180,13 @@ export default function CashFlowForecast() {
       {/* 5. Bottom Row: Smart Recommendations & Upcoming Fixed Events */}
       <Grid container spacing={3}>
         {/* Recommendations Column */}
-        <Grid item xs={12} md={5}>
+        <Grid item xs={12} md={4}>
           <Box
             sx={{
               border: "1px solid",
               borderColor: paletteTokens.divider,
               borderRadius: 2,
-              p: { xs: 2, md: 3 },
+              p: { xs: 2, md: 2.5 },
               height: "100%",
               backgroundColor: paletteTokens.bgCard,
             }}
@@ -1161,13 +1230,13 @@ export default function CashFlowForecast() {
         </Grid>
 
         {/* Upcoming Fixed Events Table Column */}
-        <Grid item xs={12} md={7}>
+        <Grid item xs={12} md={8}>
           <Box
             sx={{
               border: "1px solid",
               borderColor: paletteTokens.divider,
               borderRadius: 2,
-              p: { xs: 2, md: 3 },
+              p: { xs: 2, md: 2.5 },
               height: "100%",
               backgroundColor: paletteTokens.bgCard,
             }}
@@ -1182,22 +1251,22 @@ export default function CashFlowForecast() {
             {isLoading ? (
               <Skeleton variant="rectangular" height={220} sx={{ borderRadius: 2 }} />
             ) : upcomingEvents.length > 0 ? (
-              <TableContainer sx={{ maxHeight: 460 }}>
-                <Table size="small" stickyHeader>
+              <TableContainer sx={{ maxHeight: 460, overflowX: "auto" }}>
+                <Table size="small" stickyHeader sx={{ "& td, & th": { px: 1.25 } }}>
                   <TableHead>
                     <TableRow>
-                      <TableCell sx={{ backgroundColor: paletteTokens.bgCard, color: paletteTokens.textSecondary }}>{t("col_date")}</TableCell>
-                      <TableCell sx={{ backgroundColor: paletteTokens.bgCard, color: paletteTokens.textSecondary }}>
+                      <TableCell sx={{ backgroundColor: paletteTokens.bgCard, color: paletteTokens.textSecondary, whiteSpace: "nowrap" }}>{t("col_date")}</TableCell>
+                      <TableCell sx={{ backgroundColor: paletteTokens.bgCard, color: paletteTokens.textSecondary, whiteSpace: "nowrap" }}>
                         {t("col_event_title")}
                       </TableCell>
-                      <TableCell sx={{ backgroundColor: paletteTokens.bgCard, color: paletteTokens.textSecondary }}>
+                      <TableCell sx={{ backgroundColor: paletteTokens.bgCard, color: paletteTokens.textSecondary, whiteSpace: "nowrap" }}>
                         {t("col_event_source")}
                       </TableCell>
-                      <TableCell align="right" sx={{ backgroundColor: paletteTokens.bgCard, color: paletteTokens.textSecondary }}>
+                      <TableCell align="right" sx={{ backgroundColor: paletteTokens.bgCard, color: paletteTokens.textSecondary, whiteSpace: "nowrap" }}>
                         {t("col_value")}
                       </TableCell>
-                      <TableCell align="right" sx={{ backgroundColor: paletteTokens.bgCard, color: paletteTokens.textSecondary }}>
-                        {t("col_event_balance_after")}
+                      <TableCell align="right" sx={{ backgroundColor: paletteTokens.bgCard, color: paletteTokens.textSecondary, whiteSpace: "nowrap" }}>
+                        {language === "vi" ? "Số dư sau" : "Balance"}
                       </TableCell>
                     </TableRow>
                   </TableHead>

@@ -41,9 +41,28 @@ test.describe('Dự báo dòng tiền - Kịch bản Rủi ro (Forecast Risk)', 
     await responsePromise90;
     await expect(riskWarning).toBeVisible();
 
-    // 4. Xác nhận biểu đồ ApexCharts render thành công không lỗi
+    // 4. Kiểm tra ô Mức đệm an toàn tự động định dạng phân tách hàng nghìn
+    const bufferInput = riskPage.getByRole('textbox', { name: 'Mức đệm an toàn' });
+    await bufferInput.fill('5000000');
+    await expect(bufferInput).toHaveValue('5.000.000');
+
+    // 5. Xác nhận biểu đồ ApexCharts render thành công và rê chuột hiện tooltip thật sự
     const chart = riskPage.locator('.apexcharts-canvas').first();
     await expect(chart).toBeVisible();
+    const plot = chart.locator('.apexcharts-inner').first();
+    await plot.scrollIntoViewIfNeeded();
+    const box = await plot.boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      await riskPage.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.45);
+      await riskPage.waitForTimeout(500);
+      const tooltip = riskPage.locator('.apexcharts-tooltip');
+      await expect(tooltip).toHaveClass(/apexcharts-active/);
+      await expect(tooltip).toHaveCSS('opacity', '1');
+      if (process.env.FORECAST_PREVIEW_PATH) {
+        await riskPage.screenshot({ path: process.env.FORECAST_PREVIEW_PATH, fullPage: true });
+      }
+    }
   });
 });
 
