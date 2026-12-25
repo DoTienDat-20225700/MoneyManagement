@@ -48,4 +48,4 @@ Final held-out evaluation, with unchanged policy:
 python manage.py forecast_backtest
 ```
 
-The final run uses seeds 0–29; development uses 1000–1009. Every origin selects its own alpha or mean using only past spending and fold-local winsorization. The one-step selection objective differs from the 30-day balance evaluation objective. All six scenarios and all five arms are retained, including losses. The stress shortfall cohort rebases origin balance to 1,000,000 VND and must be distinguished from the original-balance cohort.
+The final run uses seeds 0–29; development uses 1000–1009. Every origin selects its own alpha or mean using only past spending and fold-local winsorization. The one-step selection objective differs from the 30-day balance evaluation objective. All six scenarios and all six arms are retained, including losses. The stress shortfall cohort rebases origin balance to 1,000,000 VND and must be distinguished from the original-balance cohort.

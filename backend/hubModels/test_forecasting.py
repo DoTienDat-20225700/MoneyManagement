@@ -656,6 +656,19 @@ class AdaptiveAlphaTestCase(UnitTestCase):
         self.assertIn('lower_80', d['daily_timeline'][1])
         self.assertIn('upper_95', d['daily_timeline'][1])
 
+    def test_prediction_interval_covers_stationary_spending(self):
+        """Dải 95% phải tính cả sai số của mức chi ước lượng: bản chỉ dùng s*sqrt(h) phủ khoảng 66% ở ngày 30."""
+        import random
+        today, hits, runs = datetime.date(2026, 3, 1), 0, 200
+        for seed in range(runs):
+            rng = random.Random(seed)
+            spend = [Decimal(str(round(rng.gauss(150000, 25000), 2))) for _ in range(90)]
+            history = [(today - datetime.timedelta(days=59 - i), v) for i, v in enumerate(spend[:60])]
+            point = simulate_cashflow(Decimal('20000000'), [], history, today, 30).daily_timeline[30]
+            hits += point['lower_95'] <= Decimal('20000000') - sum(spend[60:]) <= point['upper_95']
+        self.assertGreaterEqual(hits / runs, 0.90)
+        self.assertLessEqual(hits / runs, 0.99)
+
     def test_leading_zeros_do_not_bias_burn_rate_or_confidence_spread(self):
         """Leading zero days before first recorded spending must not dilute D_variable or inflate sigma_daily."""
         today = datetime.date(2026, 3, 1)

@@ -51,16 +51,19 @@ test.describe('Chụp bộ ảnh màn hình toàn bộ các luồng giao diện 
     await capture(safePage, '04_budgets.png', '/budgets');
   });
 
-  test('05 - Chụp Báo cáo & Dự báo Dòng tiền 95% CI (Reports & Forecast)', async ({ safePage }) => {
-    await navigateTo(safePage, '/reports', 'Báo cáo tài chính');
-    const forecastResponse = safePage.waitForResponse(response =>
-      response.url().includes('/api/forecast/cashflow/') && response.status() === 200
+  // The risk account shows what this feature is for: the balance falling below zero.
+  test('05 - Chụp Báo cáo & Dự báo Dòng tiền 95% (Reports & Forecast)', async ({ riskPage }) => {
+    await navigateTo(riskPage, '/reports', 'Báo cáo tài chính');
+    await riskPage.getByRole('tab', { name: 'Dự báo dòng tiền', exact: true }).click();
+    await expect(riskPage.getByText('Dự báo dòng tiền & Cảnh báo cạn quỹ')).toBeVisible();
+    const forecastResponse = riskPage.waitForResponse(response =>
+      response.url().includes('/api/forecast/cashflow/') && response.url().includes('days=60') && response.status() === 200
     );
-    await safePage.getByRole('tab', { name: 'Dự báo dòng tiền', exact: true }).click();
+    await riskPage.getByRole('button', { name: '60d', exact: true }).click();
     await forecastResponse;
-    await expect(safePage.getByText('Dự báo dòng tiền & Cảnh báo cạn quỹ')).toBeVisible();
-    await expect(safePage.locator('.apexcharts-canvas').first()).toBeVisible();
-    await capture(safePage, '05_reports_and_forecast.png', '/reports', true);
+    await expect(riskPage.getByText('Nguy cơ cạn quỹ (Âm tiền)')).toBeVisible();
+    await expect(riskPage.locator('.apexcharts-canvas').first()).toBeVisible();
+    await capture(riskPage, '05_reports_and_forecast.png', '/reports', true);
   });
 
   test('06 - Chụp Kế hoạch Tiết kiệm (Saving Plans)', async ({ safePage }) => {

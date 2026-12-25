@@ -220,6 +220,20 @@ class ProductReadinessTests(TestCase):
                 InvoiceImporter(image.name, allow_cloud=True).process_file()
                 cloud.assert_called_once()
 
+    def test_gemini_tries_the_next_model_and_parses_fenced_json(self):
+        from types import SimpleNamespace
+        from hubModels.importer import extract_with_gemini
+        import tempfile
+        reply = SimpleNamespace(text='```json\n{"value": 850000, "date": "2026-10-11", "title": "Tien dien", "recipient": null}\n```')
+        with tempfile.NamedTemporaryFile(suffix='.png') as image, \
+                self.settings(GEMINI_API_KEY='AIza-test'), patch('hubModels.importer.genai.Client') as client:
+            Image.new('RGB', (100, 50), 'white').save(image.name)
+            generate = client.return_value.models.generate_content
+            generate.side_effect = [RuntimeError('model retired'), reply]
+            self.assertEqual(extract_with_gemini(image.name),
+                             {'value': 850000, 'date': '2026-10-11', 'title': 'Tien dien'})
+            self.assertEqual(generate.call_count, 2)
+
     def test_debt_payment_on_second_wallet_does_not_touch_primary_wallet(self):
         wallet = Wallet.objects.create(
             user=self.user, name='Bank', current_amount=1000)

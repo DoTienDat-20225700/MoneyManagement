@@ -111,9 +111,9 @@ có cửa sổ bảo trì; các lệnh trên không ghi đè database đang dùn
 
 ## OCR và dự báo
 
-- Form nhập hoá đơn thông báo cạnh ô chọn tệp rằng ảnh có thể được xử lý bằng
-  dịch vụ nhận dạng bên ngoài. Bước xem trước tự yêu cầu Gemini cho ảnh khi máy
-  chủ đã cấu hình dịch vụ, với OCR nội bộ làm phương án dự phòng. Tệp PDF được
+- Form nhập hoá đơn có ô đồng ý gửi ảnh tới Google Gemini, mặc định tắt. Ảnh chỉ
+  được gửi khi người dùng đánh dấu ô này và máy chủ đã cấu hình dịch vụ, với OCR
+  nội bộ làm phương án dự phòng. Nếu không đánh dấu, ảnh chỉ được đọc bằng OCR nội bộ. Tệp PDF được
   đọc trên máy chủ ứng dụng. Khi OCR thiếu ngày, người dùng phải điền ngày trước
   khi lưu. Gửi lại cùng yêu cầu trả về kết quả lần lưu trước. Khi chọn lại tệp có
   cùng nội dung trong một ví, ứng dụng yêu cầu xác nhận trước khi nhập tiếp.
@@ -122,7 +122,8 @@ có cửa sổ bảo trì; các lệnh trên không ghi đè database đang dùn
   sẽ xuất hiện trong cảnh báo dự báo nếu còn dư nợ. Sao kê quá hạn còn dư nợ
   được tính vào ngày bắt đầu dự báo.
 - Giao diện dự báo nêu rõ kết quả chưa được kiểm chứng trên dữ liệu người dùng
-  thực; dải 95% không phải bảo đảm độ bao phủ thực tế. Không đổi thuật toán chỉ
+  thực. Trên chuỗi mô phỏng, dải 95% phủ trung bình từ 85,2% đến 100% số dư tùy kịch
+  bản; đây không phải bảo đảm cho dữ liệu thật. Không đổi thuật toán chỉ
   để đạt kết quả đẹp hơn trên các kịch bản kiểm thử hiện có.
 - Nút tải lịch sử dự báo xuất ngày và tổng chi tiêu biến đổi, không xuất tên,
   nội dung giao dịch hoặc email. Endpoint `/api/forecast/history.csv` theo ví đang

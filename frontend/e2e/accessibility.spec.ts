@@ -62,7 +62,7 @@ test("Kiểm tra accessibility cho các trang chính trên desktop", async ({ sa
       if (route === "/settings?tab=wallets") await checkDialog(safePage, button(safePage, "Thêm ví"));
       if (route === "/reports") {
         await safePage.getByRole("tab", { name: "Dự báo dòng tiền", exact: true }).click();
-        const confidenceBands = button(safePage, "Dải tin cậy 95% (Fan Chart)");
+        const confidenceBands = button(safePage, "Dải dự báo 95%");
         await expect(confidenceBands).toHaveAttribute("aria-pressed", "true");
         await confidenceBands.press("Space");
         await expect(confidenceBands).toHaveAttribute("aria-pressed", "false");

@@ -281,6 +281,7 @@ PASSWORD_RESET_TIMEOUT = config('PASSWORD_RESET_TIMEOUT', default=1800, cast=int
 PASSWORD_RESET_REQUEST_LIMIT = 20  # per IP/hour
 PASSWORD_RESET_EMAIL_LIMIT = 3  # per normalized email/hour
 PASSWORD_RESET_CONFIRM_LIMIT = 60  # validation + confirmation per IP/hour
+LOGIN_FAILURE_LIMIT = 10  # failed logins per email and IP in 15 minutes
 EMAIL_BACKEND = config(
     'EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend' if DEBUG
     else 'django.core.mail.backends.smtp.EmailBackend',
@@ -294,12 +295,3 @@ EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=False, cast=lambda value: parse_
 EMAIL_TIMEOUT = 10
 EMAIL_FILE_PATH = config('EMAIL_FILE_PATH', default='')
 DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='MoneyManager <noreply@localhost>')
-
-# Celery Configuration
-CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
-CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
-CELERY_ACCEPT_CONTENT = ['json']
-CELERY_TASK_SERIALIZER = 'json'
-CELERY_RESULT_SERIALIZER = 'json'
-CELERY_TIMEZONE = TIME_ZONE
-

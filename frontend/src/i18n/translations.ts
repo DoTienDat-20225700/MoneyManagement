@@ -98,7 +98,7 @@ export const translations = {
     delete_account: "Xóa tài khoản và dữ liệu",
     delete_account_hint: "Xóa vĩnh viễn tài khoản và toàn bộ dữ liệu. Hãy tải bản sao lưu trước khi xác nhận.",
     confirm_email: "Nhập email để xác nhận xóa",
-    invoice_image_processing_notice: "Ảnh có thể được xử lý bằng dịch vụ nhận dạng bên ngoài.",
+    invoice_cloud_consent: "Cho phép gửi ảnh tới Google Gemini để nhận dạng. Nếu không chọn, ảnh chỉ được đọc trên máy chủ ứng dụng.",
     cycle_range: "Chu kỳ: {start} – {end}",
     // Navigation & General
     dashboard: "Tổng quan",
@@ -663,7 +663,7 @@ export const translations = {
     delete_account: "Delete account and data",
     delete_account_hint: "Permanently deletes your account and financial data. Download a backup before confirming.",
     confirm_email: "Enter your email to confirm deletion",
-    invoice_image_processing_notice: "Images may be processed by an external recognition service.",
+    invoice_cloud_consent: "Allow images to be sent to Google Gemini for recognition. Otherwise they are read only on the application server.",
     cycle_range: "Cycle: {start} – {end}",
     // Navigation & General
     dashboard: "Dashboard",

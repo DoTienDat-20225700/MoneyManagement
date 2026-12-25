@@ -318,7 +318,7 @@ export default function CashFlowForecast() {
 
     if (showConfidenceBands) {
       series.push({
-        name: language === "vi" ? "Dải tin cậy 95%" : "95% Confidence Band",
+        name: language === "vi" ? "Dải dự báo 95%" : "95% Prediction Interval",
         type: "rangeArea",
         data: timeline.map((_, i) => ({
           x: categories[i],
@@ -457,7 +457,7 @@ export default function CashFlowForecast() {
           const upper95 = pt.upper_95 ? Number(pt.upper_95) : bal;
           const ciHtml = showConfidenceBands ? `
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 11px; color: ${paletteTokens.textSecondary}; margin-top: 6px; padding-top: 6px; border-top: 1px dashed ${paletteTokens.divider};">
-              <span>${language === "vi" ? "Khoảng tin cậy 95%:" : "95% Confidence:"}</span>
+              <span>${language === "vi" ? "Dải dự báo 95%:" : "95% Prediction:"}</span>
               <span style="font-weight: 600; color: ${paletteTokens.chart.colors[2]}; font-family: monospace; white-space: nowrap;">${formatValue(lower95)} ~ ${formatValue(upper95)}</span>
             </div>
           ` : "";
@@ -1102,7 +1102,7 @@ export default function CashFlowForecast() {
             </Box>
           )}
 
-          {/* --- Nút bật/tắt dải tin cậy 95% --- */}
+          {/* --- Nút bật/tắt dải dự báo 95% --- */}
           <Button
             type="button"
             aria-pressed={showConfidenceBands}
@@ -1131,7 +1131,7 @@ export default function CashFlowForecast() {
                 borderTop: `2px dashed ${paletteTokens.chart.colors[2]}`,
               }}
             />
-            {language === "vi" ? "Dải tin cậy 95% (Fan Chart)" : "95% Confidence Interval"}
+            {language === "vi" ? "Dải dự báo 95%" : "95% Prediction Interval"}
           </Button>
         </Box>
 

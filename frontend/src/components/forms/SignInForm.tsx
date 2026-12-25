@@ -31,7 +31,7 @@ function SignInForm() {
     onError: (err: any) => {
       const errorMsg = !err?.response
         ? t("no_server_response")
-        : t("err_invalid_credentials");
+        : t(err.response.status === 429 ? "reset_rate_limit" : "err_invalid_credentials");
       enqueueSnackbar(errorMsg, {
         variant: "error",
         autoHideDuration: 3500,

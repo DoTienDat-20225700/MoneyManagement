@@ -51,18 +51,18 @@ test.describe('Dự báo dòng tiền - Kịch bản Rủi ro (Forecast Risk)', 
     await expect(chart).toBeVisible();
     const plot = chart.locator('.apexcharts-inner').first();
     await plot.scrollIntoViewIfNeeded();
-    const box = await plot.boundingBox();
-    expect(box).not.toBeNull();
-    if (box) {
-      await riskPage.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.45);
-      await riskPage.waitForTimeout(500);
-      const tooltip = riskPage.locator('.apexcharts-tooltip');
-      await expect(tooltip).toHaveClass(/apexcharts-active/);
-      await expect(tooltip).toHaveCSS('opacity', '1');
-      if (process.env.FORECAST_PREVIEW_PATH) {
-        await riskPage.screenshot({ path: process.env.FORECAST_PREVIEW_PATH, fullPage: true });
-      }
+    const tooltip = riskPage.locator('.apexcharts-tooltip');
+    // Changing the buffer redraws the chart, which drops a tooltip opened too early: hover again until it stays.
+    await expect(async () => {
+      const box = await plot.boundingBox();
+      expect(box).not.toBeNull();
+      await riskPage.mouse.move(0, 0);
+      await riskPage.mouse.move(box!.x + box!.width * 0.35, box!.y + box!.height * 0.45);
+      await expect(tooltip).toHaveClass(/apexcharts-active/, { timeout: 500 });
+      await expect(tooltip).toHaveCSS('opacity', '1', { timeout: 500 });
+    }).toPass({ timeout: 10000 });
+    if (process.env.FORECAST_PREVIEW_PATH) {
+      await riskPage.screenshot({ path: process.env.FORECAST_PREVIEW_PATH, fullPage: true });
     }
   });
 });
-

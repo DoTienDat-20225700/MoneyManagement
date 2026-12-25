@@ -1364,8 +1364,8 @@ class FinancialReportAPITestCase(TestCase):
             self.assertTrue(res_preview.data['success'])
             self.assertEqual(len(res_preview.data['results']), 1)
             first_result = res_preview.data['results'][0]
-            self.assertIn(first_result['value'], [850000.0, 880000.0])
-            self.assertTrue('850.000' in first_result['formatted_value'] or '880.000' in first_result['formatted_value'])
+            self.assertEqual(first_result['value'], 850000.0)
+            self.assertIn('850.000', first_result['formatted_value'])
             self.assertEqual(first_result['formatted_date'], '11/10/2026')
 
             # 2. Test Import API
@@ -1379,7 +1379,7 @@ class FinancialReportAPITestCase(TestCase):
             self.assertEqual(res_import.status_code, 200)
             self.assertTrue(res_import.data['success'])
             self.assertTrue(len(res_import.data['imported']) >= 1)
-            self.assertIn(res_import.data['imported'][0]['value'], [850000.0, 880000.0])
+            self.assertEqual(res_import.data['imported'][0]['value'], 850000.0)
 
 
 class AuthenticationAndAuthorizationTestCase(TestCase):
