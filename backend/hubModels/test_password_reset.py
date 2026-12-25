@@ -188,6 +188,22 @@ class PasswordResetTestCase(TestCase):
             self.client.post('/api/password-reset/validate/', self.credentials)
         self.assertEqual(self.confirm().status_code, 429)
 
+    @override_settings(LOGIN_FAILURE_LIMIT=2)
+    def test_failed_logins_are_limited_per_email_and_ip_and_reset_on_success(self):
+        def login(password, email='recovery@example.com', **extra):
+            return self.client.post('/api/token/', {'email': email, 'password': password}, **extra)
+        for _ in range(3):
+            self.assertEqual(login('wrong').status_code, 401)
+            self.assertEqual(login('OriginalPass-2026!').status_code, 200)
+        self.assertEqual(login('wrong').status_code, 401)
+        self.assertEqual(login('wrong', 'RECOVERY@example.com').status_code, 401)
+        blocked = login('OriginalPass-2026!')
+        self.assertEqual(blocked.status_code, 429)
+        self.assertLessEqual(int(blocked['Retry-After']), 900)
+        self.assertEqual(login('OriginalPass-2026!', REMOTE_ADDR='127.0.0.9').status_code, 200)
+        PasswordResetRateLimit.objects.update(window_start=timezone.now() - timedelta(minutes=16))
+        self.assertEqual(login('OriginalPass-2026!').status_code, 200)
+
     def test_invalid_payloads_return_400(self):
         for payload in ({}, {'email': 'bad'}, [], {'email': 'a@example.com', 'language': 'unknown'}):
             self.assertEqual(self.client.post('/api/password-reset/', payload, format='json').status_code, 400)

@@ -40,15 +40,16 @@ export function useInvoice() {
   async function previewInvoices({
     invoices,
     institution,
+    allowCloud,
     signal,
   }: {
     invoices: FileList;
     institution?: string;
+    allowCloud: boolean;
     signal?: AbortSignal;
   }): Promise<ParsedInvoiceResult[]> {
     const files = Array.from(invoices);
-    const containsImage = files.some(({ name }) => /\.(png|jpe?g|webp)$/i.test(name));
-    const params = new URLSearchParams({ institution: institution ?? "", allow_cloud: containsImage ? "1" : "0" });
+    const params = new URLSearchParams({ institution: institution ?? "", allow_cloud: allowCloud ? "1" : "0" });
     const endpoint = `/import/preview/?${params}`;
     const formData = new FormData();
     for (const file of files) formData.append("files[]", file);

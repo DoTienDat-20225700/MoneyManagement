@@ -19,6 +19,14 @@ stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),E vs D (Adaptive vs 
 stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),E vs D (Adaptive vs Fixed EWMA),MAE_end,-51329.45,-69146.82,-34209.03,100.0,10
 stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),E vs D (Adaptive vs Fixed EWMA),RMSE_daily,-34140.2,-44417.61,-25643.73,100.0,10
 stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),E vs D (Adaptive vs Fixed EWMA),Bias_end,-3295.87,-17340.15,12955.04,60.0,10
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),F vs A (Weekday Mean vs Mean),MAE_daily,655.32,-7.62,1387.21,40.0,10
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),F vs A (Weekday Mean vs Mean),MAE_end,698.37,-911.59,2502.72,50.0,10
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),F vs A (Weekday Mean vs Mean),RMSE_daily,423.61,-525.15,1479.94,50.0,10
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),F vs A (Weekday Mean vs Mean),Bias_end,907.37,-5665.13,6137.78,30.0,10
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),D vs F (Proposed vs Weekday Mean),MAE_daily,35605.14,24860.88,45767.89,0.0,10
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),D vs F (Proposed vs Weekday Mean),MAE_end,79056.63,59927.11,99183.88,0.0,10
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),D vs F (Proposed vs Weekday Mean),RMSE_daily,55422.46,44927.36,66291.65,0.0,10
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),D vs F (Proposed vs Weekday Mean),Bias_end,-4786.25,-23096.92,16729.53,40.0,10
 upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),D vs A (Proposed vs Baseline),MAE_daily,-139188.83,-144263.5,-134548.66,100.0,10
 upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),D vs A (Proposed vs Baseline),MAE_end,-306748.97,-316097.22,-298002.79,100.0,10
 upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),D vs A (Proposed vs Baseline),RMSE_daily,-148370.44,-153962.38,-141287.61,100.0,10
@@ -39,6 +47,14 @@ upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),E vs D (Adaptive 
 upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),E vs D (Adaptive vs Fixed EWMA),MAE_end,59255.95,48580.76,72279.68,0.0,10
 upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),E vs D (Adaptive vs Fixed EWMA),RMSE_daily,27825.42,22989.01,33946.59,0.0,10
 upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),E vs D (Adaptive vs Fixed EWMA),Bias_end,61943.97,46685.65,79882.89,0.0,10
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),F vs A (Weekday Mean vs Mean),MAE_daily,1131.03,-1605.99,3482.12,20.0,10
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),F vs A (Weekday Mean vs Mean),MAE_end,1187.84,-3978.88,5364.88,40.0,10
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),F vs A (Weekday Mean vs Mean),RMSE_daily,963.43,-1645.42,3199.11,20.0,10
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),F vs A (Weekday Mean vs Mean),Bias_end,1187.84,-3978.88,5364.88,40.0,10
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),D vs F (Proposed vs Weekday Mean),MAE_daily,-140319.86,-147260.12,-133665.17,100.0,10
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),D vs F (Proposed vs Weekday Mean),MAE_end,-307936.81,-320546.8,-295117.14,100.0,10
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),D vs F (Proposed vs Weekday Mean),RMSE_daily,-149333.86,-156505.28,-140238.6,100.0,10
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),D vs F (Proposed vs Weekday Mean),Bias_end,-339239.84,-353786.26,-322055.68,100.0,10
 volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),D vs A (Proposed vs Baseline),MAE_daily,-371152.06,-387571.16,-353973.22,100.0,10
 volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),D vs A (Proposed vs Baseline),MAE_end,-559395.57,-587469.24,-530621.12,100.0,10
 volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),D vs A (Proposed vs Baseline),RMSE_daily,359865.99,337892.97,382763.5,0.0,10
@@ -59,6 +75,14 @@ volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),E
 volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),E vs D (Adaptive vs Fixed EWMA),MAE_end,-589153.27,-637183.88,-531890.01,100.0,10
 volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),E vs D (Adaptive vs Fixed EWMA),RMSE_daily,-600878.59,-651295.94,-523825.99,100.0,10
 volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),E vs D (Adaptive vs Fixed EWMA),Bias_end,525343.59,452138.88,585439.31,0.0,10
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),F vs A (Weekday Mean vs Mean),MAE_daily,-658044.36,-661485.42,-654151.21,100.0,10
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),F vs A (Weekday Mean vs Mean),MAE_end,-1104594.13,-1109341.17,-1099248.4,100.0,10
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),F vs A (Weekday Mean vs Mean),RMSE_daily,-311627.67,-314045.81,-309057.29,100.0,10
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),F vs A (Weekday Mean vs Mean),Bias_end,1371278.86,1360920.42,1380284.28,0.0,10
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),D vs F (Proposed vs Weekday Mean),MAE_daily,286892.3,272252.55,301606.62,0.0,10
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),D vs F (Proposed vs Weekday Mean),MAE_end,545198.55,518154.62,572240.53,0.0,10
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),D vs F (Proposed vs Weekday Mean),RMSE_daily,671493.66,649658.55,693795.1,0.0,10
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),D vs F (Proposed vs Weekday Mean),Bias_end,-269658.71,-294796.3,-240321.26,100.0,10
 weekend_spending,4. Chi nhiều cuối tuần,D vs A (Proposed vs Baseline),MAE_daily,177608.32,170801.17,184514.19,0.0,10
 weekend_spending,4. Chi nhiều cuối tuần,D vs A (Proposed vs Baseline),MAE_end,372151.16,358148.74,386691.75,0.0,10
 weekend_spending,4. Chi nhiều cuối tuần,D vs A (Proposed vs Baseline),RMSE_daily,208467.3,201130.89,215620.37,0.0,10
@@ -79,6 +103,14 @@ weekend_spending,4. Chi nhiều cuối tuần,E vs D (Adaptive vs Fixed EWMA),MA
 weekend_spending,4. Chi nhiều cuối tuần,E vs D (Adaptive vs Fixed EWMA),MAE_end,-352469.32,-371621.24,-331850.34,100.0,10
 weekend_spending,4. Chi nhiều cuối tuần,E vs D (Adaptive vs Fixed EWMA),RMSE_daily,-178657.66,-194261.32,-162837.09,100.0,10
 weekend_spending,4. Chi nhiều cuối tuần,E vs D (Adaptive vs Fixed EWMA),Bias_end,394958.66,371712.94,415579.6,100.0,10
+weekend_spending,4. Chi nhiều cuối tuần,F vs A (Weekday Mean vs Mean),MAE_daily,-71068.4,-77004.58,-65879.4,100.0,10
+weekend_spending,4. Chi nhiều cuối tuần,F vs A (Weekday Mean vs Mean),MAE_end,-82016.52,-96731.18,-70214.84,100.0,10
+weekend_spending,4. Chi nhiều cuối tuần,F vs A (Weekday Mean vs Mean),RMSE_daily,-81288.13,-87895.41,-75730.99,100.0,10
+weekend_spending,4. Chi nhiều cuối tuần,F vs A (Weekday Mean vs Mean),Bias_end,200740.46,194316.56,205943.77,100.0,10
+weekend_spending,4. Chi nhiều cuối tuần,D vs F (Proposed vs Weekday Mean),MAE_daily,248676.72,238572.03,259283.69,0.0,10
+weekend_spending,4. Chi nhiều cuối tuần,D vs F (Proposed vs Weekday Mean),MAE_end,454167.68,432438.38,476867.66,0.0,10
+weekend_spending,4. Chi nhiều cuối tuần,D vs F (Proposed vs Weekday Mean),RMSE_daily,289755.44,278474.36,301545.58,0.0,10
+weekend_spending,4. Chi nhiều cuối tuần,D vs F (Proposed vs Weekday Mean),Bias_end,-591437.98,-609747.06,-569941.42,0.0,10
 habit_shift,5. Thay đổi thói quen giữa chừng,D vs A (Proposed vs Baseline),MAE_daily,-301826.71,-312727.12,-290230.1,100.0,10
 habit_shift,5. Thay đổi thói quen giữa chừng,D vs A (Proposed vs Baseline),MAE_end,-580006.84,-600939.55,-555150.44,100.0,10
 habit_shift,5. Thay đổi thói quen giữa chừng,D vs A (Proposed vs Baseline),RMSE_daily,-541187.64,-555955.45,-526121.82,100.0,10
@@ -99,23 +131,39 @@ habit_shift,5. Thay đổi thói quen giữa chừng,E vs D (Adaptive vs Fixed E
 habit_shift,5. Thay đổi thói quen giữa chừng,E vs D (Adaptive vs Fixed EWMA),MAE_end,-77566.23,-100537.46,-56318.3,100.0,10
 habit_shift,5. Thay đổi thói quen giữa chừng,E vs D (Adaptive vs Fixed EWMA),RMSE_daily,-47303.3,-54321.0,-41125.6,100.0,10
 habit_shift,5. Thay đổi thói quen giữa chừng,E vs D (Adaptive vs Fixed EWMA),Bias_end,-73116.99,-97595.71,-48854.07,100.0,10
-sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),MAE_daily,249086.58,186116.51,313700.86,0.0,10
-sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),MAE_end,546559.6,406981.55,689578.3,0.0,10
-sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),RMSE_daily,356371.77,270380.65,443268.84,0.0,10
-sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),Bias_end,40679.3,-57029.31,138125.6,20.0,10
-sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),MAE_daily,246062.77,180982.28,312025.53,0.0,10
-sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),MAE_end,540030.19,395318.63,684963.75,0.0,10
-sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),RMSE_daily,352015.0,264635.41,439599.87,0.0,10
-sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),Bias_end,32777.78,-64382.81,130774.79,20.0,10
-sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),MAE_daily,339.46,-1166.97,1660.76,30.0,10
-sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),MAE_end,2974.74,519.08,5918.52,20.0,10
-sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),RMSE_daily,204.95,-1171.12,1677.52,30.0,10
-sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),Bias_end,8505.69,2452.58,17415.51,50.0,10
-sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),MAE_daily,225671.94,170911.2,280861.54,0.0,10
-sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),MAE_end,497232.19,384923.06,602448.04,0.0,10
-sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),RMSE_daily,438981.01,306345.07,587771.03,0.0,10
-sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),Bias_end,238315.57,78128.31,389084.36,10.0,10
-sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),MAE_daily,-23414.64,-84112.83,38686.2,70.0,10
-sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),MAE_end,-49327.41,-176243.43,72703.45,60.0,10
-sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),RMSE_daily,82609.24,-57252.41,222815.02,50.0,10
-sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),Bias_end,197636.27,90440.81,289497.21,20.0,10
+habit_shift,5. Thay đổi thói quen giữa chừng,F vs A (Weekday Mean vs Mean),MAE_daily,3416.7,1810.28,5113.67,0.0,10
+habit_shift,5. Thay đổi thói quen giữa chừng,F vs A (Weekday Mean vs Mean),MAE_end,8415.07,5228.33,11800.18,0.0,10
+habit_shift,5. Thay đổi thói quen giữa chừng,F vs A (Weekday Mean vs Mean),RMSE_daily,6684.2,4397.81,9056.69,0.0,10
+habit_shift,5. Thay đổi thói quen giữa chừng,F vs A (Weekday Mean vs Mean),Bias_end,7961.51,1368.11,13235.19,20.0,10
+habit_shift,5. Thay đổi thói quen giữa chừng,D vs F (Proposed vs Weekday Mean),MAE_daily,-305243.41,-315966.93,-293715.15,100.0,10
+habit_shift,5. Thay đổi thói quen giữa chừng,D vs F (Proposed vs Weekday Mean),MAE_end,-588421.91,-609028.71,-564404.01,100.0,10
+habit_shift,5. Thay đổi thói quen giữa chừng,D vs F (Proposed vs Weekday Mean),RMSE_daily,-547871.84,-562826.26,-532054.98,100.0,10
+habit_shift,5. Thay đổi thói quen giữa chừng,D vs F (Proposed vs Weekday Mean),Bias_end,-689291.92,-707194.94,-668224.72,100.0,10
+sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),MAE_daily,233781.45,178515.3,291810.81,0.0,10
+sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),MAE_end,512448.21,392997.2,630595.64,0.0,10
+sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),RMSE_daily,342623.41,267862.18,421490.45,0.0,10
+sparse_spending,6. Chi tiêu thưa,D vs A (Proposed vs Baseline),Bias_end,225437.13,134220.23,316439.43,50.0,10
+sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),MAE_daily,232054.75,176012.62,290177.81,0.0,10
+sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),MAE_end,508651.34,386694.52,628106.76,0.0,10
+sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),RMSE_daily,340287.96,264434.78,419432.21,0.0,10
+sparse_spending,6. Chi tiêu thưa,D vs B (Effect of EWMA with Winsorize),Bias_end,220736.04,126908.84,310265.2,50.0,10
+sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),MAE_daily,715.64,-175.04,1600.75,10.0,10
+sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),MAE_end,3085.59,1039.67,5514.81,0.0,10
+sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),RMSE_daily,828.42,189.92,1755.11,0.0,10
+sparse_spending,6. Chi tiêu thưa,D vs C (Effect of Winsorize with EWMA),Bias_end,3500.86,1256.52,6110.98,50.0,10
+sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),MAE_daily,247208.37,182975.79,306933.84,0.0,10
+sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),MAE_end,537818.73,399164.22,666359.22,0.0,10
+sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),RMSE_daily,453587.7,319822.96,600685.74,0.0,10
+sparse_spending,6. Chi tiêu thưa,E vs A (Adaptive vs Mean),Bias_end,21672.74,-152784.25,190456.11,50.0,10
+sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),MAE_daily,13426.91,-42560.89,65435.25,50.0,10
+sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),MAE_end,25370.51,-84946.54,124671.86,40.0,10
+sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),RMSE_daily,110964.29,-26129.05,245780.23,30.0,10
+sparse_spending,6. Chi tiêu thưa,E vs D (Adaptive vs Fixed EWMA),Bias_end,-203764.39,-322129.64,-86872.27,30.0,10
+sparse_spending,6. Chi tiêu thưa,F vs A (Weekday Mean vs Mean),MAE_daily,190.98,-9142.16,9261.69,50.0,10
+sparse_spending,6. Chi tiêu thưa,F vs A (Weekday Mean vs Mean),MAE_end,-2493.57,-20851.02,13433.77,40.0,10
+sparse_spending,6. Chi tiêu thưa,F vs A (Weekday Mean vs Mean),RMSE_daily,-352.93,-9796.77,9139.56,40.0,10
+sparse_spending,6. Chi tiêu thưa,F vs A (Weekday Mean vs Mean),Bias_end,18436.34,-9795.79,43019.3,70.0,10
+sparse_spending,6. Chi tiêu thưa,D vs F (Proposed vs Weekday Mean),MAE_daily,233590.48,175009.13,293732.35,0.0,10
+sparse_spending,6. Chi tiêu thưa,D vs F (Proposed vs Weekday Mean),MAE_end,514941.79,392529.67,637192.66,0.0,10
+sparse_spending,6. Chi tiêu thưa,D vs F (Proposed vs Weekday Mean),RMSE_daily,342976.34,267524.84,422013.55,0.0,10
+sparse_spending,6. Chi tiêu thưa,D vs F (Proposed vs Weekday Mean),Bias_end,207000.79,97496.67,318224.43,40.0,10

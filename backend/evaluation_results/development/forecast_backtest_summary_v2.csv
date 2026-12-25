@@ -4,28 +4,34 @@ stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),arm_B,B: Mean (Winso
 stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),arm_C,C: EWMA (Raw),10,128389.89,13876.19,177235.27,17842.22,229551.92,28467.47,-14250.19,33559.35
 stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),arm_D,D: EWMA (Winsorized) - Fixed,10,128256.51,14029.42,176931.7,17879.75,229292.49,28524.22,-13989.41,33533.88
 stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),arm_E,E: Adaptive Mean/EWMA (Winsorized),10,104785.75,19735.6,142791.5,26914.69,177963.04,44879.65,-17285.27,26104.04
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),arm_F,F: Weekday Mean (Winsorized) - Baseline,10,92651.37,20728.96,121509.24,27995.58,150235.87,44598.76,-9203.16,15817.8
 upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),arm_A,A: Mean (Raw) - Baseline,10,270677.37,5206.95,334253.65,6044.05,583692.4,11387.11,583692.4,11387.11
 upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),arm_B,B: Mean (Winsorized),10,270762.98,5144.55,334330.65,6064.68,583866.27,11346.19,583866.27,11346.19
 upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),arm_C,C: EWMA (Raw),10,131621.4,8595.56,186002.77,10966.03,277109.34,14667.83,245038.11,26847.48
 upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),arm_D,D: EWMA (Winsorized) - Fixed,10,131488.54,8745.37,185883.21,11058.88,276943.43,14894.09,245640.41,26707.79
 upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),arm_E,E: Adaptive Mean/EWMA (Winsorized),10,156573.42,11344.0,213708.64,14487.97,336199.38,28364.27,307584.37,39045.64
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),arm_F,F: Weekday Mean (Winsorized) - Baseline,10,271808.41,5782.75,335217.08,7528.5,584880.24,12636.3,584880.24,12636.3
 volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),arm_A,A: Mean (Raw) - Baseline,10,1789763.73,32252.91,2404918.21,49419.92,3347567.94,87832.33,-495387.45,19895.14
 volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),arm_B,B: Mean (Winsorized),10,1196916.7,32107.87,2104180.52,51053.67,2320016.52,87548.51,779734.68,21533.34
 volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),arm_C,C: EWMA (Raw),10,2195779.53,33630.64,4977465.55,37629.21,4293651.24,83015.74,-917538.79,46940.19
 volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),arm_D,D: EWMA (Winsorized) - Fixed,10,1418611.67,30324.25,2764784.2,39070.44,2788172.36,74316.36,606232.71,47896.13
 volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),arm_E,E: Adaptive Mean/EWMA (Winsorized),10,1111436.81,56953.21,2163905.61,118137.65,2199019.09,116326.82,1131576.3,102265.91
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),arm_F,F: Weekday Mean (Winsorized) - Baseline,10,1131719.37,33002.35,2093290.54,51282.26,2242973.81,88017.94,875891.42,24265.89
 weekend_spending,4. Chi nhiều cuối tuần,arm_A,A: Mean (Raw) - Baseline,10,163723.79,13142.37,202801.07,18605.5,232266.34,26076.53,-210110.53,14233.9
 weekend_spending,4. Chi nhiều cuối tuần,arm_B,B: Mean (Winsorized),10,163723.79,13142.37,202801.07,18605.5,232266.34,26076.53,-210110.53,14233.9
 weekend_spending,4. Chi nhiều cuối tuần,arm_C,C: EWMA (Raw),10,341332.12,15042.91,411268.37,19648.65,604417.51,34083.86,-600808.05,33559.35
 weekend_spending,4. Chi nhiều cuối tuần,arm_D,D: EWMA (Winsorized) - Fixed,10,341332.12,15042.91,411268.37,19648.65,604417.51,34083.86,-600808.05,33559.35
 weekend_spending,4. Chi nhiều cuối tuần,arm_E,E: Adaptive Mean/EWMA (Winsorized),10,175168.05,14930.09,232610.71,27468.08,251948.19,27682.06,-205849.39,22849.71
+weekend_spending,4. Chi nhiều cuối tuần,arm_F,F: Weekday Mean (Winsorized) - Baseline,10,92655.4,20734.1,121512.94,27998.89,150249.82,44619.92,-9370.07,15799.94
 habit_shift,5. Thay đổi thói quen giữa chừng,arm_A,A: Mean (Raw) - Baseline,10,620388.27,19755.05,1398800.83,36088.04,1301419.4,39987.11,1189889.47,14233.9
 habit_shift,5. Thay đổi thói quen giữa chừng,arm_B,B: Mean (Winsorized),10,620841.0,19742.99,1400338.35,36206.07,1302294.33,39947.39,1190965.88,14261.39
 habit_shift,5. Thay đổi thói quen giữa chừng,arm_C,C: EWMA (Raw),10,314920.92,14034.64,849698.97,28360.69,714367.44,24693.76,500993.72,33559.35
 habit_shift,5. Thay đổi thói quen giữa chừng,arm_D,D: EWMA (Winsorized) - Fixed,10,318561.56,14353.47,857613.19,29861.19,721412.56,24905.96,508559.06,33330.52
 habit_shift,5. Thay đổi thói quen giữa chừng,arm_E,E: Adaptive Mean/EWMA (Winsorized),10,281122.54,18354.57,810309.88,29010.71,643846.33,42283.12,435442.07,35977.34
-sparse_spending,6. Chi tiêu thưa,arm_A,A: Mean (Raw) - Baseline,10,566487.94,61007.93,761520.4,89908.06,899868.96,157518.25,10597.69,149073.93
-sparse_spending,6. Chi tiêu thưa,arm_B,B: Mean (Winsorized),10,569511.75,61359.59,765877.17,90561.2,906398.37,159860.29,18499.21,148735.14
-sparse_spending,6. Chi tiêu thưa,arm_C,C: EWMA (Raw),10,815235.05,89593.12,1117687.23,121794.57,1443453.82,154486.05,42771.3,204020.56
-sparse_spending,6. Chi tiêu thưa,arm_D,D: EWMA (Winsorized) - Fixed,10,815574.52,89896.53,1117892.17,121540.63,1446428.56,150969.9,51276.99,200591.11
-sparse_spending,6. Chi tiêu thưa,arm_E,E: Adaptive Mean/EWMA (Winsorized),10,792159.88,103223.14,1200501.41,253006.6,1397101.15,215870.12,248913.26,303604.53
+habit_shift,5. Thay đổi thói quen giữa chừng,arm_F,F: Weekday Mean (Winsorized) - Baseline,10,623804.97,19311.13,1405485.03,35676.44,1309834.47,40473.93,1197850.98,15910.81
+sparse_spending,6. Chi tiêu thưa,arm_A,A: Mean (Raw) - Baseline,10,582072.69,55752.4,775837.86,77817.28,933850.36,124374.58,-179487.61,150387.09
+sparse_spending,6. Chi tiêu thưa,arm_B,B: Mean (Winsorized),10,583799.39,55284.95,778173.31,77474.94,937647.24,124399.81,-174786.53,149289.16
+sparse_spending,6. Chi tiêu thưa,arm_C,C: EWMA (Raw),10,815138.5,89728.0,1117632.85,121855.62,1443212.98,154874.92,42448.66,204249.52
+sparse_spending,6. Chi tiêu thưa,arm_D,D: EWMA (Winsorized) - Fixed,10,815854.14,89533.78,1118461.28,121251.3,1446298.58,151631.07,45949.51,203715.83
+sparse_spending,6. Chi tiêu thưa,arm_E,E: Adaptive Mean/EWMA (Winsorized),10,829281.05,114063.12,1229425.56,250006.72,1471669.09,220139.51,-157814.88,338138.11
+sparse_spending,6. Chi tiêu thưa,arm_F,F: Weekday Mean (Winsorized) - Baseline,10,582263.66,56865.2,775484.94,78241.5,931356.79,128543.66,-161051.27,138125.76

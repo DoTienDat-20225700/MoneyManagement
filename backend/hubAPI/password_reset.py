@@ -32,17 +32,19 @@ logger = logging.getLogger(__name__)
 class RecoveryThrottle(BaseThrottle):
     scope = 'request'
     setting = 'PASSWORD_RESET_REQUEST_LIMIT'
+    window = 3600
 
     def allow_request(self, request, view):
         identity = self.get_ident(request)
-        if self.scope == 'email':
+        if self.scope in ('email', 'login'):
             if not isinstance(request.data, dict):
                 return True
             email = request.data.get('email')
             if not isinstance(email, str) or not email.strip():
                 return True
-            identity = email.strip().casefold()
-        key = salted_hmac('password-recovery-throttle', f'{self.scope}:{identity}', algorithm='sha256').hexdigest()
+            email = email.strip().casefold()
+            identity = f'{identity}:{email}' if self.scope == 'login' else email
+        self.key = key = salted_hmac('password-recovery-throttle', f'{self.scope}:{identity}', algorithm='sha256').hexdigest()
         now = timezone.now()
         # Bound retained throttle data; no raw identifiers or reset tokens are stored.
         expired = PasswordResetRateLimit.objects.filter(window_start__lt=now - timedelta(days=1))
@@ -50,10 +52,10 @@ class RecoveryThrottle(BaseThrottle):
         with transaction.atomic():
             bucket, _ = PasswordResetRateLimit.objects.select_for_update().get_or_create(key=key)
             elapsed = (now - bucket.window_start).total_seconds()
-            if elapsed >= 3600:
+            if elapsed >= self.window:
                 bucket.count = 0
                 bucket.window_start = now
-            self.remaining_wait = max(1, math.ceil(3600 - max(elapsed, 0)))
+            self.remaining_wait = max(1, math.ceil(self.window - max(elapsed, 0)))
             if bucket.count >= getattr(settings, self.setting):
                 return False
             bucket.count += 1
@@ -72,6 +74,20 @@ class RecoveryEmailThrottle(RecoveryThrottle):
 class RecoveryConfirmThrottle(RecoveryThrottle):
     scope = 'confirm'
     setting = 'PASSWORD_RESET_CONFIRM_LIMIT'
+
+
+class LoginThrottle(RecoveryThrottle):
+    """Limits failed logins per email and client; a successful login clears the count."""
+    scope = 'login'
+    setting = 'LOGIN_FAILURE_LIMIT'
+    window = 900
+
+    def allow_request(self, request, view):
+        view.login_throttle = self
+        return super().allow_request(request, view)
+
+    def clear(self):
+        PasswordResetRateLimit.objects.filter(key=self.key).delete()
 
 
 class ResetRequestSerializer(serializers.Serializer):

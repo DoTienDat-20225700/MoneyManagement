@@ -1,301 +1,361 @@
 scenario,scenario_label,seed,arm,arm_label,MAE_daily,RMSE_daily,MAE_end,Bias_end
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1000,arm_A,A: Mean (Raw) - Baseline,87810.38982499999,113756.16609626092,119932.99749999998,3148.749000000002
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1000,arm_B,B: Mean (Winsorized),87812.18395,113757.20982878475,119936.47,3159.3615000000036
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1000,arm_C,C: EWMA (Raw),136059.43034166662,186606.99797606896,227170.33599999995,53693.799
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1000,arm_D,D: EWMA (Winsorized) - Fixed,136051.14946666663,186595.39788396723,227154.30849999996,53712.871499999994
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1000,arm_E,E: Adaptive Mean/EWMA (Winsorized),98516.50605833334,130151.16807452575,140429.76650000003,21718.659000000007
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1001,arm_A,A: Mean (Raw) - Baseline,105057.40735833335,139086.06477887733,182742.33575000006,-22405.23924999999
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1001,arm_B,B: Mean (Winsorized),105089.28785833332,139110.83801427702,182807.60075000004,-22339.974249999992
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1001,arm_C,C: EWMA (Raw),145950.4678083333,193918.40553645274,262933.52975000005,-27912.504250000005
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1001,arm_D,D: EWMA (Winsorized) - Fixed,145950.46948333332,193918.4082774625,262933.53725,-27912.481750000006
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1001,arm_E,E: Adaptive Mean/EWMA (Winsorized),122801.43742500004,165054.7019597022,219429.89074999996,-22007.004250000005
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1002,arm_A,A: Mean (Raw) - Baseline,97682.86604166667,131401.19805696257,151397.10275000002,-12784.63575
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1000,arm_A,A: Mean (Raw) - Baseline,87810.38982499999,113756.16609626092,119932.99750000001,3148.7490000000007
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1000,arm_B,B: Mean (Winsorized),87812.18395,113757.20982878473,119936.47,3159.3615000000004
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1000,arm_C,C: EWMA (Raw),136059.43034166665,186606.99797606896,227170.33599999998,53693.799
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1000,arm_D,D: EWMA (Winsorized) - Fixed,136051.14946666668,186595.39788396723,227154.30849999998,53712.871499999994
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1000,arm_E,E: Adaptive Mean/EWMA (Winsorized),98516.50605833334,130151.16807452575,140429.7665,21718.659
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1000,arm_F,F: Weekday Mean (Winsorized) - Baseline,89059.57238520894,115633.66582216512,123416.65668055555,-18198.255458333333
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1001,arm_A,A: Mean (Raw) - Baseline,105057.40735833332,139086.06477887736,182742.33575,-22405.239250000002
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1001,arm_B,B: Mean (Winsorized),105089.28785833335,139110.83801427702,182807.60075,-22339.974250000003
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1001,arm_C,C: EWMA (Raw),145950.46780833334,193918.40553645274,262933.52975,-27912.504249999998
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1001,arm_D,D: EWMA (Winsorized) - Fixed,145950.46948333335,193918.4082774625,262933.53725,-27912.48175
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1001,arm_E,E: Adaptive Mean/EWMA (Winsorized),122801.43742500001,165054.70195970222,219429.89075000002,-22007.004250000005
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1001,arm_F,F: Weekday Mean (Winsorized) - Baseline,105953.18306783913,139892.52199030208,185630.59921648615,-24303.89960990273
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1002,arm_A,A: Mean (Raw) - Baseline,97682.86604166667,131401.19805696257,151397.10275000002,-12784.635750000001
 stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1002,arm_B,B: Mean (Winsorized),97687.57804166667,131407.79650999882,151406.22275000002,-12775.515750000002
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1002,arm_C,C: EWMA (Raw),145818.82341666665,202002.835862617,271094.10175000003,-44468.07825
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1002,arm_D,D: EWMA (Winsorized) - Fixed,145819.15666666668,202003.22962563895,271094.74675000005,-44467.43325
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1002,arm_E,E: Adaptive Mean/EWMA (Winsorized),120690.15595833333,172466.3844918974,206728.33075000005,7900.109250000003
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1003,arm_A,A: Mean (Raw) - Baseline,112511.50658333332,146894.71872986204,198937.14125000004,-16325.843249999994
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1003,arm_B,B: Mean (Winsorized),112363.1976583333,146699.2788260599,198639.09875000006,-14768.715750000008
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1003,arm_C,C: EWMA (Raw),114428.85967500003,176567.19218347326,225090.50074999998,-18877.50075
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1003,arm_D,D: EWMA (Winsorized) - Fixed,113102.97150000003,173542.70061796164,222511.46824999998,-16289.573249999996
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1003,arm_E,E: Adaptive Mean/EWMA (Winsorized),116268.72627499998,156158.48838483007,215622.44124999997,-3427.2157500000076
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1004,arm_A,A: Mean (Raw) - Baseline,60168.91648333332,77681.44403270088,86852.75324999998,7500.814749999998
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1004,arm_B,B: Mean (Winsorized),60169.09085833332,77681.83734647489,86853.09074999997,7501.152249999997
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1004,arm_C,C: EWMA (Raw),106530.58108333332,151325.4121799753,182152.66974999994,4811.179750000001
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1004,arm_D,D: EWMA (Winsorized) - Fixed,106530.63920833333,151325.48395733093,182152.78224999996,4811.292250000001
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1004,arm_E,E: Adaptive Mean/EWMA (Winsorized),82669.32839999998,130383.36034187273,136655.09825000004,-6982.930250000005
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1005,arm_A,A: Mean (Raw) - Baseline,95477.62675833332,124896.28939868251,162192.91950000002,-9401.282999999996
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1005,arm_B,B: Mean (Winsorized),95477.62675833332,124896.28939868251,162192.91950000002,-9401.282999999996
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1005,arm_C,C: EWMA (Raw),117204.6221916667,162749.50692044068,211174.38650000002,-7340.477999999997
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1005,arm_D,D: EWMA (Winsorized) - Fixed,117204.6221916667,162749.50692044068,211174.38650000002,-7340.477999999997
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1005,arm_E,E: Adaptive Mean/EWMA (Winsorized),100398.61245833334,136234.44080725987,167118.52699999997,-25145.613
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1006,arm_A,A: Mean (Raw) - Baseline,114844.8965833333,152321.3635727921,195076.72775000002,4392.8082499999955
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1006,arm_B,B: Mean (Winsorized),114876.5199333333,152365.90172653733,195132.18275000004,4600.723249999997
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1006,arm_C,C: EWMA (Raw),137868.0528333333,189983.54624126627,233195.84225,-19495.471749999997
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1006,arm_D,D: EWMA (Winsorized) - Fixed,137868.04461666665,189983.5337075286,233195.82725,-19495.411749999992
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1006,arm_E,E: Adaptive Mean/EWMA (Winsorized),123551.36543333335,164341.79326510962,217721.33224999998,-25549.95175
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1007,arm_A,A: Mean (Raw) - Baseline,110872.32793333332,145702.50595184416,197514.10949999996,-34074.909
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1007,arm_B,B: Mean (Winsorized),110872.32793333332,145702.50595184416,197514.10949999996,-34074.909
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1007,arm_C,C: EWMA (Raw),134277.0616166667,186115.6340716465,258257.0455,-73911.219
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1007,arm_D,D: EWMA (Winsorized) - Fixed,134277.0616166667,186115.6340716465,258257.0455,-73911.219
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1007,arm_E,E: Adaptive Mean/EWMA (Winsorized),116963.33135833332,155648.89685636922,219151.89500000002,-63608.37150000001
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1008,arm_A,A: Mean (Raw) - Baseline,77732.06790833334,106463.09054510386,118679.76275000002,-23899.795749999997
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1008,arm_B,B: Mean (Winsorized),77732.06790833334,106463.09054510386,118679.76275000002,-23899.795749999997
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1008,arm_C,C: EWMA (Raw),129162.3569083333,173159.37804685163,226469.86724999998,-14756.56075
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1008,arm_D,D: EWMA (Winsorized) - Fixed,129162.3569083333,173159.37804685163,226469.86724999998,-14756.56075
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1008,arm_E,E: Adaptive Mean/EWMA (Winsorized),102981.78761666667,137538.23691995037,165378.98674999998,-51921.903249999996
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1009,arm_A,A: Mean (Raw) - Baseline,57802.52912499998,72653.47538028477,82049.085,2744.046000000002
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1009,arm_B,B: Mean (Winsorized),57802.52912499998,72653.47538028477,82049.085,2744.046000000002
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1009,arm_C,C: EWMA (Raw),116598.64944999998,149923.77447586638,197980.96850000002,5754.928500000007
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1009,arm_D,D: EWMA (Winsorized) - Fixed,116598.64944999998,149923.77447586638,197980.96850000002,5754.928500000007
-stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1009,arm_E,E: Adaptive Mean/EWMA (Winsorized),63016.269241666654,79937.5457308749,91394.12999999999,-3828.5040000000035
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1000,arm_A,A: Mean (Raw) - Baseline,273715.1108083334,333978.5911282831,594299.8157500001,594299.8157500001
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1000,arm_B,B: Mean (Winsorized),273786.7466,334061.40079160716,594468.82825,594468.82825
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1000,arm_C,C: EWMA (Raw),143318.48228333332,208856.07378260756,308267.88425000006,299393.31325
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1000,arm_D,D: EWMA (Winsorized) - Fixed,143244.21949999998,208853.414009685,308722.35425000003,299847.78325
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1000,arm_E,E: Adaptive Mean/EWMA (Winsorized),176645.75873333326,240399.22410144864,384745.8352500001,381675.13825000013
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1001,arm_A,A: Mean (Raw) - Baseline,267657.7086583334,334556.99753045297,573856.64675,573856.64675
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1001,arm_B,B: Mean (Winsorized),267691.8840333334,334589.5830714998,573925.8642499999,573925.8642499999
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1001,arm_C,C: EWMA (Raw),140977.0961583333,193356.10173635534,286399.0732500001,234108.25174999997
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1001,arm_D,D: EWMA (Winsorized) - Fixed,141031.89984166666,193426.25314548294,286617.11325000005,234326.29175
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1001,arm_E,E: Adaptive Mean/EWMA (Winsorized),168366.2448416667,220676.4516650123,363585.35025,326455.96174999996
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1002,arm_A,A: Mean (Raw) - Baseline,270291.5686416667,335258.82493385114,581553.1099999996,581553.1099999996
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1002,arm_B,B: Mean (Winsorized),270381.76324166666,335372.30022241554,581728.2349999998,581728.2349999998
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1002,arm_C,C: EWMA (Raw),135110.8280583333,192604.90939167276,272004.21549999993,220863.83000000002
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1002,arm_D,D: EWMA (Winsorized) - Fixed,135504.5320833333,192977.45472715716,272824.54299999995,221684.15750000003
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1002,arm_E,E: Adaptive Mean/EWMA (Winsorized),155212.6979666667,218008.51843756606,320293.83999999997,278600.6225000001
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1002,arm_C,C: EWMA (Raw),145818.82341666665,202002.83586261707,271094.10175000003,-44468.07825
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1002,arm_D,D: EWMA (Winsorized) - Fixed,145819.15666666668,202003.22962563898,271094.74675,-44467.433249999995
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1002,arm_E,E: Adaptive Mean/EWMA (Winsorized),120690.15595833333,172466.38449189742,206728.33075000002,7900.109249999997
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1002,arm_F,F: Weekday Mean (Winsorized) - Baseline,98245.07469023565,131129.93734612016,151401.58243667922,-3873.2513827652306
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1003,arm_A,A: Mean (Raw) - Baseline,112511.50658333334,146894.71872986204,198937.14125000002,-16325.84325
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1003,arm_B,B: Mean (Winsorized),112363.19765833332,146699.2788260599,198639.09875,-14768.71575
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1003,arm_C,C: EWMA (Raw),114428.859675,176567.1921834733,225090.50074999998,-18877.50075
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1003,arm_D,D: EWMA (Winsorized) - Fixed,113102.97150000001,173542.70061796167,222511.46825,-16289.573249999996
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1003,arm_E,E: Adaptive Mean/EWMA (Winsorized),116268.726275,156158.48838483007,215622.44125,-3427.2157500000008
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1003,arm_F,F: Weekday Mean (Winsorized) - Baseline,112234.97523919113,146361.3912492574,198478.4462799655,-8429.809107914518
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1004,arm_A,A: Mean (Raw) - Baseline,60168.916483333334,77681.44403270086,86852.75325,7500.81475
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1004,arm_B,B: Mean (Winsorized),60169.09085833334,77681.83734647489,86853.09075,7501.152249999999
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1004,arm_C,C: EWMA (Raw),106530.58108333332,151325.4121799753,182152.66975,4811.179749999996
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1004,arm_D,D: EWMA (Winsorized) - Fixed,106530.63920833333,151325.48395733093,182152.78225,4811.292249999996
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1004,arm_E,E: Adaptive Mean/EWMA (Winsorized),82669.3284,130383.36034187273,136655.09824999998,-6982.930250000003
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1004,arm_F,F: Weekday Mean (Winsorized) - Baseline,63140.61126159822,81387.84330871975,92541.75560678958,13300.720780400685
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1005,arm_A,A: Mean (Raw) - Baseline,95477.62675833332,124896.28939868251,162192.91950000002,-9401.283
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1005,arm_B,B: Mean (Winsorized),95477.62675833332,124896.28939868251,162192.91950000002,-9401.283
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1005,arm_C,C: EWMA (Raw),117204.62219166667,162749.50692044068,211174.38650000002,-7340.478
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1005,arm_D,D: EWMA (Winsorized) - Fixed,117204.62219166667,162749.50692044068,211174.38650000002,-7340.478
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1005,arm_E,E: Adaptive Mean/EWMA (Winsorized),100398.61245833333,136234.44080725987,167118.527,-25145.613
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1005,arm_F,F: Weekday Mean (Winsorized) - Baseline,97051.24131550927,126092.0362543245,164987.8337326389,-10461.947163194445
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1006,arm_A,A: Mean (Raw) - Baseline,114844.89658333334,152321.3635727921,195076.72775,4392.808249999999
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1006,arm_B,B: Mean (Winsorized),114876.51993333334,152365.90172653733,195132.18274999998,4600.723249999999
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1006,arm_C,C: EWMA (Raw),137868.05283333332,189983.54624126627,233195.84225,-19495.471749999997
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1006,arm_D,D: EWMA (Winsorized) - Fixed,137868.04461666668,189983.5337075286,233195.82725,-19495.411749999996
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1006,arm_E,E: Adaptive Mean/EWMA (Winsorized),123551.36543333333,164341.79326510962,217721.33224999998,-25549.95175
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1006,arm_F,F: Weekday Mean (Winsorized) - Baseline,114828.13231048474,152158.09262167662,193017.73591319442,6347.464781250002
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1007,arm_A,A: Mean (Raw) - Baseline,110872.32793333332,145702.50595184413,197514.1095,-34074.909
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1007,arm_B,B: Mean (Winsorized),110872.32793333332,145702.50595184413,197514.1095,-34074.909
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1007,arm_C,C: EWMA (Raw),134277.06161666667,186115.6340716465,258257.0455,-73911.219
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1007,arm_D,D: EWMA (Winsorized) - Fixed,134277.06161666667,186115.6340716465,258257.0455,-73911.219
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1007,arm_E,E: Adaptive Mean/EWMA (Winsorized),116963.33135833332,155648.89685636922,219151.89500000002,-63608.371499999994
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1007,arm_F,F: Weekday Mean (Winsorized) - Baseline,111820.04718145833,146597.07290520633,196668.9897534722,-22532.082031249996
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1008,arm_A,A: Mean (Raw) - Baseline,77732.06790833334,106463.09054510387,118679.76275,-23899.79575
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1008,arm_B,B: Mean (Winsorized),77732.06790833334,106463.09054510387,118679.76275,-23899.79575
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1008,arm_C,C: EWMA (Raw),129162.35690833334,173159.37804685163,226469.86724999998,-14756.56075
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1008,arm_D,D: EWMA (Winsorized) - Fixed,129162.35690833334,173159.37804685163,226469.86724999998,-14756.56075
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1008,arm_E,E: Adaptive Mean/EWMA (Winsorized),102981.78761666667,137538.23691995037,165378.98674999998,-51921.90325
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1008,arm_F,F: Weekday Mean (Winsorized) - Baseline,77247.95119185185,103969.21172776324,115903.65747916666,-33978.861805555556
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1009,arm_A,A: Mean (Raw) - Baseline,57802.529125,72653.47538028476,82049.08499999999,2744.046
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1009,arm_B,B: Mean (Winsorized),57802.529125,72653.47538028476,82049.08499999999,2744.046
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1009,arm_C,C: EWMA (Raw),116598.64945,149923.77447586635,197980.96850000002,5754.928500000004
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1009,arm_D,D: EWMA (Winsorized) - Fixed,116598.64945,149923.77447586635,197980.96850000002,5754.928500000004
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1009,arm_E,E: Adaptive Mean/EWMA (Winsorized),63016.26924166667,79937.5457308749,91394.13,-3828.504000000001
+stable_noise,1. Chi tiêu ổn định có nhiễu (Stable),1009,arm_F,F: Weekday Mean (Winsorized) - Baseline,56932.93354597222,71870.67623000788,80311.40383333333,10098.327590277779
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1000,arm_A,A: Mean (Raw) - Baseline,273715.1108083333,333978.5911282832,594299.81575,594299.81575
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1000,arm_B,B: Mean (Winsorized),273786.7466,334061.4007916072,594468.82825,594468.82825
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1000,arm_C,C: EWMA (Raw),143318.48228333335,208856.07378260756,308267.88425,299393.31325
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1000,arm_D,D: EWMA (Winsorized) - Fixed,143244.2195,208853.414009685,308722.35425,299847.78325
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1000,arm_E,E: Adaptive Mean/EWMA (Winsorized),176645.75873333335,240399.22410144864,384745.83525,381675.13824999996
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1000,arm_F,F: Weekday Mean (Winsorized) - Baseline,265796.7930255224,326613.51151402236,577821.0921701388,577821.0921701388
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1001,arm_A,A: Mean (Raw) - Baseline,267657.7086583333,334556.997530453,573856.6467500001,573856.6467500001
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1001,arm_B,B: Mean (Winsorized),267691.88403333334,334589.5830714998,573925.86425,573925.86425
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1001,arm_C,C: EWMA (Raw),140977.09615833333,193356.10173635534,286399.07325,234108.25175
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1001,arm_D,D: EWMA (Winsorized) - Fixed,141031.89984166666,193426.25314548294,286617.11325,234326.29175
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1001,arm_E,E: Adaptive Mean/EWMA (Winsorized),168366.24484166666,220676.45166501225,363585.35025,326455.96175
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1001,arm_F,F: Weekday Mean (Winsorized) - Baseline,267759.72168381803,334628.94908595504,572791.1909898515,572791.1909898515
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1002,arm_A,A: Mean (Raw) - Baseline,270291.5686416667,335258.82493385114,581553.11,581553.11
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1002,arm_B,B: Mean (Winsorized),270381.76324166666,335372.3002224155,581728.235,581728.235
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1002,arm_C,C: EWMA (Raw),135110.82805833334,192604.90939167273,272004.2155,220863.83
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1002,arm_D,D: EWMA (Winsorized) - Fixed,135504.53208333332,192977.45472715716,272824.543,221684.15750000003
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1002,arm_E,E: Adaptive Mean/EWMA (Winsorized),155212.69796666666,218008.51843756606,320293.83999999997,278600.6225
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1002,arm_F,F: Weekday Mean (Winsorized) - Baseline,274945.1748723787,339342.28292261425,589269.7547855324,589269.7547855324
 upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1003,arm_A,A: Mean (Raw) - Baseline,264948.32985833334,336105.6009583935,578720.1355000001,578720.1355000001
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1003,arm_B,B: Mean (Winsorized),265508.08771666663,336561.04783404205,579847.318,579847.318
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1003,arm_C,C: EWMA (Raw),124648.35650000002,183246.5842759776,277256.90800000005,241336.25800000006
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1003,arm_D,D: EWMA (Winsorized) - Fixed,123545.80550833335,181848.31215136684,275305.95550000004,244373.37550000008
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1003,arm_E,E: Adaptive Mean/EWMA (Winsorized),169196.62410833337,232535.57576549522,378813.9085,363087.7555
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1004,arm_A,A: Mean (Raw) - Baseline,275341.2604249999,332128.91020312865,597781.4562500002,597781.4562500002
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1004,arm_B,B: Mean (Winsorized),275359.5155499999,332155.22588870075,597816.7887500001,597816.7887500001
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1004,arm_C,C: EWMA (Raw),120320.81711666666,176168.7052562578,265564.53325000004,260287.20875000005
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1004,arm_D,D: EWMA (Winsorized) - Fixed,120377.24294999999,176251.64558205954,265675.98325000005,260398.65875000003
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1004,arm_E,E: Adaptive Mean/EWMA (Winsorized),148894.20416666666,204889.36065913574,318744.26975000004,292849.43374999997
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1005,arm_A,A: Mean (Raw) - Baseline,271075.7949583333,334505.0549051121,584259.8045,584259.8045
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1005,arm_B,B: Mean (Winsorized),271098.3469166666,334534.74203509523,584303.642,584303.642
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1005,arm_C,C: EWMA (Raw),130447.36385000001,179092.45140554738,272454.79649999994,250565.91199999995
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1005,arm_D,D: EWMA (Winsorized) - Fixed,130175.598475,179001.18357334236,271928.79899999994,251091.90949999998
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1005,arm_E,E: Adaptive Mean/EWMA (Winsorized),149622.43124166667,203120.34044698052,325825.6614999999,307548.30949999986
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1006,arm_A,A: Mean (Raw) - Baseline,279089.6506583333,349227.3629597486,595295.0647499999,595295.0647499999
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1006,arm_B,B: Mean (Winsorized),279120.1210416666,349240.7094672033,595357.3597499998,595357.3597499998
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1006,arm_C,C: EWMA (Raw),140965.30190833335,192824.8469138766,286432.44025000004,240841.88474999997
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1006,arm_D,D: EWMA (Winsorized) - Fixed,140885.811875,192759.12706338492,286325.55025000003,241017.87975
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1006,arm_E,E: Adaptive Mean/EWMA (Winsorized),156502.49636666663,212033.47585761707,324321.76074999996,280613.85225
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1007,arm_A,A: Mean (Raw) - Baseline,261762.12232500006,330742.2734098013,564520.9200000002,564520.9200000002
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1007,arm_B,B: Mean (Winsorized),261791.12690833342,330758.65265498497,564577.5450000002,564577.5450000002
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1007,arm_C,C: EWMA (Raw),120633.29939166666,173351.28752786218,254132.33299999993,197309.29499999995
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1007,arm_D,D: EWMA (Winsorized) - Fixed,120327.87214166667,173187.99759970367,253452.8179999999,197988.80999999997
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1007,arm_E,E: Adaptive Mean/EWMA (Winsorized),141244.9678333333,204158.64201401814,304286.54149999993,258150.17250000002
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1008,arm_A,A: Mean (Raw) - Baseline,268335.3580583333,326397.4648763984,572661.0007499999,572661.0007499999
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1008,arm_B,B: Mean (Winsorized),268335.3580583333,326397.4648763984,572661.0007499999,572661.0007499999
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1008,arm_C,C: EWMA (Raw),134181.14071666665,184611.45443073535,280094.38675,244632.99825
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1008,arm_D,D: EWMA (Winsorized) - Fixed,134181.14071666665,184611.45443073535,280094.38675,244632.99825
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1008,arm_E,E: Adaptive Mean/EWMA (Winsorized),153697.13032499998,208674.60142249466,323144.53974999994,284323.36575
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1009,arm_A,A: Mean (Raw) - Baseline,274556.8452750001,329635.4122592584,593976.07525,593976.07525
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1009,arm_B,B: Mean (Winsorized),274556.8452750001,329635.4122592584,593976.07525,593976.07525
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1009,arm_C,C: EWMA (Raw),125611.29094166667,175915.2971424429,268486.83425,261042.19524999996
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1009,arm_D,D: EWMA (Winsorized) - Fixed,125611.29094166667,175915.2971424429,268486.83425,261042.19524999996
-upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1009,arm_E,E: Adaptive Mean/EWMA (Winsorized),146351.68915000002,192590.19193643046,318232.13425,302539.10274999996
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1000,arm_A,A: Mean (Raw) - Baseline,1774652.7247500003,2383188.965144334,3315627.516250001,-476841.7852499999
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1000,arm_B,B: Mean (Winsorized),1184231.7441416662,2087166.142624677,2291788.9787500002,794454.7222500003
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1000,arm_C,C: EWMA (Raw),2208961.048225,4961912.442643644,4320654.305249998,-822438.9577499998
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1000,arm_D,D: EWMA (Winsorized) - Fixed,1435509.3698166665,2762917.870897771,2823032.06775,695752.3897500001
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1000,arm_E,E: Adaptive Mean/EWMA (Winsorized),1097382.0690083334,2149935.2227677875,2188903.1157499994,1188781.35225
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1001,arm_A,A: Mean (Raw) - Baseline,1769156.499583333,2378926.7954731886,3322794.0732500004,-512617.33225
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1001,arm_B,B: Mean (Winsorized),1181405.6998083338,2080113.7323741068,2304768.2007499994,752573.74025
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1001,arm_C,C: EWMA (Raw),2201137.753866668,4948096.266117775,4297697.135250002,-936687.7922500002
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1001,arm_D,D: EWMA (Winsorized) - Fixed,1427880.1586666666,2757169.7178261788,2803368.399250001,573991.7127500002
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1001,arm_E,E: Adaptive Mean/EWMA (Winsorized),1085766.9019249994,2115089.7743061497,2162570.55175,1147562.17025
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1002,arm_A,A: Mean (Raw) - Baseline,1792974.4918583333,2405949.394962696,3373529.8807500005,-499148.4672499999
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1002,arm_B,B: Mean (Winsorized),1204707.625866666,2103670.950053358,2353965.9232500005,765944.7002500006
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1002,arm_C,C: EWMA (Raw),2179925.5432249997,4912937.244091403,4287014.48675,-959865.5322499998
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1002,arm_D,D: EWMA (Winsorized) - Fixed,1407303.4589666664,2710524.3894681544,2786583.5922499998,552186.60025
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1002,arm_E,E: Adaptive Mean/EWMA (Winsorized),1064125.800058333,2086515.5675771579,2141576.6412499994,1239913.86775
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1003,arm_A,A: Mean (Raw) - Baseline,1761849.825308333,2357277.139186661,3233442.1517499993,-504106.19425000006
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1003,arm_B,B: Mean (Winsorized),1168139.6532416665,2051835.1644328688,2205922.5017500008,773915.3007499998
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1003,arm_C,C: EWMA (Raw),2138081.1081083333,4949060.075124278,4136949.27025,-924038.7842499999
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1003,arm_D,D: EWMA (Winsorized) - Fixed,1362647.9450750002,2712805.2662836844,2636550.66825,600156.78575
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1003,arm_E,E: Adaptive Mean/EWMA (Winsorized),1109432.0102583333,2087902.239099261,2125690.1472500004,1087284.5907499997
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1004,arm_A,A: Mean (Raw) - Baseline,1816149.5576083332,2445718.661290369,3401941.0699999994,-470748.8615
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1004,arm_B,B: Mean (Winsorized),1222603.8489333333,2146060.666560145,2374086.7925,806960.4759999999
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1004,arm_C,C: EWMA (Raw),2207453.946783333,4984665.949213408,4342862.364499998,-890874.5839999998
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1004,arm_D,D: EWMA (Winsorized) - Fixed,1425019.7095083331,2772872.22611059,2827008.8080000007,635253.6985000002
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1004,arm_E,E: Adaptive Mean/EWMA (Winsorized),1226370.9426083337,2460624.4658849086,2428404.4245,896121.5935000001
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1005,arm_A,A: Mean (Raw) - Baseline,1820932.849716667,2444139.2715062923,3416641.7472500005,-494411.79624999996
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1005,arm_B,B: Mean (Winsorized),1225570.4183166667,2136632.5300109074,2383750.16225,784518.6987500004
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1005,arm_C,C: EWMA (Raw),2186814.3208916667,4988708.974605682,4292420.65625,-907886.8787500004
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1005,arm_D,D: EWMA (Winsorized) - Fixed,1405032.352575,2765545.6136621586,2777477.833749999,622311.06125
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1005,arm_E,E: Adaptive Mean/EWMA (Winsorized),1065253.9764333335,2131583.786252691,2133020.15125,1248972.3087499996
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1006,arm_A,A: Mean (Raw) - Baseline,1850035.3875833333,2498882.480353856,3510769.1809999994,-475100.05999999994
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1006,arm_B,B: Mean (Winsorized),1256970.527483333,2204248.151735865,2481063.5359999994,799964.8150000001
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1006,arm_C,C: EWMA (Raw),2245353.804091667,5013477.734623111,4417640.9355,-924903.8975
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1006,arm_D,D: EWMA (Winsorized) - Fixed,1460744.5679666663,2824264.4667000016,2892901.1049999995,601984.345
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1006,arm_E,E: Adaptive Mean/EWMA (Winsorized),1201524.7070916663,2276388.9399220236,2387997.2654999997,1096519.2625000002
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1007,arm_A,A: Mean (Raw) - Baseline,1740966.6648833328,2328984.812424578,3211637.1610000003,-528781.9025
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1007,arm_B,B: Mean (Winsorized),1145145.2001583334,2025054.4495658968,2179037.3634999995,751720.4799999996
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1007,arm_C,C: EWMA (Raw),2147091.7958166664,4971431.285043999,4172183.8564999998,-1000868.6374999998
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1007,arm_D,D: EWMA (Winsorized) - Fixed,1378796.723975,2733246.7993624993,2688687.8659999995,529085.9949999999
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1007,arm_E,E: Adaptive Mean/EWMA (Winsorized),1064428.7062000004,2098296.7262713932,2089779.8919999998,1090127.6875000002
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1008,arm_A,A: Mean (Raw) - Baseline,1775430.8378333333,2383596.524603202,3319733.3384999996,-514709.7155000001
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1008,arm_B,B: Mean (Winsorized),1182134.6013416667,2083930.3236931814,2291855.481,761219.9170000002
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1008,arm_C,C: EWMA (Raw),2217638.3914916664,4998124.709657645,4314747.380999999,-918269.4380000001
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1008,arm_D,D: EWMA (Winsorized) - Fixed,1442774.8822499998,2791641.7313679303,2809889.1415000004,605816.3694999998
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1008,arm_E,E: Adaptive Mean/EWMA (Winsorized),1090926.2827666665,2097656.552786273,2116646.1290000007,1120951.7095
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1009,arm_A,A: Mean (Raw) - Baseline,1795488.4718166676,2422518.098118714,3369563.2415,-477408.3544999999
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1009,arm_B,B: Mean (Winsorized),1198257.6381416668,2123093.070157473,2333926.2590000005,806073.9430000001
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1009,arm_C,C: EWMA (Raw),2225337.5435583326,5046240.831091715,4354341.99,-889553.3719999999
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1009,arm_D,D: EWMA (Winsorized) - Fixed,1440407.50915,2816853.959831283,2836224.1575000007,645788.1054999998
-volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1009,arm_E,E: Adaptive Mean/EWMA (Winsorized),1109156.6807916667,2135062.8396287635,2215602.5785000008,1199528.413
-weekend_spending,4. Chi nhiều cuối tuần,1000,arm_A,A: Mean (Raw) - Baseline,155399.05364166663,193557.91128045745,203716.62049999993,-196851.25099999996
-weekend_spending,4. Chi nhiều cuối tuần,1000,arm_B,B: Mean (Winsorized),155399.05364166663,193557.91128045745,203716.62049999993,-196851.25099999996
-weekend_spending,4. Chi nhiều cuối tuần,1000,arm_C,C: EWMA (Raw),314440.8169916667,383681.16155722685,534734.044,-532864.0760000001
-weekend_spending,4. Chi nhiều cuối tuần,1000,arm_D,D: EWMA (Winsorized) - Fixed,314440.8169916667,383681.16155722685,534734.044,-532864.0760000001
-weekend_spending,4. Chi nhiều cuối tuần,1000,arm_E,E: Adaptive Mean/EWMA (Winsorized),174441.22755,240019.79809702528,246995.575,-204797.26849999995
-weekend_spending,4. Chi nhiều cuối tuần,1001,arm_A,A: Mean (Raw) - Baseline,172144.11982500003,214831.52110745,256138.33925000002,-222405.23925000004
-weekend_spending,4. Chi nhiều cuối tuần,1001,arm_B,B: Mean (Winsorized),172144.11982500003,214831.52110745,256138.33925000002,-222405.23925000004
-weekend_spending,4. Chi nhiều cuối tuần,1001,arm_C,C: EWMA (Raw),345402.81005000003,422811.065196377,614470.3717499997,-614470.3717499997
-weekend_spending,4. Chi nhiều cuối tuần,1001,arm_D,D: EWMA (Winsorized) - Fixed,345402.81005000003,422811.065196377,614470.3717499997,-614470.3717499997
-weekend_spending,4. Chi nhiều cuối tuần,1001,arm_E,E: Adaptive Mean/EWMA (Winsorized),177098.03556666663,229121.04931154146,265067.81625000003,-197946.99675000002
-weekend_spending,4. Chi nhiều cuối tuần,1002,arm_A,A: Mean (Raw) - Baseline,164796.39799166666,209817.62970129977,229779.22825000001,-212784.63575
-weekend_spending,4. Chi nhiều cuối tuần,1002,arm_B,B: Mean (Winsorized),164796.39799166666,209817.62970129977,229779.22825000001,-212784.63575
-weekend_spending,4. Chi nhiều cuối tuần,1002,arm_C,C: EWMA (Raw),358315.22908333334,437290.2939407371,640471.6937499999,-631025.9082499997
-weekend_spending,4. Chi nhiều cuối tuần,1002,arm_D,D: EWMA (Winsorized) - Fixed,358315.22908333334,437290.2939407371,640471.6937499999,-631025.9082499997
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1003,arm_B,B: Mean (Winsorized),265508.08771666663,336561.047834042,579847.318,579847.318
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1003,arm_C,C: EWMA (Raw),124648.3565,183246.5842759776,277256.908,241336.258
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1003,arm_D,D: EWMA (Winsorized) - Fixed,123545.80550833333,181848.31215136687,275305.95550000004,244373.3755
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1003,arm_E,E: Adaptive Mean/EWMA (Winsorized),169196.62410833332,232535.5757654952,378813.9085,363087.7555
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1003,arm_F,F: Weekday Mean (Winsorized) - Baseline,269069.52875956224,339699.91307714116,585369.9681285848,585369.9681285848
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1004,arm_A,A: Mean (Raw) - Baseline,275341.260425,332128.9102031287,597781.45625,597781.45625
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1004,arm_B,B: Mean (Winsorized),275359.51555,332155.2258887008,597816.7887500001,597816.7887500001
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1004,arm_C,C: EWMA (Raw),120320.81711666666,176168.70525625782,265564.53325,260287.20875
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1004,arm_D,D: EWMA (Winsorized) - Fixed,120377.24295000001,176251.64558205957,265675.98325,260398.65875
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1004,arm_E,E: Adaptive Mean/EWMA (Winsorized),148894.20416666666,204889.36065913577,318744.26975,292849.43374999997
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1004,arm_F,F: Weekday Mean (Winsorized) - Baseline,278767.49003064045,335684.25724617403,602890.905102046,602890.905102046
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1005,arm_A,A: Mean (Raw) - Baseline,271075.79495833337,334505.0549051121,584259.8045,584259.8045
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1005,arm_B,B: Mean (Winsorized),271098.34691666666,334534.74203509523,584303.642,584303.642
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1005,arm_C,C: EWMA (Raw),130447.36385000001,179092.45140554738,272454.7965,250565.912
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1005,arm_D,D: EWMA (Winsorized) - Fixed,130175.598475,179001.18357334236,271928.799,251091.90949999998
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1005,arm_E,E: Adaptive Mean/EWMA (Winsorized),149622.43124166667,203120.3404469805,325825.6615,307548.3095
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1005,arm_F,F: Weekday Mean (Winsorized) - Baseline,272101.06586859905,335481.1008683629,583888.5983645043,583888.5983645043
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1006,arm_A,A: Mean (Raw) - Baseline,279089.6506583333,349227.3629597486,595295.06475,595295.06475
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1006,arm_B,B: Mean (Winsorized),279120.12104166666,349240.7094672033,595357.3597500001,595357.3597500001
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1006,arm_C,C: EWMA (Raw),140965.30190833335,192824.84691387656,286432.44025,240841.88475000003
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1006,arm_D,D: EWMA (Winsorized) - Fixed,140885.81187499998,192759.12706338492,286325.55025,241017.87975
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1006,arm_E,E: Adaptive Mean/EWMA (Winsorized),156502.4963666667,212033.47585761704,324321.76075,280613.85225
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1006,arm_F,F: Weekday Mean (Winsorized) - Baseline,279217.25326564943,349418.6515061337,597193.1101145834,597193.1101145834
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1007,arm_A,A: Mean (Raw) - Baseline,261762.12232499997,330742.27340980124,564520.92,564520.92
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1007,arm_B,B: Mean (Winsorized),261791.12690833333,330758.6526549849,564577.545,564577.545
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1007,arm_C,C: EWMA (Raw),120633.29939166666,173351.28752786218,254132.333,197309.29499999998
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1007,arm_D,D: EWMA (Winsorized) - Fixed,120327.87214166667,173187.99759970367,253452.81800000003,197988.81
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1007,arm_E,E: Adaptive Mean/EWMA (Winsorized),141244.96783333336,204158.64201401814,304286.5415,258150.17250000002
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1007,arm_F,F: Weekday Mean (Winsorized) - Baseline,267649.9560763637,336408.3068738425,574243.8708804756,574243.8708804756
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1008,arm_A,A: Mean (Raw) - Baseline,268335.35805833334,326397.4648763984,572661.00075,572661.00075
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1008,arm_B,B: Mean (Winsorized),268335.35805833334,326397.4648763984,572661.00075,572661.00075
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1008,arm_C,C: EWMA (Raw),134181.14071666665,184611.45443073532,280094.38675,244632.99825
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1008,arm_D,D: EWMA (Winsorized) - Fixed,134181.14071666665,184611.45443073532,280094.38675,244632.99825
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1008,arm_E,E: Adaptive Mean/EWMA (Winsorized),153697.13032499998,208674.60142249466,323144.53975,284323.36575
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1008,arm_F,F: Weekday Mean (Winsorized) - Baseline,263971.03678828705,321344.3701432048,565036.1012986111,565036.1012986111
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1009,arm_A,A: Mean (Raw) - Baseline,274556.845275,329635.41225925833,593976.07525,593976.07525
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1009,arm_B,B: Mean (Winsorized),274556.845275,329635.41225925833,593976.07525,593976.07525
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1009,arm_C,C: EWMA (Raw),125611.29094166667,175915.29714244287,268486.83424999996,261042.19525000002
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1009,arm_D,D: EWMA (Winsorized) - Fixed,125611.29094166667,175915.29714244287,268486.83424999996,261042.19525000002
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1009,arm_E,E: Adaptive Mean/EWMA (Winsorized),146351.68915,192590.19193643043,318232.13425,302539.10274999996
+upward_trend,2. Chi tiêu có xu hướng tăng (Upward Trend),1009,arm_F,F: Weekday Mean (Winsorized) - Baseline,278806.03626956017,333549.41346800764,600297.8570972222,600297.8570972222
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1000,arm_A,A: Mean (Raw) - Baseline,1774652.7247499998,2383188.965144334,3315627.5162500003,-476841.78525
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1000,arm_B,B: Mean (Winsorized),1184231.7441416667,2087166.1426246767,2291788.9787500002,794454.7222499999
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1000,arm_C,C: EWMA (Raw),2208961.048225,4961912.442643644,4320654.30525,-822438.95775
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1000,arm_D,D: EWMA (Winsorized) - Fixed,1435509.3698166667,2762917.870897771,2823032.0677500004,695752.38975
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1000,arm_E,E: Adaptive Mean/EWMA (Winsorized),1097382.0690083331,2149935.2227677875,2188903.11575,1188781.35225
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1000,arm_F,F: Weekday Mean (Winsorized) - Baseline,1126923.5363343155,2071508.2389558102,2224187.938137931,860104.4502699047
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1001,arm_A,A: Mean (Raw) - Baseline,1769156.4995833333,2378926.795473189,3322794.0732500004,-512617.33225
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1001,arm_B,B: Mean (Winsorized),1181405.6998083333,2080113.7323741068,2304768.20075,752573.74025
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1001,arm_C,C: EWMA (Raw),2201137.7538666665,4948096.266117776,4297697.13525,-936687.7922499999
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1001,arm_D,D: EWMA (Winsorized) - Fixed,1427880.1586666668,2757169.7178261788,2803368.39925,573991.7127500001
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1001,arm_E,E: Adaptive Mean/EWMA (Winsorized),1085766.901925,2115089.7743061497,2162570.5517499996,1147562.17025
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1001,arm_F,F: Weekday Mean (Winsorized) - Baseline,1117945.4426713348,2068669.4412720117,2230963.4476648467,846063.1668965766
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1002,arm_A,A: Mean (Raw) - Baseline,1792974.4918583333,2405949.394962696,3373529.8807499995,-499148.46725000005
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1002,arm_B,B: Mean (Winsorized),1204707.6258666667,2103670.9500533585,2353965.92325,765944.70025
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1002,arm_C,C: EWMA (Raw),2179925.543225,4912937.244091403,4287014.48675,-959865.5322499999
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1002,arm_D,D: EWMA (Winsorized) - Fixed,1407303.4589666666,2710524.389468154,2786583.5922499998,552186.60025
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1002,arm_E,E: Adaptive Mean/EWMA (Winsorized),1064125.8000583334,2086515.567577158,2141576.6412500003,1239913.86775
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1002,arm_F,F: Weekday Mean (Winsorized) - Baseline,1133757.8339991728,2092288.2009713058,2267974.1014611516,874648.9378302989
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1003,arm_A,A: Mean (Raw) - Baseline,1761849.8253083334,2357277.139186661,3233442.15175,-504106.19425
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1003,arm_B,B: Mean (Winsorized),1168139.6532416665,2051835.1644328684,2205922.50175,773915.30075
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1003,arm_C,C: EWMA (Raw),2138081.1081083333,4949060.075124278,4136949.27025,-924038.7842500001
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1003,arm_D,D: EWMA (Winsorized) - Fixed,1362647.9450750002,2712805.2662836844,2636550.66825,600156.7857499999
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1003,arm_E,E: Adaptive Mean/EWMA (Winsorized),1109432.0102583333,2087902.2390992607,2125690.14725,1087284.59075
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1003,arm_F,F: Weekday Mean (Winsorized) - Baseline,1098416.1924208496,2041713.0859367724,2125004.5630495744,877835.1573004907
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1004,arm_A,A: Mean (Raw) - Baseline,1816149.5576083332,2445718.661290369,3401941.0700000003,-470748.86149999994
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1004,arm_B,B: Mean (Winsorized),1222603.8489333333,2146060.6665601446,2374086.7925,806960.476
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1004,arm_C,C: EWMA (Raw),2207453.946783333,4984665.949213409,4342862.364499999,-890874.584
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1004,arm_D,D: EWMA (Winsorized) - Fixed,1425019.7095083334,2772872.22611059,2827008.808,635253.6985
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1004,arm_E,E: Adaptive Mean/EWMA (Winsorized),1226370.9426083334,2460624.465884908,2428404.4245,896121.5935000001
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1004,arm_F,F: Weekday Mean (Winsorized) - Baseline,1155084.0956565656,2136175.0430408414,2292033.0336545357,909917.7747478954
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1005,arm_A,A: Mean (Raw) - Baseline,1820932.8497166666,2444139.2715062923,3416641.7472499995,-494411.79624999996
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1005,arm_B,B: Mean (Winsorized),1225570.4183166665,2136632.5300109074,2383750.16225,784518.69875
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1005,arm_C,C: EWMA (Raw),2186814.3208916667,4988708.974605683,4292420.65625,-907886.8787499999
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1005,arm_D,D: EWMA (Winsorized) - Fixed,1405032.352575,2765545.613662159,2777477.8337499998,622311.06125
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1005,arm_E,E: Adaptive Mean/EWMA (Winsorized),1065253.9764333335,2131583.786252691,2133020.15125,1248972.30875
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1005,arm_F,F: Weekday Mean (Winsorized) - Baseline,1160537.1855543903,2124451.7989708236,2308215.841204026,877735.9364780479
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1006,arm_A,A: Mean (Raw) - Baseline,1850035.3875833333,2498882.480353856,3510769.1810000003,-475100.05999999994
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1006,arm_B,B: Mean (Winsorized),1256970.5274833334,2204248.1517358646,2481063.536,799964.8150000001
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1006,arm_C,C: EWMA (Raw),2245353.804091667,5013477.734623111,4417640.935500001,-924903.8975000002
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1006,arm_D,D: EWMA (Winsorized) - Fixed,1460744.5679666665,2824264.4667000007,2892901.105,601984.345
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1006,arm_E,E: Adaptive Mean/EWMA (Winsorized),1201524.7070916668,2276388.9399220236,2387997.2655,1096519.2625
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1006,arm_F,F: Weekday Mean (Winsorized) - Baseline,1193863.3556995185,2193991.532449976,2404734.036449505,897554.4962349044
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1007,arm_A,A: Mean (Raw) - Baseline,1740966.6648833335,2328984.812424578,3211637.161,-528781.9025
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1007,arm_B,B: Mean (Winsorized),1145145.2001583334,2025054.4495658968,2179037.3635,751720.48
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1007,arm_C,C: EWMA (Raw),2147091.7958166664,4971431.285043999,4172183.8564999998,-1000868.6375
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1007,arm_D,D: EWMA (Winsorized) - Fixed,1378796.723975,2733246.7993624993,2688687.866,529085.9949999999
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1007,arm_E,E: Adaptive Mean/EWMA (Winsorized),1064428.7062,2098296.7262713932,2089779.8920000002,1090127.6875
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1007,arm_F,F: Weekday Mean (Winsorized) - Baseline,1075311.7001517855,2015534.4220342836,2097050.6779201801,862343.0807477888
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1008,arm_A,A: Mean (Raw) - Baseline,1775430.8378333333,2383596.5246032015,3319733.3385,-514709.71550000005
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1008,arm_B,B: Mean (Winsorized),1182134.6013416667,2083930.3236931814,2291855.4809999997,761219.917
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1008,arm_C,C: EWMA (Raw),2217638.3914916664,4998124.709657646,4314747.381,-918269.4380000001
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1008,arm_D,D: EWMA (Winsorized) - Fixed,1442774.88225,2791641.731367931,2809889.1415,605816.3694999999
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1008,arm_E,E: Adaptive Mean/EWMA (Winsorized),1090926.2827666667,2097656.552786273,2116646.1289999997,1120951.7095
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1008,arm_F,F: Weekday Mean (Winsorized) - Baseline,1124237.6461457275,2072744.584619627,2223326.2063492276,842144.8238198876
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1009,arm_A,A: Mean (Raw) - Baseline,1795488.471816667,2422518.098118714,3369563.2415,-477408.3545
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1009,arm_B,B: Mean (Winsorized),1198257.6381416668,2123093.0701574734,2333926.259,806073.9430000001
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1009,arm_C,C: EWMA (Raw),2225337.5435583335,5046240.831091714,4354341.99,-889553.3720000001
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1009,arm_D,D: EWMA (Winsorized) - Fixed,1440407.5091499998,2816853.9598312834,2836224.1574999997,645788.1055
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1009,arm_E,E: Adaptive Mean/EWMA (Winsorized),1109156.6807916667,2135062.839628763,2215602.5785,1199528.4130000002
+volatile_outliers,3. Chi tiêu thất thường có outlier (Volatile/Outlier),1009,arm_F,F: Weekday Mean (Winsorized) - Baseline,1131116.7331625705,2115829.0550865955,2256248.254994019,910566.3461315302
+weekend_spending,4. Chi nhiều cuối tuần,1000,arm_A,A: Mean (Raw) - Baseline,155399.05364166666,193557.91128045743,203716.62050000002,-196851.251
+weekend_spending,4. Chi nhiều cuối tuần,1000,arm_B,B: Mean (Winsorized),155399.05364166666,193557.91128045743,203716.62050000002,-196851.251
+weekend_spending,4. Chi nhiều cuối tuần,1000,arm_C,C: EWMA (Raw),314440.8169916667,383681.16155722685,534734.044,-532864.076
+weekend_spending,4. Chi nhiều cuối tuần,1000,arm_D,D: EWMA (Winsorized) - Fixed,314440.8169916667,383681.16155722685,534734.044,-532864.076
+weekend_spending,4. Chi nhiều cuối tuần,1000,arm_E,E: Adaptive Mean/EWMA (Winsorized),174441.22755,240019.7980970253,246995.575,-204797.2685
+weekend_spending,4. Chi nhiều cuối tuần,1000,arm_F,F: Weekday Mean (Winsorized) - Baseline,89057.7813736574,115632.91307849756,123413.18418055556,-18208.867958333336
+weekend_spending,4. Chi nhiều cuối tuần,1001,arm_A,A: Mean (Raw) - Baseline,172144.119825,214831.52110745,256138.33925000002,-222405.23925
+weekend_spending,4. Chi nhiều cuối tuần,1001,arm_B,B: Mean (Winsorized),172144.119825,214831.52110745,256138.33925000002,-222405.23925
+weekend_spending,4. Chi nhiều cuối tuần,1001,arm_C,C: EWMA (Raw),345402.81005000003,422811.065196377,614470.37175,-614470.37175
+weekend_spending,4. Chi nhiều cuối tuần,1001,arm_D,D: EWMA (Winsorized) - Fixed,345402.81005000003,422811.065196377,614470.37175,-614470.37175
+weekend_spending,4. Chi nhiều cuối tuần,1001,arm_E,E: Adaptive Mean/EWMA (Winsorized),177098.0355666667,229121.04931154152,265067.81625000003,-197946.99675
+weekend_spending,4. Chi nhiều cuối tuần,1001,arm_F,F: Weekday Mean (Winsorized) - Baseline,105925.96156233797,139870.32136756665,185572.5866527778,-24361.91217361111
+weekend_spending,4. Chi nhiều cuối tuần,1002,arm_A,A: Mean (Raw) - Baseline,164796.39799166666,209817.62970129983,229779.22825000001,-212784.63575
+weekend_spending,4. Chi nhiều cuối tuần,1002,arm_B,B: Mean (Winsorized),164796.39799166666,209817.62970129983,229779.22825000001,-212784.63575
+weekend_spending,4. Chi nhiều cuối tuần,1002,arm_C,C: EWMA (Raw),358315.22908333334,437290.2939407371,640471.69375,-631025.90825
+weekend_spending,4. Chi nhiều cuối tuần,1002,arm_D,D: EWMA (Winsorized) - Fixed,358315.22908333334,437290.2939407371,640471.69375,-631025.90825
 weekend_spending,4. Chi nhiều cuối tuần,1002,arm_E,E: Adaptive Mean/EWMA (Winsorized),200395.56905833335,281771.04491795116,298186.73125,-236677.88075
-weekend_spending,4. Chi nhiều cuối tuần,1003,arm_A,A: Mean (Raw) - Baseline,181666.59835,223400.31302214408,263377.4827500001,-216325.84324999998
-weekend_spending,4. Chi nhiều cuối tuần,1003,arm_B,B: Mean (Winsorized),181666.59835,223400.31302214408,263377.4827500001,-216325.84324999998
-weekend_spending,4. Chi nhiều cuối tuần,1003,arm_C,C: EWMA (Raw),349580.85670833325,416105.7718813685,617768.70325,-605435.39075
-weekend_spending,4. Chi nhiều cuối tuần,1003,arm_D,D: EWMA (Winsorized) - Fixed,349580.85670833325,416105.7718813685,617768.70325,-605435.39075
-weekend_spending,4. Chi nhiều cuối tuần,1003,arm_E,E: Adaptive Mean/EWMA (Winsorized),195913.29739999998,259875.22854402562,287117.72225000005,-236487.04324999993
-weekend_spending,4. Chi nhiều cuối tuần,1004,arm_A,A: Mean (Raw) - Baseline,143794.40554999997,174908.14856948674,196302.71075000003,-192499.18524999998
-weekend_spending,4. Chi nhiều cuối tuần,1004,arm_B,B: Mean (Winsorized),143794.40554999997,174908.14856948674,196302.71075000003,-192499.18524999998
-weekend_spending,4. Chi nhiều cuối tuần,1004,arm_C,C: EWMA (Raw),336456.91026666656,393241.1663274492,593494.5932499999,-581746.6352499999
-weekend_spending,4. Chi nhiều cuối tuần,1004,arm_D,D: EWMA (Winsorized) - Fixed,336456.91026666656,393241.1663274492,593494.5932499999,-581746.6352499999
+weekend_spending,4. Chi nhiều cuối tuần,1002,arm_F,F: Weekday Mean (Winsorized) - Baseline,98240.88629106482,131123.85103951843,151393.4758576389,-3881.3579618055564
+weekend_spending,4. Chi nhiều cuối tuần,1003,arm_A,A: Mean (Raw) - Baseline,181666.59835,223400.31302214408,263377.48275,-216325.84325
+weekend_spending,4. Chi nhiều cuối tuần,1003,arm_B,B: Mean (Winsorized),181666.59835,223400.31302214408,263377.48275,-216325.84325
+weekend_spending,4. Chi nhiều cuối tuần,1003,arm_C,C: EWMA (Raw),349580.8567083333,416105.7718813685,617768.70325,-605435.39075
+weekend_spending,4. Chi nhiều cuối tuần,1003,arm_D,D: EWMA (Winsorized) - Fixed,349580.8567083333,416105.7718813685,617768.70325,-605435.39075
+weekend_spending,4. Chi nhiều cuối tuần,1003,arm_E,E: Adaptive Mean/EWMA (Winsorized),195913.29739999998,259875.22854402565,287117.72225,-236487.04325000002
+weekend_spending,4. Chi nhiều cuối tuần,1003,arm_F,F: Weekday Mean (Winsorized) - Baseline,112353.3103969676,146492.92784610178,198743.37126041666,-9813.922156250004
+weekend_spending,4. Chi nhiều cuối tuần,1004,arm_A,A: Mean (Raw) - Baseline,143794.40555,174908.14856948672,196302.71075,-192499.18525
+weekend_spending,4. Chi nhiều cuối tuần,1004,arm_B,B: Mean (Winsorized),143794.40555,174908.14856948672,196302.71075,-192499.18525
+weekend_spending,4. Chi nhiều cuối tuần,1004,arm_C,C: EWMA (Raw),336456.9102666667,393241.16632744914,593494.59325,-581746.63525
+weekend_spending,4. Chi nhiều cuối tuần,1004,arm_D,D: EWMA (Winsorized) - Fixed,336456.9102666667,393241.16632744914,593494.59325,-581746.63525
 weekend_spending,4. Chi nhiều cuối tuần,1004,arm_E,E: Adaptive Mean/EWMA (Winsorized),170979.27646666666,240740.2265203771,239971.26375,-225592.95025
-weekend_spending,4. Chi nhiều cuối tuần,1005,arm_A,A: Mean (Raw) - Baseline,164095.82069166668,203592.91347087565,230521.847,-209401.283
-weekend_spending,4. Chi nhiều cuối tuần,1005,arm_B,B: Mean (Winsorized),164095.82069166668,203592.91347087565,230521.847,-209401.283
-weekend_spending,4. Chi nhiều cuối tuần,1005,arm_C,C: EWMA (Raw),334861.4826249999,401838.69048920966,593898.3230000001,-593898.3230000001
-weekend_spending,4. Chi nhiều cuối tuần,1005,arm_D,D: EWMA (Winsorized) - Fixed,334861.4826249999,401838.69048920966,593898.3230000001,-593898.3230000001
-weekend_spending,4. Chi nhiều cuối tuần,1005,arm_E,E: Adaptive Mean/EWMA (Winsorized),160070.69948333336,198083.37284390596,229675.357,-176759.8655
-weekend_spending,4. Chi nhiều cuối tuần,1006,arm_A,A: Mean (Raw) - Baseline,170233.91035000002,216164.35237647622,247334.38724999997,-195607.19174999997
-weekend_spending,4. Chi nhiều cuối tuần,1006,arm_B,B: Mean (Winsorized),170233.91035000002,216164.35237647622,247334.38724999997,-195607.19174999997
-weekend_spending,4. Chi nhiều cuối tuần,1006,arm_C,C: EWMA (Raw),341543.8163499999,418206.4673698185,606053.33175,-606053.33175
-weekend_spending,4. Chi nhiều cuối tuần,1006,arm_D,D: EWMA (Winsorized) - Fixed,341543.8163499999,418206.4673698185,606053.33175,-606053.33175
-weekend_spending,4. Chi nhiều cuối tuần,1006,arm_E,E: Adaptive Mean/EWMA (Winsorized),182108.35677499993,233278.65719870685,267475.60624999995,-169878.10425
-weekend_spending,4. Chi nhiều cuối tuần,1007,arm_A,A: Mean (Raw) - Baseline,179901.0809,224689.16558506744,264011.96849999996,-234074.90899999999
-weekend_spending,4. Chi nhiều cuối tuần,1007,arm_B,B: Mean (Winsorized),179901.0809,224689.16558506744,264011.96849999996,-234074.90899999999
-weekend_spending,4. Chi nhiều cuối tuần,1007,arm_C,C: EWMA (Raw),367760.83051666664,442530.42377928604,661166.6314999999,-660469.0789999999
-weekend_spending,4. Chi nhiều cuối tuần,1007,arm_D,D: EWMA (Winsorized) - Fixed,367760.83051666664,442530.42377928604,661166.6314999999,-660469.0789999999
-weekend_spending,4. Chi nhiều cuối tuần,1007,arm_E,E: Adaptive Mean/EWMA (Winsorized),173797.94147500006,231340.41511496002,248575.27899999995,-214010.55650000004
-weekend_spending,4. Chi nhiều cuối tuần,1008,arm_A,A: Mean (Raw) - Baseline,161043.08350833334,194300.80048063362,234224.88974999994,-223899.79575000005
-weekend_spending,4. Chi nhiều cuối tuần,1008,arm_B,B: Mean (Winsorized),161043.08350833334,194300.80048063362,234224.88974999994,-223899.79575000005
-weekend_spending,4. Chi nhiều cuối tuần,1008,arm_C,C: EWMA (Raw),335603.01844166673,406033.79892879986,601314.4357499998,-601314.4357499998
-weekend_spending,4. Chi nhiều cuối tuần,1008,arm_D,D: EWMA (Winsorized) - Fixed,335603.01844166673,406033.79892879986,601314.4357499998,-601314.4357499998
-weekend_spending,4. Chi nhiều cuối tuần,1008,arm_E,E: Adaptive Mean/EWMA (Winsorized),152120.78295,184959.9739249661,209366.65725,-194176.41825000002
-weekend_spending,4. Chi nhiều cuối tuần,1009,arm_A,A: Mean (Raw) - Baseline,144163.4552083333,172747.93107444243,197255.95400000006,-197255.95400000006
-weekend_spending,4. Chi nhiều cuối tuần,1009,arm_B,B: Mean (Winsorized),144163.4552083333,172747.93107444243,197255.95400000006,-197255.95400000006
+weekend_spending,4. Chi nhiều cuối tuần,1004,arm_F,F: Weekday Mean (Winsorized) - Baseline,63140.456211805555,81387.47119135354,92541.45551041666,13300.42068402778
+weekend_spending,4. Chi nhiều cuối tuần,1005,arm_A,A: Mean (Raw) - Baseline,164095.82069166665,203592.91347087565,230521.847,-209401.283
+weekend_spending,4. Chi nhiều cuối tuần,1005,arm_B,B: Mean (Winsorized),164095.82069166665,203592.91347087565,230521.847,-209401.283
+weekend_spending,4. Chi nhiều cuối tuần,1005,arm_C,C: EWMA (Raw),334861.482625,401838.69048920966,593898.3230000001,-593898.3230000001
+weekend_spending,4. Chi nhiều cuối tuần,1005,arm_D,D: EWMA (Winsorized) - Fixed,334861.482625,401838.69048920966,593898.3230000001,-593898.3230000001
+weekend_spending,4. Chi nhiều cuối tuần,1005,arm_E,E: Adaptive Mean/EWMA (Winsorized),160070.69948333333,198083.372843906,229675.357,-176759.8655
+weekend_spending,4. Chi nhiều cuối tuần,1005,arm_F,F: Weekday Mean (Winsorized) - Baseline,97051.24131550927,126092.0362543245,164987.8337326389,-10461.947163194445
+weekend_spending,4. Chi nhiều cuối tuần,1006,arm_A,A: Mean (Raw) - Baseline,170233.91035,216164.35237647622,247334.38725,-195607.19175
+weekend_spending,4. Chi nhiều cuối tuần,1006,arm_B,B: Mean (Winsorized),170233.91035,216164.35237647622,247334.38725,-195607.19175
+weekend_spending,4. Chi nhiều cuối tuần,1006,arm_C,C: EWMA (Raw),341543.81635,418206.46736981854,606053.33175,-606053.33175
+weekend_spending,4. Chi nhiều cuối tuần,1006,arm_D,D: EWMA (Winsorized) - Fixed,341543.81635,418206.46736981854,606053.33175,-606053.33175
+weekend_spending,4. Chi nhiều cuối tuần,1006,arm_E,E: Adaptive Mean/EWMA (Winsorized),182108.356775,233278.65719870685,267475.60625,-169878.10425
+weekend_spending,4. Chi nhiều cuối tuần,1006,arm_F,F: Weekday Mean (Winsorized) - Baseline,114783.38174648148,152092.88281644127,192962.28091319447,6139.549781250002
+weekend_spending,4. Chi nhiều cuối tuần,1007,arm_A,A: Mean (Raw) - Baseline,179901.0809,224689.1655850674,264011.9685,-234074.90899999999
+weekend_spending,4. Chi nhiều cuối tuần,1007,arm_B,B: Mean (Winsorized),179901.0809,224689.1655850674,264011.9685,-234074.90899999999
+weekend_spending,4. Chi nhiều cuối tuần,1007,arm_C,C: EWMA (Raw),367760.8305166667,442530.42377928604,661166.6315,-660469.079
+weekend_spending,4. Chi nhiều cuối tuần,1007,arm_D,D: EWMA (Winsorized) - Fixed,367760.8305166667,442530.42377928604,661166.6315,-660469.079
+weekend_spending,4. Chi nhiều cuối tuần,1007,arm_E,E: Adaptive Mean/EWMA (Winsorized),173797.941475,231340.41511496,248575.279,-214010.5565
+weekend_spending,4. Chi nhiều cuối tuần,1007,arm_F,F: Weekday Mean (Winsorized) - Baseline,111820.04718145833,146597.07290520633,196668.9897534722,-22532.082031249996
+weekend_spending,4. Chi nhiều cuối tuần,1008,arm_A,A: Mean (Raw) - Baseline,161043.08350833334,194300.8004806336,234224.88975,-223899.79575
+weekend_spending,4. Chi nhiều cuối tuần,1008,arm_B,B: Mean (Winsorized),161043.08350833334,194300.8004806336,234224.88975,-223899.79575
+weekend_spending,4. Chi nhiều cuối tuần,1008,arm_C,C: EWMA (Raw),335603.0184416667,406033.79892879986,601314.43575,-601314.43575
+weekend_spending,4. Chi nhiều cuối tuần,1008,arm_D,D: EWMA (Winsorized) - Fixed,335603.0184416667,406033.79892879986,601314.43575,-601314.43575
+weekend_spending,4. Chi nhiều cuối tuần,1008,arm_E,E: Adaptive Mean/EWMA (Winsorized),152120.78295,184959.9739249661,209366.65725,-194176.41825
+weekend_spending,4. Chi nhiều cuối tuần,1008,arm_F,F: Weekday Mean (Winsorized) - Baseline,77247.95119185185,103969.21172776324,115903.65747916666,-33978.861805555556
+weekend_spending,4. Chi nhiều cuối tuần,1009,arm_A,A: Mean (Raw) - Baseline,144163.45520833333,172747.93107444243,197255.954,-197255.954
+weekend_spending,4. Chi nhiều cuối tuần,1009,arm_B,B: Mean (Winsorized),144163.45520833333,172747.93107444243,197255.954,-197255.954
 weekend_spending,4. Chi nhiều cuối tuần,1009,arm_C,C: EWMA (Raw),329355.38275833335,390944.8919910798,580802.924,-580802.924
 weekend_spending,4. Chi nhiều cuối tuần,1009,arm_D,D: EWMA (Winsorized) - Fixed,329355.38275833335,390944.8919910798,580802.924,-580802.924
-weekend_spending,4. Chi nhiều cuối tuần,1009,arm_E,E: Adaptive Mean/EWMA (Winsorized),164755.30185833335,226917.33564449826,227049.84250000003,-202166.80399999997
-habit_shift,5. Thay đổi thói quen giữa chừng,1000,arm_A,A: Mean (Raw) - Baseline,600022.0896166668,1353875.415377135,1250470.1084999996,1203148.7514999998
-habit_shift,5. Thay đổi thói quen giữa chừng,1000,arm_B,B: Mean (Winsorized),600338.4523666666,1354909.5473245163,1251082.4234999996,1203768.2064999999
-habit_shift,5. Thay đổi thói quen giữa chừng,1000,arm_C,C: EWMA (Raw),322226.4272666666,833543.1661814348,715241.7380000004,568937.7115
-habit_shift,5. Thay đổi thói quen giữa chừng,1000,arm_D,D: EWMA (Winsorized) - Fixed,324452.2040166666,838292.9314137707,719549.6930000003,573280.7665
-habit_shift,5. Thay đổi thói quen giữa chừng,1000,arm_E,E: Adaptive Mean/EWMA (Winsorized),250535.82844166667,768427.7825675071,558255.701,471546.289
-habit_shift,5. Thay đổi thói quen giữa chừng,1001,arm_A,A: Mean (Raw) - Baseline,648021.8726999998,1454369.6784848555,1358793.78375,1177594.7632499996
-habit_shift,5. Thay đổi thói quen giữa chừng,1001,arm_B,B: Mean (Winsorized),648494.3329499997,1455852.1280805436,1359711.78375,1178512.76325
-habit_shift,5. Thay đổi thói quen giữa chừng,1001,arm_C,C: EWMA (Raw),335532.14340000006,876239.021389219,742643.5202499998,487331.4082500003
-habit_shift,5. Thay đổi thói quen giữa chừng,1001,arm_D,D: EWMA (Winsorized) - Fixed,339138.28595000005,885160.2835880822,749623.1552500001,494311.05825000035
-habit_shift,5. Thay đổi thói quen giữa chừng,1001,arm_E,E: Adaptive Mean/EWMA (Winsorized),300943.6007499999,830933.0557139844,684688.8297499999,432386.3482500001
-habit_shift,5. Thay đổi thói quen giữa chừng,1002,arm_A,A: Mean (Raw) - Baseline,608135.5150916667,1387183.921970578,1271550.82675,1187215.3742499999
-habit_shift,5. Thay đổi thói quen giữa chừng,1002,arm_B,B: Mean (Winsorized),608768.5505916666,1389304.4265228237,1272776.05675,1188440.6042499999
-habit_shift,5. Thay đổi thói quen giữa chừng,1002,arm_C,C: EWMA (Raw),330948.399725,851525.6722328985,754998.6262499999,470775.8342500002
-habit_shift,5. Thay đổi thói quen giữa chừng,1002,arm_D,D: EWMA (Winsorized) - Fixed,335494.90235000005,861607.2442079749,763798.3087499999,479575.51675000024
-habit_shift,5. Thay đổi thói quen giữa chừng,1002,arm_E,E: Adaptive Mean/EWMA (Winsorized),301960.7772333334,817675.450670426,689238.3507500001,476500.51675000007
-habit_shift,5. Thay đổi thói quen giữa chừng,1003,arm_A,A: Mean (Raw) - Baseline,632628.8764250001,1358853.607071188,1330294.03475,1183674.1592499998
-habit_shift,5. Thay đổi thói quen giữa chừng,1003,arm_B,B: Mean (Winsorized),632920.9341250003,1360281.6017382026,1330848.3147500004,1186083.60925
-habit_shift,5. Thay đổi thói quen giữa chừng,1003,arm_C,C: EWMA (Raw),301932.04498333344,826867.8177652917,704032.53575,496366.4117500001
-habit_shift,5. Thay đổi thói quen giữa chừng,1003,arm_D,D: EWMA (Winsorized) - Fixed,304040.6196833334,832994.1733661125,708100.8507500001,505601.68675000005
-habit_shift,5. Thay đổi thói quen giữa chừng,1003,arm_E,E: Adaptive Mean/EWMA (Winsorized),293082.35180000006,795108.1709487623,673766.1082500003,484248.43675
-habit_shift,5. Thay đổi thói quen giữa chừng,1004,arm_A,A: Mean (Raw) - Baseline,595662.0150249997,1395486.9296597189,1262420.3262499997,1207500.8172499998
-habit_shift,5. Thay đổi thói quen giữa chừng,1004,arm_B,B: Mean (Winsorized),596154.8685249997,1397168.7772731646,1263374.2362499998,1208454.72725
-habit_shift,5. Thay đổi thói quen giữa chừng,1004,arm_C,C: EWMA (Raw),291935.3568416667,848340.168836446,670254.24775,520055.09225000005
-habit_shift,5. Thay đổi thói quen giữa chừng,1004,arm_D,D: EWMA (Winsorized) - Fixed,295942.16884166666,857653.3921831362,678009.36775,527810.2122500001
-habit_shift,5. Thay đổi thói quen giữa chừng,1004,arm_E,E: Adaptive Mean/EWMA (Winsorized),280854.19600000005,818995.5957845901,651768.3067500001,405446.05475000007
-habit_shift,5. Thay đổi thói quen giữa chừng,1005,arm_A,A: Mean (Raw) - Baseline,637204.2268916669,1428761.0717658484,1337165.6849999998,1190598.7269999997
-habit_shift,5. Thay đổi thói quen giữa chừng,1005,arm_B,B: Mean (Winsorized),637552.3685166669,1429899.91970761,1337839.5074999998,1191272.5494999997
-habit_shift,5. Thay đổi thói quen giữa chừng,1005,arm_C,C: EWMA (Raw),308480.01149166666,837221.5760023663,709189.9180000002,507903.427
-habit_shift,5. Thay đổi thói quen giữa chừng,1005,arm_D,D: EWMA (Winsorized) - Fixed,310753.36549166666,842137.9302422636,713589.9580000002,512303.46700000006
-habit_shift,5. Thay đổi thói quen giữa chừng,1005,arm_E,E: Adaptive Mean/EWMA (Winsorized),273242.3758416668,807463.2728021535,624334.7380000001,453238.4319999999
-habit_shift,5. Thay đổi thói quen giữa chừng,1006,arm_A,A: Mean (Raw) - Baseline,644513.7309416669,1449836.612261076,1340522.3272499999,1204392.8107500002
-habit_shift,5. Thay đổi thói quen giữa chừng,1006,arm_B,B: Mean (Winsorized),645169.9577916668,1451942.7529700364,1341786.6922499998,1205809.6357500001
-habit_shift,5. Thay đổi thói quen giữa chừng,1006,arm_C,C: EWMA (Raw),328694.31323333335,909127.3306692714,729639.1862499999,495748.4482499999
-habit_shift,5. Thay đổi thói quen giữa chừng,1006,arm_D,D: EWMA (Winsorized) - Fixed,333923.70664166665,918911.7738791225,739760.5937499999,505869.93074999994
-habit_shift,5. Thay đổi thói quen giữa chừng,1006,arm_E,E: Adaptive Mean/EWMA (Winsorized),297949.5244166666,865968.271176998,681219.62975,432627.3982500002
-habit_shift,5. Thay đổi thói quen giữa chừng,1007,arm_A,A: Mean (Raw) - Baseline,628341.7254583335,1382651.0796992402,1322839.5869999998,1165925.0784999998
-habit_shift,5. Thay đổi thói quen giữa chừng,1007,arm_B,B: Mean (Winsorized),628617.7339583334,1383551.5067075042,1323373.7969999998,1166459.2884999998
-habit_shift,5. Thay đổi thói quen giữa chừng,1007,arm_C,C: EWMA (Raw),310481.86055,805066.1319179571,722756.0134999999,441332.7010000002
-habit_shift,5. Thay đổi thói quen giữa chừng,1007,arm_D,D: EWMA (Winsorized) - Fixed,313135.518675,811053.6343053285,727892.1259999999,446468.81350000016
-habit_shift,5. Thay đổi thói quen giữa chừng,1007,arm_E,E: Adaptive Mean/EWMA (Winsorized),271414.97001666663,770379.5846203252,639500.0349999999,392765.5960000001
-habit_shift,5. Thay đổi thói quen giữa chừng,1008,arm_A,A: Mean (Raw) - Baseline,604039.6605916666,1367308.7881365367,1266542.4572499997,1176100.2142500002
-habit_shift,5. Thay đổi thói quen giữa chừng,1008,arm_B,B: Mean (Winsorized),604570.3612166666,1369103.1828673314,1267569.6197499998,1177127.3767500003
-habit_shift,5. Thay đổi thói quen giữa chừng,1008,arm_C,C: EWMA (Raw),313408.4593916667,851292.2586322004,703858.07825,500487.35925000004
-habit_shift,5. Thay đổi thói quen giữa chừng,1008,arm_D,D: EWMA (Winsorized) - Fixed,317922.5980166667,860956.432829508,712595.12075,509224.40175
-habit_shift,5. Thay đổi thói quen giữa chừng,1008,arm_E,E: Adaptive Mean/EWMA (Winsorized),285888.4692416667,801711.4533697655,639410.8027499998,379421.93925000017
-habit_shift,5. Thay đổi thói quen giữa chừng,1009,arm_A,A: Mean (Raw) - Baseline,605313.0130333335,1409681.226991856,1273594.8894999998,1202744.0485
-habit_shift,5. Thay đổi thói quen giữa chừng,1009,arm_B,B: Mean (Winsorized),605822.4205333333,1411369.632056691,1274580.8394999998,1203729.9985000002
-habit_shift,5. Thay đổi thói quen giữa chừng,1009,arm_C,C: EWMA (Raw),305570.19821666664,857766.5144591606,691060.546,520998.84849999985
+weekend_spending,4. Chi nhiều cuối tuần,1009,arm_E,E: Adaptive Mean/EWMA (Winsorized),164755.30185833335,226917.33564449826,227049.84249999997,-202166.804
+weekend_spending,4. Chi nhiều cuối tuần,1009,arm_F,F: Weekday Mean (Winsorized) - Baseline,56932.93354597222,71870.67623000788,80311.40383333333,10098.327590277779
+habit_shift,5. Thay đổi thói quen giữa chừng,1000,arm_A,A: Mean (Raw) - Baseline,600022.0896166667,1353875.415377135,1250470.1085,1203148.7515
+habit_shift,5. Thay đổi thói quen giữa chừng,1000,arm_B,B: Mean (Winsorized),600338.4523666666,1354909.5473245163,1251082.4235,1203768.2064999999
+habit_shift,5. Thay đổi thói quen giữa chừng,1000,arm_C,C: EWMA (Raw),322226.42726666667,833543.1661814349,715241.738,568937.7115
+habit_shift,5. Thay đổi thói quen giữa chừng,1000,arm_D,D: EWMA (Winsorized) - Fixed,324452.2040166667,838292.9314137708,719549.693,573280.7665
+habit_shift,5. Thay đổi thói quen giữa chừng,1000,arm_E,E: Adaptive Mean/EWMA (Winsorized),250535.82844166667,768427.782567507,558255.701,471546.289
+habit_shift,5. Thay đổi thói quen giữa chừng,1000,arm_F,F: Weekday Mean (Winsorized) - Baseline,600249.0938584905,1355844.9740390864,1251407.6822700724,1188592.9401172944
+habit_shift,5. Thay đổi thói quen giữa chừng,1001,arm_A,A: Mean (Raw) - Baseline,648021.8727,1454369.6784848555,1358793.78375,1177594.76325
+habit_shift,5. Thay đổi thói quen giữa chừng,1001,arm_B,B: Mean (Winsorized),648494.33295,1455852.1280805436,1359711.78375,1178512.76325
+habit_shift,5. Thay đổi thói quen giữa chừng,1001,arm_C,C: EWMA (Raw),335532.1434,876239.0213892189,742643.52025,487331.40825
+habit_shift,5. Thay đổi thói quen giữa chừng,1001,arm_D,D: EWMA (Winsorized) - Fixed,339138.28595000005,885160.2835880822,749623.1552500001,494311.05824999994
+habit_shift,5. Thay đổi thói quen giữa chừng,1001,arm_E,E: Adaptive Mean/EWMA (Winsorized),300943.60075000004,830933.0557139844,684688.82975,432386.34825
+habit_shift,5. Thay đổi thói quen giữa chừng,1001,arm_F,F: Weekday Mean (Winsorized) - Baseline,651787.6708653574,1461583.993108452,1368862.5224051154,1182731.855550949
+habit_shift,5. Thay đổi thói quen giữa chừng,1002,arm_A,A: Mean (Raw) - Baseline,608135.5150916667,1387183.9219705781,1271550.82675,1187215.3742499999
+habit_shift,5. Thay đổi thói quen giữa chừng,1002,arm_B,B: Mean (Winsorized),608768.5505916666,1389304.4265228237,1272776.05675,1188440.60425
+habit_shift,5. Thay đổi thói quen giữa chừng,1002,arm_C,C: EWMA (Raw),330948.399725,851525.6722328988,754998.62625,470775.83425
+habit_shift,5. Thay đổi thói quen giữa chừng,1002,arm_D,D: EWMA (Winsorized) - Fixed,335494.90235,861607.244207975,763798.3087500001,479575.51674999995
+habit_shift,5. Thay đổi thói quen giữa chừng,1002,arm_E,E: Adaptive Mean/EWMA (Winsorized),301960.7772333333,817675.450670426,689238.35075,476500.51674999995
+habit_shift,5. Thay đổi thói quen giữa chừng,1002,arm_F,F: Weekday Mean (Winsorized) - Baseline,614918.1507860455,1399298.497703002,1288357.686407995,1203457.745394106
+habit_shift,5. Thay đổi thói quen giữa chừng,1003,arm_A,A: Mean (Raw) - Baseline,632628.876425,1358853.607071188,1330294.03475,1183674.15925
+habit_shift,5. Thay đổi thói quen giữa chừng,1003,arm_B,B: Mean (Winsorized),632920.934125,1360281.6017382029,1330848.3147500001,1186083.6092500002
+habit_shift,5. Thay đổi thói quen giữa chừng,1003,arm_C,C: EWMA (Raw),301932.0449833333,826867.8177652915,704032.53575,496366.41174999997
+habit_shift,5. Thay đổi thói quen giữa chừng,1003,arm_D,D: EWMA (Winsorized) - Fixed,304040.6196833333,832994.1733661124,708100.85075,505601.68675
+habit_shift,5. Thay đổi thói quen giữa chừng,1003,arm_E,E: Adaptive Mean/EWMA (Winsorized),293082.3518,795108.1709487622,673766.10825,484248.43675000005
+habit_shift,5. Thay đổi thói quen giữa chừng,1003,arm_F,F: Weekday Mean (Winsorized) - Baseline,633786.7828636206,1363785.3569481806,1335113.4227425135,1198577.8136810225
+habit_shift,5. Thay đổi thói quen giữa chừng,1004,arm_A,A: Mean (Raw) - Baseline,595662.015025,1395486.9296597189,1262420.32625,1207500.8172499998
+habit_shift,5. Thay đổi thói quen giữa chừng,1004,arm_B,B: Mean (Winsorized),596154.868525,1397168.7772731646,1263374.2362499998,1208454.72725
+habit_shift,5. Thay đổi thói quen giữa chừng,1004,arm_C,C: EWMA (Raw),291935.3568416667,848340.1688364459,670254.24775,520055.09225000005
+habit_shift,5. Thay đổi thói quen giữa chừng,1004,arm_D,D: EWMA (Winsorized) - Fixed,295942.16884166666,857653.3921831361,678009.36775,527810.21225
+habit_shift,5. Thay đổi thói quen giữa chừng,1004,arm_E,E: Adaptive Mean/EWMA (Winsorized),280854.196,818995.5957845901,651768.30675,405446.05475
+habit_shift,5. Thay đổi thói quen giữa chừng,1004,arm_F,F: Weekday Mean (Winsorized) - Baseline,603492.4963341829,1405030.8598771584,1277383.2012486807,1220403.86057507
+habit_shift,5. Thay đổi thói quen giữa chừng,1005,arm_A,A: Mean (Raw) - Baseline,637204.2268916667,1428761.0717658487,1337165.685,1190598.727
+habit_shift,5. Thay đổi thói quen giữa chừng,1005,arm_B,B: Mean (Winsorized),637552.3685166666,1429899.9197076103,1337839.5074999998,1191272.5495
+habit_shift,5. Thay đổi thói quen giữa chừng,1005,arm_C,C: EWMA (Raw),308480.01149166666,837221.5760023661,709189.918,507903.427
+habit_shift,5. Thay đổi thói quen giữa chừng,1005,arm_D,D: EWMA (Winsorized) - Fixed,310753.36549166666,842137.9302422635,713589.958,512303.467
+habit_shift,5. Thay đổi thói quen giữa chừng,1005,arm_E,E: Adaptive Mean/EWMA (Winsorized),273242.37584166665,807463.2728021534,624334.738,453238.43200000003
+habit_shift,5. Thay đổi thói quen giữa chừng,1005,arm_F,F: Weekday Mean (Winsorized) - Baseline,639431.5041665427,1431001.7752486106,1344120.8372244812,1196413.46686337
+habit_shift,5. Thay đổi thói quen giữa chừng,1006,arm_A,A: Mean (Raw) - Baseline,644513.7309416666,1449836.6122610762,1340522.32725,1204392.81075
+habit_shift,5. Thay đổi thói quen giữa chừng,1006,arm_B,B: Mean (Winsorized),645169.9577916667,1451942.7529700366,1341786.6922499998,1205809.63575
+habit_shift,5. Thay đổi thói quen giữa chừng,1006,arm_C,C: EWMA (Raw),328694.3132333333,909127.3306692712,729639.18625,495748.44825
+habit_shift,5. Thay đổi thói quen giữa chừng,1006,arm_D,D: EWMA (Winsorized) - Fixed,333923.70664166665,918911.7738791222,739760.59375,505869.93075
+habit_shift,5. Thay đổi thói quen giữa chừng,1006,arm_E,E: Adaptive Mean/EWMA (Winsorized),297949.52441666665,865968.2711769979,681219.6297500001,432627.39824999997
+habit_shift,5. Thay đổi thói quen giữa chừng,1006,arm_F,F: Weekday Mean (Winsorized) - Baseline,645530.0796444963,1452393.8763063976,1344980.673893643,1213708.7147339208
+habit_shift,5. Thay đổi thói quen giữa chừng,1007,arm_A,A: Mean (Raw) - Baseline,628341.7254583334,1382651.0796992404,1322839.5869999998,1165925.0785
+habit_shift,5. Thay đổi thói quen giữa chừng,1007,arm_B,B: Mean (Winsorized),628617.7339583334,1383551.5067075042,1323373.797,1166459.2885
+habit_shift,5. Thay đổi thói quen giữa chừng,1007,arm_C,C: EWMA (Raw),310481.86055,805066.1319179571,722756.0135,441332.701
+habit_shift,5. Thay đổi thói quen giữa chừng,1007,arm_D,D: EWMA (Winsorized) - Fixed,313135.518675,811053.6343053285,727892.1259999999,446468.8135
+habit_shift,5. Thay đổi thói quen giữa chừng,1007,arm_E,E: Adaptive Mean/EWMA (Winsorized),271414.9700166667,770379.5846203251,639500.0349999999,392765.596
+habit_shift,5. Thay đổi thói quen giữa chừng,1007,arm_F,F: Weekday Mean (Winsorized) - Baseline,635272.2899211096,1396185.3548236357,1338361.3837699597,1184192.7590477373
+habit_shift,5. Thay đổi thói quen giữa chừng,1008,arm_A,A: Mean (Raw) - Baseline,604039.6605916667,1367308.788136537,1266542.45725,1176100.21425
+habit_shift,5. Thay đổi thói quen giữa chừng,1008,arm_B,B: Mean (Winsorized),604570.3612166666,1369103.1828673314,1267569.61975,1177127.37675
+habit_shift,5. Thay đổi thói quen giữa chừng,1008,arm_C,C: EWMA (Raw),313408.4593916667,851292.2586322007,703858.07825,500487.35925000004
+habit_shift,5. Thay đổi thói quen giữa chừng,1008,arm_D,D: EWMA (Winsorized) - Fixed,317922.59801666666,860956.4328295081,712595.12075,509224.40175
+habit_shift,5. Thay đổi thói quen giữa chừng,1008,arm_E,E: Adaptive Mean/EWMA (Winsorized),285888.46924166667,801711.4533697655,639410.80275,379421.93925
+habit_shift,5. Thay đổi thói quen giữa chừng,1008,arm_F,F: Weekday Mean (Winsorized) - Baseline,606278.1171486302,1373614.1333740733,1271452.7466535645,1173198.1195493978
+habit_shift,5. Thay đổi thói quen giữa chừng,1009,arm_A,A: Mean (Raw) - Baseline,605313.0130333334,1409681.226991856,1273594.8895,1202744.0485
+habit_shift,5. Thay đổi thói quen giữa chừng,1009,arm_B,B: Mean (Winsorized),605822.4205333333,1411369.632056691,1274580.8395,1203729.9985
+habit_shift,5. Thay đổi thói quen giữa chừng,1009,arm_C,C: EWMA (Raw),305570.19821666664,857766.5144591606,691060.546,520998.8485
 habit_shift,5. Thay đổi thói quen giữa chừng,1009,arm_D,D: EWMA (Winsorized) - Fixed,310812.2478416667,867364.0980505305,701206.4485,531144.7509999999
-habit_shift,5. Thay đổi thói quen giữa chừng,1009,arm_E,E: Adaptive Mean/EWMA (Winsorized),255353.26333333328,826436.206908047,596280.8165,426239.67850000004
-sparse_spending,6. Chi tiêu thưa,1000,arm_A,A: Mean (Raw) - Baseline,565344.0206416666,835192.9288532607,954083.2477500003,382506.91025
-sparse_spending,6. Chi tiêu thưa,1000,arm_B,B: Mean (Winsorized),569362.853475,842356.6978104052,963064.2127500002,391487.87525
-sparse_spending,6. Chi tiêu thưa,1000,arm_C,C: EWMA (Raw),738310.2998166669,1010822.5650895659,1380517.29575,213979.98274999997
-sparse_spending,6. Chi tiêu thưa,1000,arm_D,D: EWMA (Winsorized) - Fixed,741157.8799666665,1016030.944146965,1385380.7007499998,220683.72275000002
-sparse_spending,6. Chi tiêu thưa,1000,arm_E,E: Adaptive Mean/EWMA (Winsorized),834132.2247833334,1297419.8420720133,1557078.0782499998,426947.46275000006
-sparse_spending,6. Chi tiêu thưa,1001,arm_A,A: Mean (Raw) - Baseline,537823.5811750002,717826.4145737621,873496.5245,-167483.697
-sparse_spending,6. Chi tiêu thưa,1001,arm_B,B: Mean (Winsorized),538403.5991250002,719288.7042761514,874739.5595000001,-166240.66199999998
-sparse_spending,6. Chi tiêu thưa,1001,arm_C,C: EWMA (Raw),901782.7153166666,1201316.0958703486,1638182.1405,-332908.33949999994
-sparse_spending,6. Chi tiêu thưa,1001,arm_D,D: EWMA (Winsorized) - Fixed,902365.8571416665,1202009.9509289092,1640004.528,-330917.292
-sparse_spending,6. Chi tiêu thưa,1001,arm_E,E: Adaptive Mean/EWMA (Winsorized),880835.3561833333,1622150.3717156958,1613559.588,-250050.30449999994
-sparse_spending,6. Chi tiêu thưa,1002,arm_A,A: Mean (Raw) - Baseline,507675.3070500001,667313.8129270563,672463.4045,-50043.680499999995
-sparse_spending,6. Chi tiêu thưa,1002,arm_B,B: Mean (Winsorized),508452.68433333345,668388.4691845187,673896.9845,-48468.18550000002
-sparse_spending,6. Chi tiêu thưa,1002,arm_C,C: EWMA (Raw),855705.0590166667,1165068.5122300007,1524541.1135,-56181.18550000002
-sparse_spending,6. Chi tiêu thưa,1002,arm_D,D: EWMA (Winsorized) - Fixed,855715.4857583335,1165084.0979977474,1524561.191,-56160.41800000002
-sparse_spending,6. Chi tiêu thưa,1002,arm_E,E: Adaptive Mean/EWMA (Winsorized),772855.6057416666,1127366.654214796,1274691.241,-239112.598
-sparse_spending,6. Chi tiêu thưa,1003,arm_A,A: Mean (Raw) - Baseline,547126.0504833333,731849.247787082,960540.22025,-78204.42475000008
-sparse_spending,6. Chi tiêu thưa,1003,arm_B,B: Mean (Winsorized),558492.427725,745937.3663082822,985239.21275,-45422.95225000007
-sparse_spending,6. Chi tiêu thưa,1003,arm_C,C: EWMA (Raw),671574.9521666669,972965.1742220508,1165535.67375,-125761.80475000001
-sparse_spending,6. Chi tiêu thưa,1003,arm_D,D: EWMA (Winsorized) - Fixed,666782.487675,969416.1071369849,1177630.0462500001,-81676.49724999997
-sparse_spending,6. Chi tiêu thưa,1003,arm_E,E: Adaptive Mean/EWMA (Winsorized),630103.3075916666,944153.7269081254,1165435.5297499998,254390.83775000004
-sparse_spending,6. Chi tiêu thưa,1004,arm_A,A: Mean (Raw) - Baseline,586908.0380999998,757541.9729124991,797919.4565000001,79992.33499999998
-sparse_spending,6. Chi tiêu thưa,1004,arm_B,B: Mean (Winsorized),587809.4774583331,758733.9733444521,799891.9040000002,82124.72750000001
-sparse_spending,6. Chi tiêu thưa,1004,arm_C,C: EWMA (Raw),879579.3616083332,1155524.4554037584,1533241.2825000002,265102.4225
-sparse_spending,6. Chi tiêu thưa,1004,arm_D,D: EWMA (Winsorized) - Fixed,879333.3305999998,1155425.1997112697,1532792.3700000003,266339.345
-sparse_spending,6. Chi tiêu thưa,1004,arm_E,E: Adaptive Mean/EWMA (Winsorized),786411.8626083332,1139627.9744439002,1358757.6835,533672.3525
-sparse_spending,6. Chi tiêu thưa,1005,arm_A,A: Mean (Raw) - Baseline,601982.49575,793914.6840750946,996068.4114999997,-49457.5585
-sparse_spending,6. Chi tiêu thưa,1005,arm_B,B: Mean (Winsorized),602636.5130749999,794928.5351350242,997349.4639999997,-47956.591000000015
-sparse_spending,6. Chi tiêu thưa,1005,arm_C,C: EWMA (Raw),819643.3911833334,1146968.5244599679,1434989.7434999996,-48427.43350000003
-sparse_spending,6. Chi tiêu thưa,1005,arm_D,D: EWMA (Winsorized) - Fixed,818195.1456250001,1143928.1932749024,1432108.2659999998,-43022.65600000004
-sparse_spending,6. Chi tiêu thưa,1005,arm_E,E: Adaptive Mean/EWMA (Winsorized),980784.3093833333,1608362.465301539,1735367.4279999998,9889.611500000061
-sparse_spending,6. Chi tiêu thưa,1006,arm_A,A: Mean (Raw) - Baseline,455416.3930333333,593109.3706046897,655220.3015,-72103.03499999996
-sparse_spending,6. Chi tiêu thưa,1006,arm_B,B: Mean (Winsorized),459136.1102583335,598436.9764450985,663967.7840000001,-60932.3325
-sparse_spending,6. Chi tiêu thưa,1006,arm_C,C: EWMA (Raw),753311.8795416665,977766.7057155756,1278207.8714999997,278567.3474999999
-sparse_spending,6. Chi tiêu thưa,1006,arm_D,D: EWMA (Winsorized) - Fixed,756985.9378583332,979629.9545746272,1286015.2814999998,287290.6574999999
-sparse_spending,6. Chi tiêu thưa,1006,arm_E,E: Adaptive Mean/EWMA (Winsorized),639931.527175,837376.6406727994,1015179.0634999999,493491.42750000005
-sparse_spending,6. Chi tiêu thưa,1007,arm_A,A: Mean (Raw) - Baseline,609980.8516249999,829392.6087712239,1029549.8702499999,21068.080750000016
-sparse_spending,6. Chi tiêu thưa,1007,arm_B,B: Mean (Winsorized),610433.5190083333,830334.4704703471,1030429.78525,21947.99575000002
-sparse_spending,6. Chi tiêu thưa,1007,arm_C,C: EWMA (Raw),794936.8300500001,1073632.6564834316,1441966.6377500002,225122.98825000002
-sparse_spending,6. Chi tiêu thưa,1007,arm_D,D: EWMA (Winsorized) - Fixed,795151.1990500002,1074050.9114151795,1442383.3377500004,225539.68825000004
-sparse_spending,6. Chi tiêu thưa,1007,arm_E,E: Adaptive Mean/EWMA (Winsorized),779957.201841667,1090464.8721679405,1467371.5887499999,509484.01075
-sparse_spending,6. Chi tiêu thưa,1008,arm_A,A: Mean (Raw) - Baseline,680060.3127666665,907154.4237843715,1160559.7820000001,-18044.62499999998
-sparse_spending,6. Chi tiêu thưa,1008,arm_B,B: Mean (Winsorized),686822.1739583332,915718.4785533685,1174190.7545000003,-4413.652499999995
-sparse_spending,6. Chi tiêu thưa,1008,arm_C,C: EWMA (Raw),762866.4996833336,1095146.745843754,1373178.408,-86408.92499999996
-sparse_spending,6. Chi tiêu thưa,1008,arm_D,D: EWMA (Winsorized) - Fixed,765007.0522833335,1095459.806186658,1378831.3230000003,-71005.81499999994
-sparse_spending,6. Chi tiêu thưa,1008,arm_E,E: Adaptive Mean/EWMA (Winsorized),817779.4108333335,1199578.1944186618,1467765.6845,294947.71499999997
-sparse_spending,6. Chi tiêu thưa,1009,arm_A,A: Mean (Raw) - Baseline,572562.3581833334,781908.5445623196,898788.37425,57746.54924999998
-sparse_spending,6. Chi tiêu thưa,1009,arm_B,B: Mean (Winsorized),573568.145683333,784648.0506641886,901214.0092499999,62865.85425000002
-sparse_spending,6. Chi tiêu thưa,1009,arm_C,C: EWMA (Raw),974639.5473333333,1377660.845118654,1664178.0512499998,94627.9342499999
-sparse_spending,6. Chi tiêu thưa,1009,arm_D,D: EWMA (Winsorized) - Fixed,975050.801925,1377886.571620899,1664578.5287500003,95699.16674999992
-sparse_spending,6. Chi tiêu thưa,1009,arm_E,E: Adaptive Mean/EWMA (Winsorized),798808.0014583332,1138513.4041811172,1315805.5772499999,455472.08175
+habit_shift,5. Thay đổi thói quen giữa chừng,1009,arm_E,E: Adaptive Mean/EWMA (Winsorized),255353.26333333334,826436.2069080472,596280.8165,426239.67850000004
+habit_shift,5. Thay đổi thói quen giữa chừng,1009,arm_F,F: Weekday Mean (Winsorized) - Baseline,607303.5178257001,1416111.5200272726,1278304.5509375113,1217232.5474791778
+sparse_spending,6. Chi tiêu thưa,1000,arm_A,A: Mean (Raw) - Baseline,550599.6875333333,803059.4673372791,908665.51625,180918.01775
+sparse_spending,6. Chi tiêu thưa,1000,arm_B,B: Mean (Winsorized),552675.2840416667,807347.7742280739,913346.0887499999,185673.67025000002
+sparse_spending,6. Chi tiêu thưa,1000,arm_C,C: EWMA (Raw),738304.1766833334,1010814.8086511714,1380501.95075,213936.66275
+sparse_spending,6. Chi tiêu thưa,1000,arm_D,D: EWMA (Winsorized) - Fixed,740592.4491583334,1015120.6966669125,1385112.25325,218547.71524999998
+sparse_spending,6. Chi tiêu thưa,1000,arm_E,E: Adaptive Mean/EWMA (Winsorized),829161.3263999999,1276382.7938763814,1494438.86075,-10053.10225
+sparse_spending,6. Chi tiêu thưa,1000,arm_F,F: Weekday Mean (Winsorized) - Baseline,556785.024934896,806575.6618696763,922694.0638087917,188848.21271229596
+sparse_spending,6. Chi tiêu thưa,1001,arm_A,A: Mean (Raw) - Baseline,572336.258375,748896.5439434228,934881.0144999999,-335799.207
+sparse_spending,6. Chi tiêu thưa,1001,arm_B,B: Mean (Winsorized),572801.553375,750008.2101029899,935898.7644999999,-334781.457
+sparse_spending,6. Chi tiêu thưa,1001,arm_C,C: EWMA (Raw),901779.3540916666,1201312.692821326,1638175.548,-332935.782
+sparse_spending,6. Chi tiêu thưa,1001,arm_D,D: EWMA (Winsorized) - Fixed,902340.8157500001,1201968.2883046228,1639993.0455,-331036.5495
+sparse_spending,6. Chi tiêu thưa,1001,arm_E,E: Adaptive Mean/EWMA (Winsorized),982110.9190166667,1674667.5249341177,1815187.9825,-724392.8745
+sparse_spending,6. Chi tiêu thưa,1001,arm_F,F: Weekday Mean (Winsorized) - Baseline,543722.9829696331,723764.3724894766,875182.824220631,-273424.908451876
+sparse_spending,6. Chi tiêu thưa,1002,arm_A,A: Mean (Raw) - Baseline,545513.3622000001,717513.1144207708,783885.1144999999,-244161.0205
+sparse_spending,6. Chi tiêu thưa,1002,arm_B,B: Mean (Winsorized),545882.2835916666,718042.1129472667,784633.967,-243412.16799999998
+sparse_spending,6. Chi tiêu thưa,1002,arm_C,C: EWMA (Raw),855688.9260166667,1165056.4525293426,1524490.9085000001,-56257.04050000002
+sparse_spending,6. Chi tiêu thưa,1002,arm_D,D: EWMA (Winsorized) - Fixed,855697.0983916667,1165068.9773857475,1524506.726,-56241.22300000001
+sparse_spending,6. Chi tiêu thưa,1002,arm_E,E: Adaptive Mean/EWMA (Winsorized),835383.0770916666,1189422.8398169363,1369787.4895,-569002.513
+sparse_spending,6. Chi tiêu thưa,1002,arm_F,F: Weekday Mean (Winsorized) - Baseline,525361.0332150313,698442.5330740438,736106.9662771233,-175373.1390697789
+sparse_spending,6. Chi tiêu thưa,1003,arm_A,A: Mean (Raw) - Baseline,547595.9064166667,732488.7346150154,963261.68125,-295367.97475
+sparse_spending,6. Chi tiêu thưa,1003,arm_B,B: Mean (Winsorized),553081.9384250001,738008.9880162816,975639.10375,-275986.45225
+sparse_spending,6. Chi tiêu thưa,1003,arm_C,C: EWMA (Raw),670879.9120666666,972512.1501204402,1163673.55875,-127808.26975
+sparse_spending,6. Chi tiêu thưa,1003,arm_D,D: EWMA (Winsorized) - Fixed,669070.55975,972523.816651377,1174787.80875,-116693.73474999999
+sparse_spending,6. Chi tiêu thưa,1003,arm_E,E: Adaptive Mean/EWMA (Winsorized),622341.0192833333,947926.8009583617,1141095.58125,-178402.24975000002
+sparse_spending,6. Chi tiêu thưa,1003,arm_F,F: Weekday Mean (Winsorized) - Baseline,542775.4632361027,724609.7469940839,960955.1576344885,-254901.40924721683
+sparse_spending,6. Chi tiêu thưa,1004,arm_A,A: Mean (Raw) - Baseline,607954.4620916666,790357.4439927619,883221.3555,-122813.3875
+sparse_spending,6. Chi tiêu thưa,1004,arm_B,B: Mean (Winsorized),608501.4644500001,791097.2696097777,884168.223,-121673.08
+sparse_spending,6. Chi tiêu thưa,1004,arm_C,C: EWMA (Raw),879547.9990583335,1155488.6717049482,1533192.2475,264984.8225
+sparse_spending,6. Chi tiêu thưa,1004,arm_D,D: EWMA (Winsorized) - Fixed,879675.3446916665,1155611.324144743,1533477.6525,265272.13249999995
+sparse_spending,6. Chi tiêu thưa,1004,arm_E,E: Adaptive Mean/EWMA (Winsorized),877956.0175666667,1230354.1668409698,1645416.31,-17334.32499999999
+sparse_spending,6. Chi tiêu thưa,1004,arm_F,F: Weekday Mean (Winsorized) - Baseline,616887.7544506772,808762.2669268633,906043.5360672621,-187585.62677148418
+sparse_spending,6. Chi tiêu thưa,1005,arm_A,A: Mean (Raw) - Baseline,616225.8295833333,809970.6911711511,998394.248,-250191.21849999996
+sparse_spending,6. Chi tiêu thưa,1005,arm_B,B: Mean (Winsorized),616496.436125,810655.2426939551,998928.5404999999,-249656.92599999998
+sparse_spending,6. Chi tiêu thưa,1005,arm_C,C: EWMA (Raw),819664.2982166667,1147003.2186311646,1435027.8285,-48504.6985
+sparse_spending,6. Chi tiêu thưa,1005,arm_D,D: EWMA (Winsorized) - Fixed,820203.7625333334,1147608.6802999782,1436076.4635,-47456.063500000004
+sparse_spending,6. Chi tiêu thưa,1005,arm_E,E: Adaptive Mean/EWMA (Winsorized),998565.6322833333,1620810.2504961607,1730236.4625,-475765.04349999997
+sparse_spending,6. Chi tiêu thưa,1005,arm_F,F: Weekday Mean (Winsorized) - Baseline,614579.6754202174,810378.3974732984,999016.9795684584,-188105.78627260798
+sparse_spending,6. Chi tiêu thưa,1006,arm_A,A: Mean (Raw) - Baseline,474558.1975416667,615796.9886420514,716616.309,-217181.07749999998
+sparse_spending,6. Chi tiêu thưa,1006,arm_B,B: Mean (Winsorized),477674.0100166666,619904.7123974982,724249.0965,-208035.135
+sparse_spending,6. Chi tiêu thưa,1006,arm_C,C: EWMA (Raw),753305.0588166667,977761.7275628033,1278191.9039999999,278537.46
+sparse_spending,6. Chi tiêu thưa,1006,arm_D,D: EWMA (Winsorized) - Fixed,756825.740275,979690.5070412316,1285553.7315,286195.9425
+sparse_spending,6. Chi tiêu thưa,1006,arm_E,E: Adaptive Mean/EWMA (Winsorized),695030.2522166667,899716.432156669,1187089.223,165272.94
+sparse_spending,6. Chi tiêu thưa,1006,arm_F,F: Weekday Mean (Winsorized) - Baseline,496977.2425172135,633290.56149728,736391.2996595128,-262226.86105174775
+sparse_spending,6. Chi tiêu thưa,1007,arm_A,A: Mean (Raw) - Baseline,644347.3061583333,857853.7306282008,1094973.0772499999,-129510.10925000001
+sparse_spending,6. Chi tiêu thưa,1007,arm_B,B: Mean (Winsorized),644635.1995583333,858406.4320436205,1095532.69725,-128950.48924999998
+sparse_spending,6. Chi tiêu thưa,1007,arm_C,C: EWMA (Raw),794941.3466749999,1073638.1811573498,1441972.22525,225091.45075
+sparse_spending,6. Chi tiêu thưa,1007,arm_D,D: EWMA (Winsorized) - Fixed,795043.8433000001,1073828.0446824783,1442171.46275,225290.68824999998
+sparse_spending,6. Chi tiêu thưa,1007,arm_E,E: Adaptive Mean/EWMA (Winsorized),839069.4288666667,1134476.8890438317,1551194.96275,259969.74325
+sparse_spending,6. Chi tiêu thưa,1007,arm_F,F: Weekday Mean (Winsorized) - Baseline,662482.4775890337,875624.6189524264,1099857.4539301782,-128653.55276624874
+sparse_spending,6. Chi tiêu thưa,1008,arm_A,A: Mean (Raw) - Baseline,665019.9377083334,893597.2013090808,1121865.7140000002,-288474.4125
+sparse_spending,6. Chi tiêu thưa,1008,arm_B,B: Mean (Winsorized),668678.5128083334,897697.2917507081,1129317.384,-281022.74250000005
+sparse_spending,6. Chi tiêu thưa,1008,arm_C,C: EWMA (Raw),762640.5506333334,1095080.9140416807,1372736.028,-87158.415
+sparse_spending,6. Chi tiêu thưa,1008,arm_D,D: EWMA (Winsorized) - Fixed,764440.1168750001,1095522.9916898643,1377101.8455,-79021.31249999997
+sparse_spending,6. Chi tiêu thưa,1008,arm_E,E: Adaptive Mean/EWMA (Winsorized),787883.307175,1179820.267289177,1409001.0735,-208768.5675
+sparse_spending,6. Chi tiêu thưa,1008,arm_F,F: Weekday Mean (Winsorized) - Baseline,657650.175080294,874537.6305943216,1115574.031825113,-250833.74350951897
+sparse_spending,6. Chi tiêu thưa,1009,arm_A,A: Mean (Raw) - Baseline,596575.9153166667,788844.7234012006,932739.58425,-92295.75075000002
+sparse_spending,6. Chi tiêu thưa,1009,arm_B,B: Mean (Winsorized),597567.1884583334,790565.0846986832,934758.4867499999,-90020.48325000002
+sparse_spending,6. Chi tiêu thưa,1009,arm_C,C: EWMA (Raw),974633.3439166667,1377659.713213202,1664167.61125,94600.37925
+sparse_spending,6. Chi tiêu thưa,1009,arm_D,D: EWMA (Winsorized) - Fixed,974651.6502,1377669.4298638166,1664204.7662499999,94637.53425
+sparse_spending,6. Chi tiêu thưa,1009,arm_E,E: Adaptive Mean/EWMA (Winsorized),825309.5418333333,1140677.6772195075,1373242.92925,180327.20924999999
+sparse_spending,6. Chi tiêu thưa,1009,arm_F,F: Weekday Mean (Winsorized) - Baseline,605414.7902371482,798863.5661218917,961745.5853714825,-78255.91243254997

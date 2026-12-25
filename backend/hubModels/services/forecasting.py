@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_CEILING, ROUND_HALF_UP
 import math
+import statistics
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 from hubModels.models import Wallet
@@ -134,6 +135,14 @@ def _winsorized_values(values):
     variance = sum((x - mean) ** 2 for x in values) / Decimal(n)
     threshold = mean + Decimal('3') * Decimal(str(math.sqrt(float(variance))))
     return [min(x, threshold) for x in values]
+
+
+def _estimate_variance_factor(n, alpha, estimator):
+    """Var(burn-rate estimate) / Var(daily spend) for n independent days: sum of squared weights."""
+    k = n if estimator == 'mean' else min(7, n)
+    a = float(alpha)
+    decay = (1 - a) ** (2 * (n - k))
+    return decay / k + a / (2 - a) * (1 - decay)
 
 
 def select_alpha(daily_history, today, alpha_grid=ADAPTIVE_ALPHA_GRID,
@@ -367,7 +376,8 @@ def simulate_cashflow(
     first_negative_date: Optional[date] = None
     first_warning_date: Optional[date] = None
 
-    # Estimate historical volatility (std dev of daily spending) for confidence bands
+    # Forecast error after t days = t future daily deviations + t * (error of the burn-rate estimate).
+    # Future days are raw spending; the estimate uses winsorized history, so each has its own variance.
     hist_amounts = []
     for item in daily_history:
         val = item[1] if isinstance(item, tuple) and len(item) == 2 else item
@@ -380,15 +390,11 @@ def simulate_cashflow(
 
     first_active_idx = next((i for i, v in enumerate(hist_amounts) if v > Decimal('0.00')), None)
     active_hist = hist_amounts[first_active_idx:] if first_active_idx is not None else []
-    if winsorize and active_hist:
-        active_hist = _winsorized_values(active_hist)
-
+    var_daily = var_estimate = 0.0
     if len(active_hist) >= 2:
-        mean_amt = sum(active_hist) / Decimal(len(active_hist))
-        variance = sum((x - mean_amt) ** 2 for x in active_hist) / Decimal(len(active_hist) - 1)
-        sigma_daily = Decimal(str(math.sqrt(float(variance))))
-    else:
-        sigma_daily = Decimal('0.00')
+        fitted = _winsorized_values(active_hist) if winsorize else active_hist
+        var_daily = float(statistics.variance(active_hist))
+        var_estimate = float(statistics.variance(fitted)) * _estimate_variance_factor(len(fitted), alpha, estimator)
 
     for t in range(days + 1):
         cur_date = today + timedelta(days=t)
@@ -402,14 +408,14 @@ def simulate_cashflow(
 
         prev_balance = balance
 
-        # Dynamic confidence intervals (80% z=1.28155, 95% z=1.95996)
-        if t == 0 or sigma_daily == Decimal('0.00'):
+        # Prediction intervals (80% z=1.28155, 95% z=1.95996)
+        if t == 0 or var_daily == 0:
             lower_80 = balance
             upper_80 = balance
             lower_95 = balance
             upper_95 = balance
         else:
-            spread_t = float(sigma_daily) * math.sqrt(t)
+            spread_t = math.sqrt(t * var_daily + t * t * var_estimate)
             margin_80 = Decimal(str(round(1.28155 * spread_t, 2)))
             margin_95 = Decimal(str(round(1.95996 * spread_t, 2)))
             lower_80 = balance - margin_80

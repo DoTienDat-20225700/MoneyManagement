@@ -5,7 +5,7 @@ Script đánh giá đối chuẩn (Benchmark Evaluation) bộ bóc tách Hóa đ
 - Thống kê tỷ lệ chính xác (Field Extraction Accuracy): Số tiền (Value), Ngày (Date), Từ khóa nội dung (Title/Keywords)
 - Đánh giá phân rã theo 6 ngân hàng: Vietcombank, Techcombank, MB Bank, MoMo, VietQR, BIDV
 - Đánh giá phân rã theo 4 điều kiện ảnh: PDF Digital, Ảnh tiêu chuẩn (Standard), Ảnh thu nhỏ (Small scale), Ảnh tương phản thấp (Low contrast)
-- Xuất báo cáo Markdown chi tiết vào: backend/evaluation_results/ocr_benchmark_report.md
+- Xuất báo cáo Markdown chi tiết vào: backend/evaluation_results/ocr_benchmark_report_<hệ điều hành>.md
 """
 
 import datetime
@@ -198,7 +198,7 @@ def run_ocr_benchmark():
     lines.append("Tập mẫu sinh chưa đủ để đánh giá độ chính xác trên biên lai thu thập độc lập.")
     lines.append("Cần đối chứng riêng để ước lượng mức đóng góp của từng bước tiền xử lý ảnh.")
 
-    out_file = os.path.join(backend_dir, "evaluation_results", "ocr_benchmark_report.md")
+    out_file = os.path.join(backend_dir, "evaluation_results", f"ocr_benchmark_report_{platform.system().lower()}.md")
     with open(out_file, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 

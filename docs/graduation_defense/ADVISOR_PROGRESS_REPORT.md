@@ -8,7 +8,7 @@
 >
 > **Đơn vị:** Đại học Bách Khoa Hà Nội (HUST)
 >
-> **Ngày cập nhật** 17/12/2026
+> **Ngày cập nhật** 26/12/2026
 >
 > **Phạm vi** Giao diện nền sáng của MoneyManager, kiểm thử cục bộ và ảnh minh họa từ dữ liệu kiểm thử.
 >
@@ -23,24 +23,24 @@ Các luồng nghiệp vụ chính đã được xây dựng và có kiểm thử
 | Nguồn tiền phân tán, khó theo dõi số dư | Chọn ví đang xem, tạo ví thường/ví tiết kiệm/thẻ tín dụng, chuyển tiền liên ví và thanh toán thẻ. |
 | Tốn thời gian ghi chép giao dịch | Thêm, sửa, xóa giao dịch và lọc theo loại, danh mục, ngày. Có giao dịch định kỳ và nhập ảnh hoặc PDF biên lai với bước xem trước và chọn danh mục cho từng tệp. |
 | Khó kiểm soát hạn mức và mục tiêu tài chính | Ngân sách theo danh mục, cảnh báo và gợi ý tái cân bằng; kế hoạch tiết kiệm, đóng góp; công nợ và thanh toán từng phần. |
-| Cần tổng hợp quá khứ và ước lượng tương lai | Báo cáo thu chi, xuất Excel/PDF và dự báo dòng tiền 30/60/90 ngày với dải bất định ước lượng. |
+| Cần tổng hợp quá khứ và ước lượng tương lai | Báo cáo thu chi, xuất Excel/PDF và dự báo dòng tiền 30/60/90 ngày với dải dự báo 80% và 95%. |
 | Quản lý tài khoản và dữ liệu cá nhân | Quên/đặt lại mật khẩu, cấu hình chu kỳ tháng bắt đầu từ ngày 1–28, sao lưu/khôi phục JSON và xóa tài khoản. |
 
 ## 2. Kiến trúc và bảo vệ dữ liệu
 
 ```mermaid
 flowchart TD
-    UI["React 18 + TypeScript + Vite<br/>MUI + ApexCharts"] --> API["Django 4.1 + Django REST Framework<br/>JWT + OpenAPI"]
+    UI["React 18 + TypeScript + Vite<br/>MUI + ApexCharts"] --> API["Django 5.2 + Django REST Framework<br/>JWT + OpenAPI"]
     API --> DB[("PostgreSQL / SQLite cho kiểm thử local")]
     API --> OCR["PDF text / OpenCV + Tesseract<br/>Gemini khi người dùng đồng ý"]
-    Redis["Redis"] --> Worker["Celery worker / scheduler"]
-    Worker --> DB
+    Worker["Container recurring-scheduler<br/>chạy giao dịch định kỳ mỗi 12 giờ"] --> DB
 ```
 
 - Access token được giữ trong bộ nhớ trình duyệt; refresh token nằm trong cookie HttpOnly. Có rotation, blacklist và kiểm thử thu hồi phiên khi đặt lại mật khẩu. Đây không phải cam kết loại bỏ mọi rủi ro XSS/CSRF.
 - Mật khẩu cần 8–128 ký tự, đồng thời có chữ hoa, chữ thường và chữ số `0–9`; không bắt buộc ký tự đặc biệt. Backend còn kiểm tra mật khẩu phổ biến.
 - Chuyển tiền sử dụng transaction và khóa dòng theo thứ tự khóa chính để giảm nguy cơ deadlock. Kết quả kiểm thử đồng thời được nêu ở mục 5, không suy rộng thành bảo đảm tuyệt đối cho mọi tải vận hành.
-- OCR đám mây chỉ được dùng sau khi người dùng đồng ý. Ảnh minh họa OCR bên dưới dùng PDF mẫu và pipeline local, không cần gửi sang Gemini.
+- Đăng nhập sai quá 10 lần trong 15 phút với cùng email và địa chỉ IP bị tạm chặn; đăng nhập đúng xóa bộ đếm.
+- OCR đám mây chỉ được dùng sau khi người dùng đánh dấu ô đồng ý trong form nhập hóa đơn, ô này mặc định tắt. Ảnh minh họa OCR bên dưới dùng PDF mẫu và pipeline local, không cần gửi sang Gemini.
 - Khôi phục JSON tạo một nhóm ví mới. Sao lưu JSON tài khoản khác với sao lưu toàn bộ database và diễn tập phục hồi hạ tầng.
 
 ## 3. Minh chứng giao diện và luồng nghiệp vụ
@@ -81,12 +81,12 @@ Ngân sách được tổng hợp theo kỳ của tài khoản. Người dùng c
 
 ### 3.4. Báo cáo và dự báo dòng tiền
 
-Báo cáo lịch sử hỗ trợ thống kê, Excel và PDF. Tab dự báo hiển thị đường số dư dự kiến, số dư thấp nhất, cảnh báo thanh khoản và dải bất định; có thể chọn 30/60/90 ngày.
+Báo cáo lịch sử hỗ trợ thống kê, Excel và PDF. Tab dự báo hiển thị đường số dư dự kiến, số dư thấp nhất, cảnh báo thanh khoản và dải dự báo; có thể chọn 30/60/90 ngày.
 
-API dùng EWMA cố định với hệ số 0,2 và chặn ngoại lai ở ngưỡng trung bình cộng ba độ lệch chuẩn. Đây là nhánh D trong backtest. Adaptive Mean/EWMA là nhánh đối sánh E. Dải 95% là ước lượng theo giả định của mô hình. Độ phủ trên số dư của người dùng thực còn cần được đo.
+API dùng EWMA cố định với hệ số 0,2 và chặn ngoại lai ở ngưỡng trung bình cộng ba độ lệch chuẩn. Đây là nhánh D trong backtest. Adaptive Mean/EWMA là nhánh đối sánh E. Dải 95% gồm nhiễu chi tiêu hằng ngày và sai số của mức chi ước lượng. Độ phủ trên chuỗi mô phỏng được nêu ở mục 4.1. Độ phủ trên số dư của người dùng thực chưa được đo.
 
 ![Dự báo dòng tiền](screenshots/05_reports_and_forecast.png)
-*Hình 9. Tab dự báo được mở thực tế; ảnh chụp toàn trang để bao gồm biểu đồ và dải bất định.*
+*Hình 9. Dự báo 60 ngày của tài khoản demo rủi ro. Số dư hiện tại hơn 15 triệu đồng nhưng dự kiến âm từ ngày 17/01/2027, thiếu nhiều nhất 1.917.641 đồng.*
 
 ### 3.5. Cài đặt và dữ liệu tài khoản
 
@@ -97,48 +97,48 @@ Trang Cài đặt hỗ trợ thông tin cá nhân, ngôn ngữ, danh mục và n
 
 ## 4. Kết quả nghiên cứu và giới hạn
 
-Hai bộ đánh giá được chạy lại ngày 15/12/2026 trên dữ liệu mô phỏng và biên lai sinh bằng mã.
+Hai bộ đánh giá được chạy lại ngày 26/12/2026 trên dữ liệu mô phỏng và biên lai sinh bằng mã.
 
 ### 4.1. Dự báo dòng tiền
 
-Nguồn: [báo cáo backtest V2](../../backend/evaluation_results/forecast_backtest_report_v2.md), [CSV tổng hợp](../../backend/evaluation_results/forecast_backtest_summary_v2.csv).
+Nguồn: [báo cáo backtest V2](../../backend/evaluation_results/forecast_backtest_report_v2.md), [CSV tổng hợp](../../backend/evaluation_results/forecast_backtest_summary_v2.csv), [CSV độ phủ](../../backend/evaluation_results/forecast_backtest_coverage_v2.csv).
 
 Thiết kế dùng chuỗi mô phỏng 365 ngày, lịch sử 60 ngày, horizon 30 ngày, rolling origin cách nhau 7 ngày; 30 seed kiểm tra trên mỗi kịch bản. Seed phát triển và kiểm tra được tách riêng. Bootstrap 95% CI lấy seed làm đơn vị lấy mẫu, không xem các cửa sổ chồng lấn là quan sát độc lập.
 
-| Kịch bản | MAE số dư theo ngày — Mean A (đ) | EWMA cố định D (đ) | Adaptive E (đ) |
-|---|---:|---:|---:|
-| Ổn định có nhiễu | 83.457,07 | 127.485,14 | 97.074,00 |
-| Xu hướng chi tăng | 273.113,80 | 132.832,96 | 160.469,59 |
-| Thất thường, có ngoại lai | 1.797.841,40 | 1.430.016,52 | 1.122.452,90 |
-| Chi nhiều cuối tuần | 156.451,09 | 338.363,50 | 161.977,95 |
-| Thay đổi thói quen | 615.068,45 | 315.813,52 | 273.681,51 |
-| Chi tiêu thưa | 599.613,48 | 882.351,43 | 977.309,95 |
+| Kịch bản | MAE số dư theo ngày — Mean A (đ) | EWMA cố định D (đ) | Adaptive E (đ) | Theo ngày trong tuần F (đ) | Độ phủ dải 95% của D |
+|---|---:|---:|---:|---:|---:|
+| Ổn định có nhiễu | 83.457,07 | 127.485,14 | 97.074,00 | 84.241,26 | 95,0% |
+| Xu hướng chi tăng | 273.113,80 | 132.832,96 | 160.469,59 | 274.360,17 | 91,2% |
+| Thất thường, có ngoại lai | 1.797.841,40 | 1.430.016,52 | 1.122.452,90 | 1.138.210,74 | 85,2% |
+| Chi nhiều cuối tuần | 156.451,09 | 338.363,50 | 161.977,95 | 84.216,21 | 100,0% |
+| Thay đổi thói quen | 615.068,45 | 315.813,52 | 273.681,51 | 618.297,23 | 88,7% |
+| Chi tiêu thưa | 599.613,48 | 882.351,43 | 977.309,95 | 602.937,81 | 94,1% |
 
-Sai số nhỏ hơn là tốt hơn. Không có mô hình tốt nhất trong mọi kịch bản: E tốt hơn D trên các kịch bản ổn định, ngoại lai, cuối tuần và đổi thói quen, nhưng kém A trong kịch bản chi tiêu thưa. Chưa có đánh giá mới trên dữ liệu người dùng thực, nên không suy rộng kết quả mô phỏng thành độ chính xác sản phẩm.
+Sai số nhỏ hơn là tốt hơn. Không có mô hình tốt nhất trong mọi kịch bản: E tốt hơn D trên các kịch bản ổn định, ngoại lai, cuối tuần và đổi thói quen, nhưng kém A trong kịch bản chi tiêu thưa. F là mốc đối chiếu mới, tốt nhất khi có nhịp cuối tuần và kém D khi chi tăng hoặc đổi thói quen. Ứng dụng giữ D vì sai số khi chi tăng thấp nhất trong các nhánh A, B, D, E, F và độ phủ dải 95% ở kịch bản xấu nhất (85,2%) cao hơn E (77,0%) và A (31,6%). Tiêu chí độ phủ được bổ sung sau khi đã có kết quả sai số. Chưa có đánh giá mới trên dữ liệu người dùng thực, nên không suy rộng kết quả mô phỏng thành độ chính xác sản phẩm.
 
 ### 4.2. Trích xuất biên lai
 
-Nguồn: [báo cáo OCR](../../backend/evaluation_results/ocr_benchmark_report.md), [script tạo mẫu](../../backend/create_sample_invoices.py), [ground truth](../../sample_invoices/benchmark/ground_truth.json).
+Nguồn: [báo cáo OCR trên macOS](../../backend/evaluation_results/ocr_benchmark_report_darwin.md), [trên Linux](../../backend/evaluation_results/ocr_benchmark_report_linux.md), [script tạo mẫu](../../backend/create_sample_invoices.py), [ground truth](../../sample_invoices/benchmark/ground_truth.json).
 
 Bộ 24 mẫu được sinh bằng mã, mô phỏng sáu ngân hàng/ví với bốn dạng PDF, ảnh chuẩn, ảnh thu nhỏ và ảnh tương phản thấp; chưa phải tập biên lai thu thập độc lập từ người dùng thực.
 
-| Chỉ số lưu trong báo cáo benchmark | Kết quả |
-|---|---:|
-| Đúng số tiền | 100,0% (24/24) |
-| Đúng ngày | 100,0% (24/24) |
-| Khớp cả số tiền và ngày | 100,0% (24/24) |
-| Độ trễ trung bình | 1.231,7 ms/mẫu |
-| Đúng ngày trên ảnh thu nhỏ | 100,0% (6/6) |
+| Chỉ số lưu trong báo cáo benchmark | macOS | Container Linux |
+|---|---:|---:|
+| Đúng số tiền | 24/24 | 24/24 |
+| Đúng ngày | 24/24 | 24/24 |
+| Khớp cả số tiền và ngày | 24/24 | 24/24 |
+| Độ trễ trung bình | 465,1 ms/mẫu | 417,2 ms/mẫu |
+| Đúng ngày trên ảnh thu nhỏ | 6/6 | 6/6 |
 
-Phép đo chạy cục bộ trên macOS x86_64 với Python 3.10.7 và Tesseract 5.5.1. Cần thêm ảnh chụp độc lập để đo độ chính xác ngoài bộ mẫu sinh. Giao diện cho phép sửa tiêu đề, số tiền, ngày và xác nhận trước khi lưu cả lô.
+Phép đo dùng Python 3.12, với Tesseract 5.5.1 trên macOS và 5.5.0 trong container dựng từ Dockerfile của backend. Bước phóng to ảnh nhỏ được đưa lên trước sau khi phát hiện lỗi đọc 850.000 thành 580.000, nên kết quả này là kiểm tra hồi quy trên cùng kiểu ảnh sinh. Cần thêm ảnh chụp độc lập để đo độ chính xác ngoài bộ mẫu sinh. Giao diện cho phép sửa tiêu đề, số tiền, ngày và xác nhận trước khi lưu cả lô.
 
-## 5. Kiểm chứng cục bộ ngày 17/12/2026
+## 5. Kiểm chứng cục bộ ngày 26/12/2026
 
 | Kiểm tra | Kết quả |
 |---|---|
 | Migration check | Không có thay đổi model thiếu migration |
-| Backend SQLite | 301 ca được thu thập, 288 đạt và 13 bỏ qua |
-| Backend PostgreSQL 15 | 301 ca được thu thập, 300 đạt và 1 bỏ qua |
+| Backend SQLite | 321 ca được thu thập, 308 đạt và 13 bỏ qua |
+| Backend PostgreSQL 15 | 321 ca được thu thập, 320 đạt và 1 bỏ qua |
 | TypeScript E2E, ESLint và production build | Đạt |
 | Kiểm tra khả năng truy cập tự động | 19/19 ca Node.js, 61/61 cặp màu bắt buộc và 5/5 ca axe-core |
 | Playwright toàn bộ | 61/61 đạt, gồm 46 ca chức năng hoặc hợp đồng, 5 ca axe-core và 10 ca chụp ảnh |
@@ -153,7 +153,7 @@ Kịch bản demo khoảng ba phút:
 
 1. Đăng nhập, chọn ví, ghi một khoản chi và chuyển tiền; đối chiếu số dư.
 2. Nhập PDF mẫu, kiểm tra số tiền/ngày/nội dung rồi xác nhận; nếu trình diễn OCR ảnh, dùng thêm mẫu ảnh và nói rõ giới hạn.
-3. Xem ngân sách, mở dự báo và giải thích ý nghĩa dải bất định.
+3. Xem ngân sách, mở dự báo và giải thích ý nghĩa dải dự báo.
 4. Xem kế hoạch tiết kiệm/công nợ, xuất báo cáo PDF và mở Swagger UI.
 
 Các việc cần kiểm tra khi đưa lên môi trường công khai gồm SMTP thật, lịch sao lưu và phục hồi dữ liệu. Đợt dùng thử độc lập vẫn cần thực hiện theo các tiêu chí trong [product-readiness.md](../product-readiness.md).

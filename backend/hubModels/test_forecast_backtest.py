@@ -554,7 +554,7 @@ class RealCsvDailySpendTestCase(TestCase):
             )
             with (output_dir / 'forecast_backtest_points_v2.csv').open() as stream:
                 real_points = [row for row in csv.DictReader(stream) if row['scenario'] == 'real_data']
-        self.assertEqual(len(real_points), 5)
+        self.assertEqual(len(real_points), 6)
         self.assertEqual({row['origin_date'] for row in real_points}, {'2026-03-01'})
 
 
@@ -586,6 +586,17 @@ class AdaptiveBacktestTestCase(TestCase):
         self.assertEqual(original['selected_alpha'], modified['selected_alpha'])
         self.assertEqual(original['selected_estimator'], modified['selected_estimator'])
 
+    def test_weekday_mean_matches_a_pure_weekly_pattern(self):
+        origin = datetime.date(2026, 3, 1)
+        spend = lambda day: Decimal('300') if day.weekday() >= 5 else Decimal('100')
+        days = [origin - datetime.timedelta(days=i) for i in range(55, -1, -1)]
+        shift = backtest.weekday_mean_shift([(d, spend(d)) for d in days], origin, 30)
+        mean = sum(map(spend, days)) / len(days)
+        for step in (1, 6, 7, 30):
+            actual = sum(spend(origin + datetime.timedelta(days=i)) for i in range(1, step + 1))
+            self.assertAlmostEqual(mean * step - shift[step], actual, places=6)
+        self.assertEqual(backtest.weekday_mean_shift([(origin, Decimal('0'))], origin, 2), [0, 0, 0])
+
     def test_new_scenarios_and_test_seeds_are_exported_with_adaptive_arm(self):
         with tempfile.TemporaryDirectory() as directory:
             command = Command(stdout=StringIO())
@@ -593,7 +604,8 @@ class AdaptiveBacktestTestCase(TestCase):
             with (Path(directory) / 'forecast_backtest_points_v2.csv').open() as stream:
                 points = list(csv.DictReader(stream))
             self.assertEqual({int(row['seed']) for row in points}, {0, 1})
-            self.assertEqual({row['arm'] for row in points}, {f'arm_{arm}' for arm in 'ABCDE'})
+            self.assertEqual({row['arm'] for row in points}, {f'arm_{arm}' for arm in 'ABCDEF'})
+            self.assertTrue(all((row['cover_95'] == '') == (row['arm'] == 'arm_F') for row in points))
             self.assertEqual(len({row['scenario'] for row in points}), 6)
             with (Path(directory) / 'forecast_backtest_paired_v2.csv').open() as stream:
                 comparisons = {row['comparison'].split(' (')[0] for row in csv.DictReader(stream)}

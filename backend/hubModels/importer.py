@@ -24,7 +24,7 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 try:
-    import google.generativeai as genai
+    from google import genai
     HAS_GEMINI = True
 except ImportError:
     genai = None
@@ -146,7 +146,7 @@ def extract_with_gemini(image_path: str, institution: Optional[str] = None) -> O
         return None
 
     try:
-        genai.configure(api_key=api_key)
+        client = genai.Client(api_key=api_key, http_options={'timeout': 30_000})  # milliseconds
         img = Image.open(image_path)
 
         prompt = f"""Bạn là chuyên gia phân tích ảnh biên lai, hóa đơn chuyển khoản ngân hàng Việt Nam (Vietcombank, Techcombank, MB Bank, VietQR, MoMo, ZaloPay, BIDV, VPBank, Agribank, ACB, TPBank...).
@@ -160,12 +160,11 @@ Hãy trích xuất thông tin giao dịch từ ảnh này và trả về JSON ch
 }}
 Nếu không tìm thấy trường nào, hãy đặt null. Luôn ưu tiên tìm chính xác số tiền và thời gian."""
 
-        candidate_models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-1.5-flash", "gemini-pro-latest"]
+        candidate_models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-pro-latest"]
         response = None
         for mod_name in candidate_models:
             try:
-                model = genai.GenerativeModel(mod_name)
-                response = model.generate_content([img, prompt])
+                response = client.models.generate_content(model=mod_name, contents=[img, prompt])
                 if response and response.text:
                     break
             except Exception as model_err:
@@ -206,8 +205,8 @@ Nếu không tìm thấy trường nào, hãy đặt null. Luôn ưu tiên tìm 
 def get_ocr_passes(image_path: str) -> Iterator[str]:
     """
     Sinh lần lượt các pass OCR (lazy generator) để có thể dừng sớm ngay khi trích xuất đủ thông tin:
-    - Giai đoạn 1: Ảnh gốc RGB (độ nét trung thực nhất cho font số)
-    - Giai đoạn 2: Phóng to x2 mượt (LANCZOS) cho ảnh chụp kích thước nhỏ
+    - Giai đoạn 1: Phóng to mượt (LANCZOS) cho ảnh hẹp hơn 1500px
+    - Giai đoạn 2: Ảnh gốc RGB
     - Giai đoạn 3: Grayscale tăng tương phản nhẹ
     - Giai đoạn 4 & 5: OpenCV CLAHE + Bilateral + Adaptive Thresholding
     """
@@ -216,15 +215,8 @@ def get_ocr_passes(image_path: str) -> Iterator[str]:
         if orig.mode != 'RGB':
             orig = orig.convert('RGB')
 
-        # Pass 1: Original RGB
-        try:
-            t1 = pytesseract.image_to_string(orig, lang='vie+eng')
-            if t1 and t1.strip():
-                yield t1
-        except Exception:
-            pass
-
-        # Pass 2: Upscaled LANCZOS (phóng to tới ~1000px cho ảnh nhỏ, x1.5 nếu < 1500px)
+        # Pass 1: Upscaled LANCZOS (tới ~1000px cho ảnh nhỏ, x1.5 nếu < 1500px). Chạy trước vì
+        # ở cỡ gốc Tesseract dễ nhầm chữ số nhỏ (850.000 -> 580.000) mà vẫn đủ trường để dừng sớm.
         w, h = orig.size
         if w < 1500:
             scale = max(2.0, min(4.0, 1000.0 / max(1, w))) if w < 800 else 1.5
@@ -235,6 +227,14 @@ def get_ocr_passes(image_path: str) -> Iterator[str]:
                     yield t2
             except Exception:
                 pass
+
+        # Pass 2: Original RGB
+        try:
+            t1 = pytesseract.image_to_string(orig, lang='vie+eng')
+            if t1 and t1.strip():
+                yield t1
+        except Exception:
+            pass
 
         # Pass 3: Grayscale
         gray = orig.convert('L')

@@ -45,6 +45,7 @@ function NewInvoiceForm() {
   const [files, setFiles] = useState<FileList | null>(null);
   const [fileError, setFileError] = useState("");
   const [institution, setInstitution] = useState(BankInstitutions.GENERAL_VN);
+  const [allowCloud, setAllowCloud] = useState(false);
   const [type, setType] = useState(TypeOption.EXPENSE);
   const [drafts, setDrafts] = useState<InvoiceDraft[]>([]);
   const [duplicateIndexes, setDuplicateIndexes] = useState<number[]>([]);
@@ -63,7 +64,7 @@ function NewInvoiceForm() {
     setScanStatus("idle");
     setIsScanning(true);
     try {
-      const results = await previewInvoices({ invoices: selectedFiles, institution, signal: controller.signal });
+      const results = await previewInvoices({ invoices: selectedFiles, institution, allowCloud, signal: controller.signal });
       if (controller.signal.aborted) return;
       if (results.length !== selectedFiles.length) throw new Error("Incomplete invoice preview");
       const next = results.map((item) => ({
@@ -175,8 +176,14 @@ function NewInvoiceForm() {
           onChange={(event) => setInstitution(event.target.value as BankInstitutions)}>
           {Object.values(BankInstitutions).map((bank) => <MenuItem key={bank} value={bank}>{bank}</MenuItem>)}
         </TextField>
+        <FormControlLabel
+          label={t("invoice_cloud_consent")}
+          disabled={isScanning || isPending}
+          slotProps={{ typography: { variant: "body2" } }}
+          control={<Checkbox checked={allowCloud} onChange={event => setAllowCloud(event.target.checked)} />}
+        />
         <TextField type="file" size="small" disabled={isPending} error={!!fileError}
-          helperText={fileError || `${t("invoice_file_tip")} ${t("invoice_image_processing_notice")}`}
+          helperText={fileError || t("invoice_file_tip")}
           onChange={(event) => {
             reset();
             selectFiles((event.target as HTMLInputElement).files);

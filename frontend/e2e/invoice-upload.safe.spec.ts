@@ -38,12 +38,13 @@ test.describe('Nạp hoá đơn tự động - Kịch bản An toàn (Invoice Up
     await expect(dialog).not.toBeVisible();
   });
 
-  test('Tự động đọc ảnh hóa đơn mà không cần bật tùy chọn Gemini', async ({
+  test('Chỉ gửi ảnh ra dịch vụ ngoài sau khi người dùng đồng ý', async ({
     safePage,
   }) => {
     // Mock endpoint phân tích hoá đơn preview
+    const consents: (string | null)[] = [];
     await safePage.route('**/api/import/preview/**', async (route) => {
-      expect(new URL(route.request().url()).searchParams.get('allow_cloud')).toBe('1');
+      consents.push(new URL(route.request().url()).searchParams.get('allow_cloud'));
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -70,8 +71,8 @@ test.describe('Nạp hoá đơn tự động - Kịch bản An toàn (Invoice Up
     await safePage.getByRole('button', { name: /Nhập hoá đơn/i }).click();
     const dialog = safePage.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('checkbox')).toHaveCount(0);
-    await expect(dialog.getByText(/dịch vụ nhận dạng bên ngoài/)).toBeVisible();
+    const consent = dialog.getByRole('checkbox', { name: /Cho phép gửi ảnh tới Google Gemini/ });
+    await expect(consent).not.toBeChecked();
     await dialog.locator('input[type="file"]').setInputFiles({
       name: 'bien-lai.jpeg', mimeType: 'image/jpeg', buffer: Buffer.from('mock receipt'),
     });
@@ -83,6 +84,10 @@ test.describe('Nạp hoá đơn tự động - Kịch bản An toàn (Invoice Up
     await expect(dialog.getByRole('textbox', { name: 'Tiêu đề' })).toHaveValue('Cà phê Highland Coffee E2E');
     await expect(dialog.getByRole('textbox', { name: 'Số tiền' })).toHaveValue('75.000');
     await expect(dialog.getByPlaceholder('DD/MM/YYYY')).toHaveValue('08/11/2026');
+    expect(consents).toEqual(['0']);
+    await consent.check();
+    await dialog.getByRole('button', { name: 'Đọc lại hóa đơn' }).click();
+    await expect.poll(() => consents).toEqual(['0', '1']);
 
     await dialog.getByLabel('Đóng').click();
   });
@@ -146,7 +151,7 @@ test.describe('Nạp hoá đơn tự động - Kịch bản An toàn (Invoice Up
   });
   test('Lỗi đọc ảnh cho phép nhập tay rồi lưu đúng số tiền và ngày', async ({ safePage }) => {
     await safePage.route('**/api/import/preview/**', async (route) => {
-      expect(new URL(route.request().url()).searchParams.get('allow_cloud')).toBe('1');
+      expect(new URL(route.request().url()).searchParams.get('allow_cloud')).toBe('0');
       await route.fulfill({ status: 502, json: { message: 'Preview failed' } });
     });
     await safePage.getByRole('button', { name: /Nhập hoá đơn/i }).click();

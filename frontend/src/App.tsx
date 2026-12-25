@@ -23,7 +23,7 @@ function App() {
         <SnackbarProvider maxSnack={3}>
           <LanguageProvider>
             <AuthProvider>
-              <RouterProvider router={router} future={{ v7_startTransition: true }} />
+              <RouterProvider router={router} />
             </AuthProvider>
           </LanguageProvider>
         </SnackbarProvider>

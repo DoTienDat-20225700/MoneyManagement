@@ -180,9 +180,13 @@ class CashFlowForecastAPITestCase(TestCase):
         from dateutil.relativedelta import relativedelta
 
         today = timezone.localdate()
-        date_rec = today + datetime.timedelta(days=5)
+        # Ngày 29-31 bị dồn về cuối tháng khi lùi/cộng một tháng, nên chọn ngày có ở mọi tháng.
+        def on_monthly_day(offset):
+            day = today + datetime.timedelta(days=offset)
+            return day if day.day <= 28 else day + relativedelta(months=1, day=1)
+        date_rec = on_monthly_day(5)
         date_debt = today + datetime.timedelta(days=12)
-        date_inst = today + datetime.timedelta(days=18)
+        date_inst = on_monthly_day(18)
 
         # 1. Định kỳ hàng tháng
         tx = Transaction.objects.create(

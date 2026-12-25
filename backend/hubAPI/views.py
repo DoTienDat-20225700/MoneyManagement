@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import F, QuerySet, Sum, Q, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
+from .password_reset import LoginThrottle
 from .utils import custom_server_error_response, custom_success_response, custom_user_error_response, request_wallet, wallet_payload
 from hubModels.cycles import cycle_bounds, cycle_month
 from hubModels.serializers import MyTokenObtainPairSerializer
@@ -51,8 +52,11 @@ def _set_refresh_cookie(response, token):
 
 class MyTokenObtainPairView(TokenObtainPairView):
     serializer_class = MyTokenObtainPairSerializer
+    throttle_classes = (LoginThrottle,)
 
     def finalize_response(self, request, response, *args, **kwargs):
+        if response.status_code == 200:
+            self.login_throttle.clear()
         if response.data.get('refresh'):
             _set_refresh_cookie(response, response.data.pop('refresh'))
         return super().finalize_response(request, response, *args, **kwargs)

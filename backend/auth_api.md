@@ -1,5 +1,10 @@
 # Hợp đồng API xác thực bằng cookie
 
+## Đăng nhập
+
+- `POST /api/token/`: tối đa 10 lần thử (`LOGIN_FAILURE_LIMIT`) cho mỗi cặp email + IP trong 15 phút.
+  Vượt giới hạn trả `429` kèm `Retry-After`; đăng nhập đúng xóa bộ đếm.
+
 ## Quên mật khẩu
 
 - `POST /api/password-reset/`: JSON `email`, `language` (`vi` hoặc `en`, mặc định `vi`).

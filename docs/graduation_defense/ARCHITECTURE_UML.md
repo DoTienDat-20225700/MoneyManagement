@@ -8,7 +8,7 @@
 ```mermaid
 flowchart TD
     User(["Người dùng cá nhân (HubUser)"])
-    Cron(["Tác vụ định kỳ (Celery / Cron Worker)"])
+    Cron(["Tác vụ định kỳ (container recurring-scheduler)"])
 
     subgraph MM["Hệ Thống MoneyManager"]
         UC1(["Quản lý Ví đa nguồn<br/>(Tiền mặt, Tiết kiệm, Thẻ tín dụng)"])
@@ -16,7 +16,7 @@ flowchart TD
         UC3(["Quản lý Chu kỳ & Dư nợ Thẻ tín dụng<br/>(Statement Billing Cycle)"])
         UC4(["Bóc tách Hóa đơn / Biên lai OCR<br/>(OpenCV + Multi-pass Tesseract / Gemini)"])
         UC5(["Phê duyệt Hóa đơn<br/>(Human-in-the-loop Review & Confirm)"])
-        UC6(["Dự báo Dòng tiền & Cảnh báo Vỡ nợ<br/>(Winsorized EWMA + lọc ngoại lai & dải 95% CI)"])
+        UC6(["Dự báo Dòng tiền & Cảnh báo Vỡ nợ<br/>(Winsorized EWMA + lọc ngoại lai & dải dự báo 95%)"])
         UC7(["Kế hoạch Tiết kiệm & Tái cân bằng Ngân sách<br/>(Saving Plans & Budget Rebalance)"])
         UC8(["Xuất Báo cáo Tài chính Đa định dạng<br/>(PDF chuẩn A4, Excel, CSV)"])
         UC9(["Sinh giao dịch định kỳ & Lưu nhật ký<br/>(process_recurring + ScheduledJobLog)"])

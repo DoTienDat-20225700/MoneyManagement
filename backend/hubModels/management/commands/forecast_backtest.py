@@ -7,12 +7,13 @@ Thực hiện đánh giá thực nghiệm (backtest) toàn diện thuật toán 
    (b) Chi tiêu có xu hướng tăng (Upward Trend)
    (c) Chi tiêu thất thường có outlier (Volatile with Outliers)
    Kèm kịch bản 4 tùy chọn nếu truyền --real-csv.
-2. Thiết kế kiểm thử bóc tách 5 nhánh (Ablation Study):
+2. Thiết kế kiểm thử bóc tách 6 nhánh (Ablation Study):
    - Nhánh A: estimator='mean', winsorize=False (Baseline hiện tại)
    - Nhánh B: estimator='mean', winsorize=True
    - Nhánh C: estimator='ewma', winsorize=False
    - Nhánh D: estimator='ewma', winsorize=True (alpha cố định 0.2)
    - Nhánh E: estimator='ewma_adaptive', winsorize=True (mean hoặc alpha chọn từ quá khứ)
+   - Nhánh F: trung bình theo thứ trong tuần, winsorize=True (baseline mùa vụ, chỉ dùng để đối sánh)
 3. Rolling-origin backtest:
    - Chiều dài chuỗi 365 ngày, lịch sử 60 ngày, đường chân trời 30 ngày, bước nhảy 7 ngày (~40 mốc/chuỗi).
    - Tuyệt đối không rò rỉ thông tin tương lai.
@@ -42,7 +43,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from hubModels.services.forecasting import (FixedEvent, simulate_cashflow, ADAPTIVE_ALPHA_GRID,
-                                           ADAPTIVE_MIN_HISTORY_DAYS, ADAPTIVE_WARMUP_DAYS)
+                                           ADAPTIVE_MIN_HISTORY_DAYS, ADAPTIVE_WARMUP_DAYS, _winsorized_values)
 
 
 def normalize_daily_spend(
@@ -117,6 +118,24 @@ def normalize_daily_spend(
     return daily, stats
 
 
+def weekday_mean_shift(daily_history, origin, horizon):
+    """Balance change per future step when the flat mean is replaced by each weekday's own mean."""
+    first = next((i for i, (_, amount) in enumerate(daily_history) if amount > 0), None)
+    if first is None:
+        return [Decimal('0')] * (horizon + 1)
+    active = daily_history[first:]
+    values = _winsorized_values([amount for _, amount in active])
+    overall = sum(values) / len(values)
+    groups: Dict[int, List[Decimal]] = {}
+    for (day, _), value in zip(active, values):
+        groups.setdefault(day.weekday(), []).append(value)
+    shift = [Decimal('0')]
+    for step in range(1, horizon + 1):
+        group = groups.get((origin + datetime.timedelta(days=step)).weekday(), [overall])
+        shift.append(shift[-1] + overall - sum(group) / len(group))
+    return shift
+
+
 def shortfall_metrics(predicted, actual, origin):
     """Classify future days 1..horizon; negative timing means an earlier predicted crossing."""
     predicted_date = next((p['date'] for p in predicted if p['date'] > origin and p['balance'] < 0), None)
@@ -169,7 +188,7 @@ def compute_bootstrap_ci(
 
 
 class Command(BaseCommand):
-    help = "Backtest 6 kịch bản, 5 nhánh A-E, seed development/test tách biệt, bootstrap và phát hiện thiếu hụt."
+    help = "Backtest 6 kịch bản, 6 nhánh A-F, seed development/test tách biệt, bootstrap và phát hiện thiếu hụt."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -237,6 +256,7 @@ class Command(BaseCommand):
             ("arm_C", "ewma", False, Decimal("0.2"), "C: EWMA (Raw)"),
             ("arm_D", "ewma", True, Decimal("0.2"), "D: EWMA (Winsorized) - Fixed"),
             ("arm_E", "ewma_adaptive", True, Decimal("0.2"), "E: Adaptive Mean/EWMA (Winsorized)"),
+            ("arm_F", "weekday_mean", True, Decimal("0.2"), "F: Weekday Mean (Winsorized) - Baseline"),
         ]
 
         scenarios = ["stable_noise", "upward_trend", "volatile_outliers",
@@ -335,6 +355,7 @@ class Command(BaseCommand):
                 "scenario", "seed", "arm", "origin_date",
                 "MAE_daily", "RMSE_daily", "abs_err_end", "signed_err_end",
                 "selected_alpha", "selected_estimator", "alpha_fallback",
+                "cover_80", "cover_95", "cover_80_end", "cover_95_end",
                 *[f"{cohort}_{key}" for cohort in ('risk', 'stress')
                   for key in ('tp', 'fp', 'fn', 'tn', 'timing_days', 'lead_days', 'already_negative')]
             ]
@@ -412,6 +433,8 @@ class Command(BaseCommand):
             ("arm_D", "arm_C", "D vs C (Effect of Winsorize with EWMA)"),
             ("arm_E", "arm_A", "E vs A (Adaptive vs Mean)"),
             ("arm_E", "arm_D", "E vs D (Adaptive vs Fixed EWMA)"),
+            ("arm_F", "arm_A", "F vs A (Weekday Mean vs Mean)"),
+            ("arm_D", "arm_F", "D vs F (Proposed vs Weekday Mean)"),
         ]
 
         for sc in scenarios:
@@ -550,6 +573,18 @@ class Command(BaseCommand):
             writer = csv.DictWriter(stream, fieldnames=list(self.risk_rows[0]))
             writer.writeheader()
             writer.writerows(self.risk_rows)
+        self.coverage_rows = []
+        for sc in scenarios:
+            for arm_code, *_ in arms:
+                subset = [p for p in points_rows if p['scenario'] == sc and p['arm'] == arm_code and p['cover_95'] != '']
+                if subset:
+                    self.coverage_rows.append(dict(scenario=sc, arm=arm_code, n_windows=len(subset), **{
+                        key: round(sum(p[key] for p in subset) / len(subset), 4)
+                        for key in ('cover_80', 'cover_80_end', 'cover_95', 'cover_95_end')}))
+        with open(os.path.join(output_dir, 'forecast_backtest_coverage_v2.csv'), 'w', newline='', encoding='utf-8') as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(self.coverage_rows[0]))
+            writer.writeheader()
+            writer.writerows(self.coverage_rows)
         protocol = dict(split=self.evaluation_split, seeds=self.seed_ids,
                         development_seeds=list(range(1000, 1010)), test_seeds=list(range(30)),
                         alpha_grid=[str(a) for a in ADAPTIVE_ALPHA_GRID] + ['mean'],
@@ -750,6 +785,7 @@ class Command(BaseCommand):
             scheduled_events.extend(item['fixed_events'])
 
         # 3. Chạy thuật toán mô phỏng (tất cả các nhánh đều đi qua simulate_cashflow)
+        weekday = estimator == 'weekday_mean'
         forecast_res = simulate_cashflow(
             current_balance=current_balance,
             events=scheduled_events,
@@ -757,18 +793,23 @@ class Command(BaseCommand):
             today=origin_date,
             days=horizon,
             alpha=alpha,
-            estimator=estimator,
+            estimator='mean' if weekday else estimator,
             winsorize=winsorize,
         )
+        weekday_shift = weekday_mean_shift(daily_history, origin_date, horizon) if weekday else None
 
         # 4. Đo sai số so với ground truth của chuỗi tương lai
         daily_errors = []
+        covered = {80: [], 95: []}
         for step in range(1, horizon + 1):
             future_actual = sim_data[origin_idx + step]
             actual_bal = future_actual['balance']
-            projected_bal = forecast_res.daily_timeline[step]['balance']
-            err = float(projected_bal - actual_bal)
-            daily_errors.append(err)
+            point = forecast_res.daily_timeline[step]
+            if weekday:
+                point['balance'] += weekday_shift[step]
+            daily_errors.append(float(point['balance'] - actual_bal))
+            for level in (80, 95):
+                covered[level].append(int(point[f'lower_{level}'] <= actual_bal <= point[f'upper_{level}']))
 
         mae_daily = sum(abs(e) for e in daily_errors) / len(daily_errors)
         rmse_daily = math.sqrt(sum(e ** 2 for e in daily_errors) / len(daily_errors))
@@ -795,6 +836,9 @@ class Command(BaseCommand):
             "selected_alpha": str(forecast_res.selected_alpha) if forecast_res.selected_alpha is not None else '',
             "selected_estimator": forecast_res.selected_estimator or estimator,
             "alpha_fallback": forecast_res.alpha_fallback,
+            # F has no interval of its own: leave coverage empty.
+            **{f'cover_{level}': '' if weekday else sum(hits) / len(hits) for level, hits in covered.items()},
+            **{f'cover_{level}_end': '' if weekday else hits[-1] for level, hits in covered.items()},
             **risks,
         }
 
@@ -856,12 +900,13 @@ class Command(BaseCommand):
             f.write("  Các cửa sổ chồng lấn có phụ thuộc thời gian. CI phản ánh biến thiên giữa các chuỗi seed trong thiết kế này, không coi các cửa sổ là quan sát độc lập và không đại diện trực tiếp cho quần thể người dùng thực. Với dưới 2 seed, CI suy biến không đủ để kết luận ý nghĩa thống kê.\n")
             f.write(f"- **Tách dữ liệu:** seed phát triển 1000–1009; seed kiểm tra 0–29 (lần chạy này: {getattr(self, 'seed_ids', list(range(num_seeds)))}). Chốt cấu hình trên development trước khi chạy test; không chọn lại cấu hình từ kết quả test. Alpha mỗi origin chỉ chọn từ lịch sử đến origin.\n")
             f.write(f"- **Chính sách thích nghi:** lưới {list(map(str, ADAPTIVE_ALPHA_GRID))} + mean; tối thiểu {ADAPTIVE_MIN_HISTORY_DAYS} ngày; warm-up {ADAPTIVE_WARMUP_DAYS} ngày; MAE một bước trên mục tiêu thô; winsorize riêng từng fold. Warm-up được chọn bằng seed phát triển qua kiểm tra chuỗi tĩnh, không tối ưu theo seed kiểm tra. Lưới và ngưỡng tối thiểu được ấn định trước theo thiết kế.\n")
-            f.write("- **Năm nhánh thực nghiệm bóc tách (Ablation Arms):**\n")
+            f.write("- **Sáu nhánh thực nghiệm bóc tách (Ablation Arms):**\n")
             f.write("  - **Nhánh A (Baseline):** Ước lượng Trung bình trượt 60 ngày phẳng, không xử lý outlier (`estimator='mean', winsorize=False`).\n")
             f.write("  - **Nhánh B:** Ước lượng Trung bình trượt có xử lý Winsorization (`estimator='mean', winsorize=True`).\n")
             f.write("  - **Nhánh C:** Ước lượng EWMA không xử lý outlier (`estimator='ewma', winsorize=False, alpha=0.2`).\n")
             f.write("  - **Nhánh D (Cố định):** Ước lượng Winsorized EWMA (`estimator='ewma', winsorize=True, alpha=0.2`).\n")
-            f.write("  - **Nhánh E:** Mean/EWMA thích nghi + Winsorization; giữ mặc định ứng dụng là D.\n\n")
+            f.write("  - **Nhánh E:** Mean/EWMA thích nghi + Winsorization; giữ mặc định ứng dụng là D.\n")
+            f.write("  - **Nhánh F (Baseline mùa vụ):** Trung bình riêng cho từng thứ trong tuần trên chuỗi đã winsorize; chỉ dùng để đối sánh, không có trong ứng dụng.\n\n")
 
             f.write("## 2. Định Nghĩa Các Chỉ Số Sai Số\n\n")
             f.write("- **Quy ước origin:** Số dư tại origin là số dư cuối ngày; chỉ áp dụng sự kiện trong (origin, origin + horizon]. Step 0 bằng số dư quan sát và không được tính vào MAE_daily/RMSE_daily.\n")
@@ -903,7 +948,7 @@ class Command(BaseCommand):
             f.write("Cải thiện = (tham chiếu - nhánh đang xét) / tham chiếu × 100; giá trị âm nghĩa là nhánh đang xét có sai số cao hơn. A là baseline; B và C là các nhánh đối chiếu ablation. Kết luận dựa trên CI của hiệu nhánh đang xét - tham chiếu, không suy ra p-value. Bias_end là sai số có dấu nên không dùng dấu CI của Bias_end để kết luận tốt/kém.\n\n")
             summaries = {(r['scenario'], r['arm']): r for r in summary_rows}
             comparisons = {f'{candidate} vs {reference}': (f'arm_{candidate}', f'arm_{reference}')
-                           for candidate, reference in (('D', 'A'), ('D', 'B'), ('D', 'C'), ('E', 'A'), ('E', 'D'))}
+                           for candidate, reference in (('D', 'A'), ('D', 'B'), ('D', 'C'), ('E', 'A'), ('E', 'D'), ('F', 'A'), ('D', 'F'))}
             for p in paired_rows:
                 if p['metric'] not in ('MAE_daily', 'MAE_end', 'RMSE_daily'):
                     continue
@@ -971,3 +1016,11 @@ class Command(BaseCommand):
                     values = [row[key] if row[key] is not None else 'N/A'
                               for key in ('scenario', 'arm', 'cohort', 'tp', 'fp', 'fn', 'tn', 'precision', 'recall', 'timing_days', 'lead_days', 'timing_n', 'early', 'late', 'already_negative')]
                     f.write('| ' + ' | '.join(f'{value:.3f}' if isinstance(value, float) else str(value) for value in values) + ' |\n')
+            if getattr(self, 'coverage_rows', None):
+                f.write("\n## 8. Độ phủ của dải dự báo\n\n")
+                f.write("Tỷ lệ số dư mô phỏng nằm trong dải 80% và 95%, lấy trung bình step 1..30 và riêng step 30. Độ rộng dải là z·√(h·s² + h²·s_w²·c), với s là độ lệch chuẩn chi ngày thô, s_w là độ lệch chuẩn sau winsorize và c là tổng bình phương trọng số của bộ ước lượng. Công thức không có hệ số hiệu chỉnh theo dữ liệu; cách chọn s thô cho phần nhiễu tương lai được chốt trên seed phát triển.\n\n")
+                f.write("| Kịch bản | Nhánh | Số cửa sổ | Phủ 80% | Phủ 80% ngày 30 | Phủ 95% | Phủ 95% ngày 30 |\n")
+                f.write("|---|---|---:|---:|---:|---:|---:|\n")
+                for row in self.coverage_rows:
+                    f.write(f"| {row['scenario']} | {row['arm']} | {row['n_windows']} | " + ' | '.join(
+                        f"{row[key]:.1%}" for key in ('cover_80', 'cover_80_end', 'cover_95', 'cover_95_end')) + ' |\n')
