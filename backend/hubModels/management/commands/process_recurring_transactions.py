@@ -36,21 +36,24 @@ class Command(BaseCommand):
             finished_at = timezone.now()
             generated = result['generated_count']
             deactivated = result['deactivated_count']
+            failed = result['failed_count']
 
             ScheduledJobLog.record_job(
                 job_name='process_recurring_transactions',
-                status='SUCCESS',
+                status='FAILED' if failed else 'SUCCESS',
                 started_at=started_at,
                 finished_at=finished_at,
                 items_processed=generated,
-                details={'target_date': str(target_date), 'deactivated_schedules': deactivated},
+                details={'target_date': str(target_date), 'deactivated_schedules': deactivated,
+                         'failed_schedules': failed},
+                error_message=f'{failed} schedule(s) failed; see the server log.' if failed else '',
             )
 
-            self.stdout.write(
-                self.style.SUCCESS(
-                    f"Successfully generated {generated} transaction(s). Deactivated {deactivated} expired schedule(s)."
-                )
-            )
+            style = self.style.WARNING if failed else self.style.SUCCESS
+            self.stdout.write(style(
+                f"Generated {generated} transaction(s). Deactivated {deactivated} expired schedule(s). "
+                f"{failed} schedule(s) failed."
+            ))
         except Exception as e:
             finished_at = timezone.now()
             ScheduledJobLog.record_job(
@@ -62,3 +65,6 @@ class Command(BaseCommand):
                 error_message=str(e),
             )
             raise e
+
+        if failed:
+            raise CommandError(f'{failed} recurring schedule(s) failed.')

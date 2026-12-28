@@ -38,7 +38,8 @@ export const newTransactionFormSchema = z.object({
       if (val === undefined || val === null || val === "") return 1;
       const num = Number(val);
       return isNaN(num) || num <= 0 ? 1 : num;
-    }),
+    })
+    .refine((val) => val <= 1000, "err_recurrence_interval"),
   duration: z.enum(["DAYS", "WEEKS", "MONTHS", "YEARS"]).default("MONTHS"),
 });
 

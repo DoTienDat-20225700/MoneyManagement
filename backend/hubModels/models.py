@@ -317,9 +317,36 @@ class TransactionRecurrency(models.Model):
     duration = models.CharField(max_length=6, choices=DURATION_TYPES)
     end_date = models.DateTimeField(blank=True, null=True)
     active = models.BooleanField(default=True)
+    # Date of the last occurrence handled; the job never looks at or before it again.
+    generated_until = models.DateField(blank=True, null=True)
 
-    def trigger_async_instantiation(self):
-        pass
+    @classmethod
+    def parse_interval(cls, amount, duration):
+        try:
+            if isinstance(amount, bool):
+                raise ValueError
+            amount = int(amount)
+            if not 1 <= amount <= 1000:
+                raise ValueError
+        except (TypeError, ValueError):
+            raise ValidationError({'amount': 'Amount must be an integer from 1 to 1000.'})
+        if duration not in {choice[0] for choice in cls.DURATION_TYPES}:
+            raise ValidationError({'duration': 'Duration is invalid.'})
+        return amount, duration
+
+    def skip_covered_period(self):
+        """After a schedule edit, do not bill the week, month or year already billed."""
+        if self.generated_until is None:
+            return
+        # An earlier edit may have pushed the marker past today; start from today again.
+        covered = min(self.generated_until, timezone.localdate())
+        if self.duration == 'WEEKS':
+            covered += timedelta(days=6 - covered.weekday())
+        elif self.duration == 'MONTHS':
+            covered += relativedelta(day=31)
+        elif self.duration == 'YEARS':
+            covered += relativedelta(month=12, day=31)
+        self.generated_until = covered
 
     def get_amount(self):
         return self.amount
@@ -433,8 +460,10 @@ class Transaction(WalletBasedModel):
         # Query the current row first: a repeated delete on a stale instance
         # must not reverse the balance twice.
         with db_transaction.atomic():
+            # Same lock order as the recurring job and update_from_json: schedule, then transaction, then wallet.
+            list(TransactionRecurrency.objects.select_for_update().filter(transaction_id=self.pk))
             try:
-                current = Transaction.objects.select_related('wallet').get(pk=self.pk)
+                current = Transaction.objects.select_for_update(of=('self',)).select_related('wallet').get(pk=self.pk)
             except Transaction.DoesNotExist:
                 return super().delete(**kwargs)
 
@@ -494,19 +523,7 @@ class Transaction(WalletBasedModel):
             recurrent = data.get('recurrent', data.get('recurring', False))
             transaction.recurrent = Transaction._parse_boolean(recurrent, 'recurrent')
             if transaction.recurrent:
-                raw_amount = data.get('amount')
-                duration = data.get('duration')
-                try:
-                    if isinstance(raw_amount, bool):
-                        raise ValueError
-                    amount = int(raw_amount)
-                    if amount <= 0:
-                        raise ValueError
-                except (TypeError, ValueError):
-                    raise ValidationError({'amount': 'Amount must be a positive integer.'})
-                valid_durations = {choice[0] for choice in TransactionRecurrency.DURATION_TYPES}
-                if duration not in valid_durations:
-                    raise ValidationError({'duration': 'Duration is invalid.'})
+                amount, duration = TransactionRecurrency.parse_interval(data.get('amount'), data.get('duration'))
 
             transaction.save(is_first_save=True)
 
@@ -528,6 +545,10 @@ class Transaction(WalletBasedModel):
             raise ValidationError('Transaction payload must be an object.')
 
         with db_transaction.atomic():
+            # The recurring job locks the schedule first, then its transaction.
+            # Taking them in the same order here avoids a deadlock.
+            list(TransactionRecurrency.objects.select_for_update(of=('self',)).filter(
+                transaction_id=transaction_pk, transaction__wallet__user=user))
             try:
                 transaction = cls.objects.select_for_update(of=('self',)).select_related('wallet').get(
                     pk=transaction_pk, wallet__user=user)
@@ -538,6 +559,8 @@ class Transaction(WalletBasedModel):
                 raise ValidationError('Không thể sửa riêng bút toán chuyển tiền.')
             original_wallet_id = transaction.wallet_id
             original_effect = transaction.wallet_effect()
+            original_schedule = transaction.recurrency and (
+                transaction.date, transaction.recurrency.amount, transaction.recurrency.duration)
 
             if 'wallet_id' in data or 'wallet' in data:
                 wallet_id = data.get('wallet_id', data.get('wallet'))
@@ -586,21 +609,10 @@ class Transaction(WalletBasedModel):
                         raw_amount = transaction.recurrency.amount
                     if duration is None:
                         duration = transaction.recurrency.duration
-                try:
-                    if isinstance(raw_amount, bool):
-                        raise ValueError
-                    amount = int(raw_amount)
-                    if amount <= 0:
-                        raise ValueError
-                except (TypeError, ValueError):
-                    raise ValidationError({'amount': 'Amount must be a positive integer.'})
-                valid_durations = {choice[0] for choice in TransactionRecurrency.DURATION_TYPES}
-                if duration not in valid_durations:
-                    raise ValidationError({'duration': 'Duration is invalid.'})
+                amount, duration = TransactionRecurrency.parse_interval(raw_amount, duration)
                 if transaction.recurrency:
                     transaction.recurrency.amount = amount
                     transaction.recurrency.duration = duration
-                    transaction.recurrency.save()
                 else:
                     recurrency = TransactionRecurrency.objects.create(
                         transaction=transaction,
@@ -609,6 +621,11 @@ class Transaction(WalletBasedModel):
                         active=True,
                     )
                     transaction.recurrency = recurrency
+
+            recurrency = transaction.recurrency
+            if recurrency and original_schedule != (transaction.date, recurrency.amount, recurrency.duration):
+                recurrency.skip_covered_period()
+                recurrency.save(update_fields=['amount', 'duration', 'generated_until'])
 
             # Acquire the affected wallet rows in a stable order before any
             # balance calculation.  This avoids stale read/modify/write

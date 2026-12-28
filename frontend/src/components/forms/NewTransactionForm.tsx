@@ -535,6 +535,8 @@ function NewTransactionForm({ isEdit = false }: NewTransactionFormProps = {}) {
                   onChange(Math.max(1, parseInt(e.target.value) || 1))
                 }
                 inputProps={{ min: 1 }}
+                error={!!errors.amount}
+                helperText={errors.amount ? t("err_recurrence_interval") : undefined}
               />
             )}
           />

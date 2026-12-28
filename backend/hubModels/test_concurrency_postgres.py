@@ -4,6 +4,7 @@ from decimal import Decimal
 import threading
 import time
 import unittest
+from unittest import mock
 
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -22,6 +23,7 @@ from hubModels.models import (
     TransferTransaction,
     Wallet,
 )
+from hubModels.recurring import process_due_recurring_transactions
 from hubAPI.views import TransactionAPIView
 from rest_framework.test import APIClient, APIRequestFactory, force_authenticate
 
@@ -42,6 +44,83 @@ class PostgresConcurrencyTestCase(TransactionTestCase):
 
     def setUp(self):
         self.factory = TransactionFactory()
+
+    def change_schedule_during_job(self, change):
+        """Run `change(tx, user)` while the job holds the schedule; both must succeed."""
+        user = self.factory.create_user()
+        user.get_wallet().set_balance(1000)
+        tx = Transaction.create_from_json({
+            'title': 'Rent', 'value': 10, 'date': '2026-01-05', 'type': 'EXPENSE',
+            'recurrent': True, 'amount': 1, 'duration': 'MONTHS'}, user.pk)
+        job_holds_schedule = threading.Event()
+        failures = []
+        original_save = Transaction.save
+
+        def slow_save(instance, *args, **kwargs):
+            if instance.base_transaction_id:
+                job_holds_schedule.set()
+                time.sleep(1)  # Give the edit time to take its first lock.
+            return original_save(instance, *args, **kwargs)
+
+        def run_change():
+            try:
+                job_holds_schedule.wait(timeout=5)
+                change(tx, user)
+            except Exception as error:
+                failures.append(error)
+            finally:
+                connection.close()
+
+        thread = threading.Thread(target=run_change)
+        thread.start()
+        with mock.patch.object(Transaction, 'save', slow_save):
+            result = process_due_recurring_transactions(datetime.date(2026, 2, 10))
+            thread.join(timeout=10)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(failures, [])
+        self.assertEqual((result['generated_count'], result['failed_count']), (1, 0))
+        return tx, user
+
+    def test_editing_a_schedule_while_the_job_runs_does_not_deadlock(self):
+        tx, _ = self.change_schedule_during_job(
+            lambda tx, user: Transaction.update_from_json(tx.pk, user, {'amount': 2}))
+        recurrency = Transaction.objects.get(pk=tx.pk).recurrency
+        self.assertEqual((recurrency.amount, recurrency.generated_until), (2, datetime.date(2026, 2, 28)))
+
+    def test_deleting_a_schedule_while_the_job_runs_does_not_deadlock(self):
+        tx, user = self.change_schedule_during_job(lambda tx, user: Transaction.objects.get(pk=tx.pk).delete())
+        self.assertFalse(Transaction.objects.filter(pk=tx.pk).exists())
+        # 1000 - 10 (the occurrence the job generated); the deleted transaction was refunded.
+        self.assertEqual(user.get_wallet().current_amount, 990)
+
+    def test_concurrent_deletes_refund_only_once(self):
+        user = self.factory.create_user()
+        user.get_wallet().set_balance(1000)
+        tx = Transaction.create_from_json({
+            'title': 'Lunch', 'value': 10, 'date': '2026-01-05', 'type': 'EXPENSE'}, user.pk)
+        barrier = threading.Barrier(2)
+        original_effect = Transaction.wallet_effect
+
+        def slow_effect(instance):
+            time.sleep(0.5)  # Both deletes have read the row by now, unless it is locked.
+            return original_effect(instance)
+
+        def delete():
+            try:
+                instance = Transaction.objects.get(pk=tx.pk)
+                barrier.wait(timeout=5)
+                instance.delete()
+            finally:
+                connection.close()
+
+        threads = [threading.Thread(target=delete) for _ in range(2)]
+        with mock.patch.object(Transaction, 'wallet_effect', slow_effect):
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+                self.assertFalse(thread.is_alive())
+        self.assertEqual(user.get_wallet().current_amount, 1000)
 
     def test_concurrent_invoice_retries_only_debit_once(self):
         user = self.factory.create_user()

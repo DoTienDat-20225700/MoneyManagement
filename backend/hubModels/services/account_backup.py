@@ -5,6 +5,7 @@ import uuid
 from django.core import serializers
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 
 from hubModels.models import (
@@ -54,6 +55,7 @@ def restore_account(user, payload):
     if not isinstance(records, list) or not records or len(records) > 50000:
         raise ValidationError('Bản sao lưu phải chứa từ 1 đến 50.000 bản ghi.')
     indexed = {}
+    unmarked_schedules = []
     for record in records:
         if not isinstance(record, dict) or record.get('model') not in MODEL_MAP:
             raise ValidationError(
@@ -71,6 +73,9 @@ def restore_account(user, payload):
             fields = {'invoice_fingerprint': '', **fields}
         if model is CreditCardDetails:
             fields = {'payment_wallet': None, **fields}
+        if model is TransactionRecurrency and 'generated_until' not in fields:
+            fields = {'generated_until': None, **fields}
+            unmarked_schedules.append(key)
         expected = {
             field.name for field in model._meta.fields if not field.primary_key}
         if set(fields) != expected:
@@ -166,6 +171,11 @@ def restore_account(user, payload):
         instance = restored[owner]
         setattr(instance, field.attname, restored[target].pk)
         instance.save_base(raw=True, update_fields=[field.name])
+    # Without a marker the job would bring back occurrences the user deleted.
+    TransactionRecurrency.objects.filter(pk__in=[restored[key].pk for key in unmarked_schedules]).update(
+        generated_until=Subquery(Transaction.objects.filter(
+            base_transaction=OuterRef('transaction'), date__lte=timezone.localdate(),
+        ).order_by('-date').values('date')[:1]))
     for instance in restored.values():
         if isinstance(instance, CategoryBudget) and instance.label.wallet_id != instance.wallet_id:
             raise ValidationError('Danh mục ngân sách không cùng ví.')

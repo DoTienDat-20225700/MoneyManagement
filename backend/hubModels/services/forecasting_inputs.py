@@ -14,13 +14,14 @@ and represent monetary amounts with Decimal.
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from itertools import islice
 from typing import List, Optional, Tuple
 
 from django.db.models import Sum
 from django.utils import timezone
 
 from hubModels.models import CreditCardDetails, DebtLoan, Transaction, Wallet, calculate_installment_schedule_data
-from hubModels.recurring import calculate_next_occurrence
+from hubModels.recurring import MAX_NEW_PER_RUN, occurrences_after
 
 
 VALID_SOURCES = {'RECURRING', 'DEBT', 'INSTALLMENT', 'CREDIT_CARD'}
@@ -88,7 +89,8 @@ def get_recurring_events(
     Business Rules:
     1. Only active recurrent schedules for the specified wallet with update_wallet=True are loaded.
        Schedules with update_wallet=False are ignored because they do not impact wallet balance.
-    2. Occurrences already generated as real Transaction rows are skipped to avoid double counting
+    2. Occurrences up to the schedule's generated_until marker, or already generated as real
+       Transaction rows, are skipped to avoid double counting
        against current_balance.
     3. Ungenerated occurrences rule:
        If an occurrence is due today or in the past (occ_date <= today) but has not yet been generated
@@ -126,7 +128,6 @@ def get_recurring_events(
         if rec.duration not in {'DAYS', 'WEEKS', 'MONTHS', 'YEARS'}:
             continue
 
-        base_date = tx.date
         end_date_limit = rec.end_date.date() if isinstance(rec.end_date, datetime) else rec.end_date
 
         generated_dates = {child.date for child in tx.transaction_set.all()}
@@ -138,10 +139,11 @@ def get_recurring_events(
         else:
             continue
 
-        step = 1
-        while True:
-            occ_date = calculate_next_occurrence(base_date, rec.amount, rec.duration, step)
-
+        # shortcut: at most one job run's worth of occurrences, so a schedule more than 1000 behind
+        # is under-forecast until the job has caught up.
+        for occ_date in islice(
+            occurrences_after(tx.date, rec.amount, rec.duration, rec.generated_until), MAX_NEW_PER_RUN,
+        ):
             # Respect recurrence end_date
             if end_date_limit and occ_date > end_date_limit:
                 break
@@ -152,9 +154,6 @@ def get_recurring_events(
 
             # Skip occurrences already materialized as real transactions
             if occ_date in generated_dates:
-                step += 1
-                if step > 1000:
-                    break
                 continue
 
             # Apply ungenerated occurrence rule:
@@ -172,10 +171,6 @@ def get_recurring_events(
                     source='RECURRING',
                     source_id=tx.id,
                 ))
-
-            step += 1
-            if step > 1000:
-                break
 
     return sorted(events, key=lambda e: (e.date, e.source_id))
 

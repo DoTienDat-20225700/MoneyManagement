@@ -4,6 +4,15 @@ test.describe('Giao dịch - Kịch bản An toàn (Transactions Safe)', () => {
   const TEST_TX_TITLE = 'Chi tiêu E2E Test Safe';
   const TEST_TX_AMOUNT = '75000';
 
+  test('Báo lỗi khi chu kỳ lặp lớn hơn 1000', async ({ safePage }) => {
+    await safePage.getByRole('button', { name: 'Thêm giao dịch' }).click();
+    const dialog = safePage.getByRole('dialog');
+    await dialog.getByRole('checkbox', { name: 'Giao dịch định kỳ' }).check();
+    await dialog.getByLabel('Chu kỳ lặp lại').fill('1001');
+    await dialog.getByRole('button', { name: 'Thêm giao dịch' }).click();
+    await expect(dialog.getByText('Chu kỳ phải từ 1 đến 1000.')).toBeVisible();
+  });
+
   test('Thêm giao dịch mới, tìm kiếm debounce và xoá dọn dẹp', async ({ safePage }) => {
     // 1. Thêm giao dịch mới từ Dashboard (safePage đã ở sẵn trang Tổng quan '/')
     await safePage.getByRole('button', { name: 'Thêm giao dịch' }).click();

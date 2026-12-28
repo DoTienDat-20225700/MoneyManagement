@@ -362,6 +362,7 @@ export const translations = {
     // Recurring Transactions
     recurring_transaction: "Giao dịch định kỳ",
     recurrence_interval: "Chu kỳ lặp lại",
+    err_recurrence_interval: "Chu kỳ phải từ 1 đến 1000.",
     recurrence_unit: "Đơn vị thời gian",
     every: "Mỗi",
     days: "Ngày",
@@ -927,6 +928,7 @@ export const translations = {
     // Recurring Transactions
     recurring_transaction: "Recurring Transaction",
     recurrence_interval: "Recurrence Interval",
+    err_recurrence_interval: "The interval must be from 1 to 1000.",
     recurrence_unit: "Time unit",
     every: "Every",
     days: "Days",
