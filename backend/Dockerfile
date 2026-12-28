@@ -2,6 +2,10 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+# One CPU thread per Tesseract process, so parallel uploads do not fight over cores.
+ENV OMP_THREAD_LIMIT=1
+# Return image buffers to the system at once; glibc otherwise keeps ~100 MB per Gunicorn thread.
+ENV MALLOC_MMAP_THRESHOLD_=1048576
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \

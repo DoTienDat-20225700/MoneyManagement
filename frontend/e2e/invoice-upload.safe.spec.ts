@@ -147,6 +147,11 @@ test.describe('Nạp hoá đơn tự động - Kịch bản An toàn (Invoice Up
       dialog.getByText(/Vui lòng chọn tệp PDF hoặc ảnh chụp biên lai/i)
     ).toBeVisible();
 
+    await dialog.locator('input[type="file"]').setInputFiles(Array.from({ length: 6 }, (_, index) => ({
+      name: `${index}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('receipt'),
+    })));
+    await expect(dialog.getByText('Mỗi lần chỉ được chọn tối đa 5 tệp.')).toBeVisible();
+
     await dialog.getByLabel('Đóng').click();
   });
   test('Lỗi đọc ảnh cho phép nhập tay rồi lưu đúng số tiền và ngày', async ({ safePage }) => {

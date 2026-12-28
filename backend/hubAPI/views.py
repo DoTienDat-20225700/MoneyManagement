@@ -1,8 +1,10 @@
 import os
 import json
 import hashlib
+import logging
 import datetime
 import tempfile
+import time
 import unicodedata
 from decimal import Decimal, InvalidOperation
 from django.core.exceptions import ValidationError
@@ -35,6 +37,7 @@ from hubModels.importer import InvoiceImporter, InvoiceProcessingException, pars
 from django.conf import settings
 from django.db import transaction as db_transaction
 
+logger = logging.getLogger(__name__)
 
 
 def _set_refresh_cookie(response, token):
@@ -306,8 +309,29 @@ class LabelAPIView(APIView):
         return custom_success_response("Label deleted with success!")
 
 
-ALLOWED_UPLOAD_EXTENSIONS = {'.pdf', '.png', '.jpg', '.jpeg', '.webp', '.heic', '.tiff', '.bmp'}
+ALLOWED_UPLOAD_EXTENSIONS = {'.pdf', '.png', '.jpg', '.jpeg', '.webp', '.tiff', '.bmp'}
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10 MB per file
+MAX_UPLOAD_FILES = 5
+OCR_REQUEST_BUDGET = 45  # Seconds shared by all files; nginx gives up after 60.
+
+
+def _upload_error(files_list):
+    if len(files_list) > MAX_UPLOAD_FILES:
+        return custom_user_error_response(f'Mỗi lần chỉ được tải lên tối đa {MAX_UPLOAD_FILES} tệp.', 400)
+    for uploaded_file in files_list:
+        _, ext = os.path.splitext(uploaded_file.name)
+        ext = ext.lower()
+        if not ext or ext not in ALLOWED_UPLOAD_EXTENSIONS:
+            return custom_user_error_response(
+                f"Định dạng tệp '{uploaded_file.name}' không được hỗ trợ. Vui lòng chỉ tải lên tệp PDF hoặc ảnh (PNG, JPG, WEBP).",
+                400
+            )
+        if uploaded_file.size > MAX_UPLOAD_SIZE:
+            return custom_user_error_response(
+                f"Tệp '{uploaded_file.name}' vượt quá dung lượng tối đa cho phép (10MB).",
+                400
+            )
+    return None
 
 
 def _save_uploaded_temp_file(uploaded_file, ext: str) -> str:
@@ -346,19 +370,9 @@ class ImportInvoicesAPIView(APIView):
         if not files_list:
             return custom_user_error_response("Vui lòng chọn ít nhất một tệp để tải lên.", 400)
 
-        for uploaded_file in files_list:
-            _, ext = os.path.splitext(uploaded_file.name)
-            ext = ext.lower()
-            if not ext or ext not in ALLOWED_UPLOAD_EXTENSIONS:
-                return custom_user_error_response(
-                    f"Định dạng tệp '{uploaded_file.name}' không được hỗ trợ. Vui lòng chỉ tải lên tệp PDF hoặc ảnh (PNG, JPG, WEBP).",
-                    400
-                )
-            if uploaded_file.size > MAX_UPLOAD_SIZE:
-                return custom_user_error_response(
-                    f"Tệp '{uploaded_file.name}' vượt quá dung lượng tối đa cho phép (10MB).",
-                    400
-                )
+        error = _upload_error(files_list)
+        if error:
+            return error
 
         institution = request.query_params.get('institution')
         update_wallet = request.query_params.get('updateWallet') in ['1', 'true', 'True', True]
@@ -420,17 +434,22 @@ class ImportInvoicesAPIView(APIView):
             except (ValueError, TypeError, ValidationError):
                 return custom_user_error_response('Mỗi hoá đơn cần tiêu đề, số tiền và ngày giao dịch hợp lệ.')
         else:
+            deadline = time.monotonic() + OCR_REQUEST_BUDGET
             for uploaded_file in files_list:
                 ext = os.path.splitext(uploaded_file.name)[1].lower()
                 file_path = _save_uploaded_temp_file(uploaded_file, ext)
                 try:
                     invoice = InvoiceImporter(
                         file_path, institution, allow_cloud=request.query_params.get('allow_cloud') == '1',
+                        deadline=deadline,
                     ).process_file()
                     if not invoice.get('value') or not invoice.get('date'):
                         return custom_user_error_response(InvoiceProcessingException.message)
                     invoice_data.append(invoice)
+                except InvoiceProcessingException:
+                    return custom_user_error_response(InvoiceProcessingException.message)
                 except Exception:
+                    logger.exception('Invoice import failed unexpectedly.')
                     return custom_user_error_response(InvoiceProcessingException.message)
                 finally:
                     if os.path.exists(file_path):
@@ -513,21 +532,12 @@ class ImportPreviewAPIView(APIView):
         if not files_list:
             return custom_user_error_response('Vui lòng chọn ít nhất một tệp để phân tích.', 400)
 
-        for uploaded_file in files_list:
-            _, ext = os.path.splitext(uploaded_file.name)
-            ext = ext.lower()
-            if not ext or ext not in ALLOWED_UPLOAD_EXTENSIONS:
-                return custom_user_error_response(
-                    f"Định dạng tệp '{uploaded_file.name}' không được hỗ trợ. Vui lòng chỉ tải lên tệp PDF hoặc ảnh (PNG, JPG, WEBP).",
-                    400
-                )
-            if uploaded_file.size > MAX_UPLOAD_SIZE:
-                return custom_user_error_response(
-                    f"Tệp '{uploaded_file.name}' vượt quá dung lượng tối đa cho phép (10MB).",
-                    400
-                )
+        error = _upload_error(files_list)
+        if error:
+            return error
 
         parsed_results = []
+        deadline = time.monotonic() + OCR_REQUEST_BUDGET
 
         for uploaded_file in files_list:
             _, ext = os.path.splitext(uploaded_file.name)
@@ -536,8 +546,13 @@ class ImportPreviewAPIView(APIView):
 
             try:
                 try:
-                    invoice_dict = InvoiceImporter(file_path, institution, allow_cloud=request.query_params.get('allow_cloud') == '1').process_file()
-                except Exception as e:
+                    invoice_dict = InvoiceImporter(
+                        file_path, institution, allow_cloud=request.query_params.get('allow_cloud') == '1',
+                        deadline=deadline,
+                    ).process_file()
+                except Exception as error:
+                    if not isinstance(error, InvoiceProcessingException):
+                        logger.exception('Invoice preview failed unexpectedly.')
                     invoice_dict = {'value': None, 'date': None, 'title': None}
 
                 val = invoice_dict.get('value')

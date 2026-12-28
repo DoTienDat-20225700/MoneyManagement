@@ -1,14 +1,18 @@
 import datetime
+import io
 import json
 import logging
 import math
 import os
 import re
+import threading
+import time
 from abc import abstractmethod, ABC
+from contextlib import contextmanager
 from typing import Dict, Optional, Iterator
 
 from pypdf import PdfReader
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageEnhance, ImageOps
 import pytesseract
 from django.conf import settings
 
@@ -22,6 +26,15 @@ except ImportError:
     HAS_OPENCV = False
 
 logger = logging.getLogger(__name__)
+
+MAX_OCR_PIXELS = 4_000_000  # Total, not per side: long screenshots must stay readable.
+MAX_DECODED_PIXELS = 20_000_000  # A small PNG can unpack to hundreds of MB.
+# One image at a time per worker process. entrypoint.sh runs a single worker, because two
+# large images at once run out of memory on 512 MB (Render free plan).
+OCR_SLOT = threading.BoundedSemaphore(1)
+OCR_PASS_TIMEOUT = 20  # Seconds; a phone-size image takes about 10 on 0.1 CPU (Render free plan).
+GEMINI_TIMEOUT = 15  # seconds per model
+GEMINI_MIN_TIMEOUT = 10  # The Gemini API rejects shorter deadlines.
 
 try:
     from google import genai
@@ -130,7 +143,9 @@ def parse_amount(val) -> float:
         return 0.0
 
 
-def extract_with_gemini(image_path: str, institution: Optional[str] = None) -> Optional[Dict]:
+def extract_with_gemini(
+    image_path: str, institution: Optional[str] = None, deadline: float = math.inf,
+) -> Optional[Dict]:
     """
     Sử dụng Gemini Vision API để bóc tách biên lai ảnh nếu đã cấu hình GEMINI_API_KEY.
     """
@@ -146,8 +161,12 @@ def extract_with_gemini(image_path: str, institution: Optional[str] = None) -> O
         return None
 
     try:
-        client = genai.Client(api_key=api_key, http_options={'timeout': 30_000})  # milliseconds
-        img = Image.open(image_path)
+        client = genai.Client(api_key=api_key)
+        with _ocr_slot(deadline):
+            buffer = io.BytesIO()
+            # The SDK would send a resized PIL image as a much larger PNG.
+            _load_image(image_path).save(buffer, 'JPEG', quality=90)
+        img = genai.types.Part.from_bytes(data=buffer.getvalue(), mime_type='image/jpeg')
 
         prompt = f"""Bạn là chuyên gia phân tích ảnh biên lai, hóa đơn chuyển khoản ngân hàng Việt Nam (Vietcombank, Techcombank, MB Bank, VietQR, MoMo, ZaloPay, BIDV, VPBank, Agribank, ACB, TPBank...).
 Ngân hàng được chọn: {institution or 'Chung / VietQR'}.
@@ -163,8 +182,15 @@ Nếu không tìm thấy trường nào, hãy đặt null. Luôn ưu tiên tìm 
         candidate_models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-pro-latest"]
         response = None
         for mod_name in candidate_models:
+            # Leave time for one local OCR pass if the cloud does not answer.
+            timeout = min(GEMINI_TIMEOUT, deadline - time.monotonic() - OCR_PASS_TIMEOUT)
+            if timeout < GEMINI_MIN_TIMEOUT:
+                break
             try:
-                response = client.models.generate_content(model=mod_name, contents=[img, prompt])
+                response = client.models.generate_content(
+                    model=mod_name, contents=[img, prompt],
+                    config={'http_options': {'timeout': int(timeout * 1000)}},  # milliseconds
+                )
                 if response and response.text:
                     break
             except Exception as model_err:
@@ -202,93 +228,107 @@ Nếu không tìm thấy trường nào, hãy đặt null. Luôn ưu tiên tìm 
         return None
 
 
-def get_ocr_passes(image_path: str) -> Iterator[str]:
+def _fit_scale(width: int, height: int, scale: float = 1.0) -> float:
+    """Largest scale up to `scale` that keeps the image within MAX_OCR_PIXELS."""
+    return min(scale, math.sqrt(MAX_OCR_PIXELS / (width * height)))
+
+
+@contextmanager
+def _ocr_slot(deadline: float):
+    timeout = min(max(0, deadline - time.monotonic()), threading.TIMEOUT_MAX)
+    if not OCR_SLOT.acquire(timeout=timeout):
+        raise TimeoutError('No free OCR slot before the deadline.')
+    try:
+        yield
+    finally:
+        OCR_SLOT.release()
+
+
+def _load_image(image_path: str) -> Image.Image:
+    """Upright RGB copy of the image, within MAX_OCR_PIXELS."""
+    with Image.open(image_path) as raw:
+        scale = _fit_scale(*raw.size)
+        size = [max(1, int(side * scale)) for side in raw.size]
+        if scale < 1:
+            raw.draft('RGB', size)  # Lets a large JPEG decode at a reduced size.
+        if raw.width * raw.height > MAX_DECODED_PIXELS:
+            raise ValueError(f'Image is too large: {raw.width}x{raw.height}')
+        image = raw if raw.mode == 'RGB' else raw.convert('RGB')  # Avoid a second full-size copy.
+        if scale < 1:
+            image = image.resize(size, Image.Resampling.LANCZOS)
+        return ImageOps.exif_transpose(image)
+
+
+def get_ocr_passes(image_path: str, deadline: float = math.inf) -> Iterator[str]:
     """
     Sinh lần lượt các pass OCR (lazy generator) để có thể dừng sớm ngay khi trích xuất đủ thông tin:
     - Giai đoạn 1: Phóng to mượt (LANCZOS) cho ảnh hẹp hơn 1500px
     - Giai đoạn 2: Ảnh gốc RGB
     - Giai đoạn 3: Grayscale tăng tương phản nhẹ
     - Giai đoạn 4 & 5: OpenCV CLAHE + Bilateral + Adaptive Thresholding
+    Dừng khi time.monotonic() tới `deadline`.
     """
+    def read(image) -> str:
+        timeout = min(OCR_PASS_TIMEOUT, deadline - time.monotonic())
+        if timeout <= 0:  # pytesseract treats 0 as "no limit".
+            return ''
+        try:
+            return pytesseract.image_to_string(image, lang='vie+eng', timeout=timeout)
+        except Exception as error:
+            logger.warning(f"OCR pass failed: {error}")
+            return ''
+
     try:
-        orig = Image.open(image_path)
-        if orig.mode != 'RGB':
-            orig = orig.convert('RGB')
-
-        # Pass 1: Upscaled LANCZOS (tới ~1000px cho ảnh nhỏ, x1.5 nếu < 1500px). Chạy trước vì
-        # ở cỡ gốc Tesseract dễ nhầm chữ số nhỏ (850.000 -> 580.000) mà vẫn đủ trường để dừng sớm.
-        w, h = orig.size
-        if w < 1500:
-            scale = max(2.0, min(4.0, 1000.0 / max(1, w))) if w < 800 else 1.5
-            up_img = orig.resize((int(w * scale), int(h * scale)), Image.Resampling.LANCZOS)
-            try:
-                t2 = pytesseract.image_to_string(up_img, lang='vie+eng')
-                if t2 and t2.strip():
-                    yield t2
-            except Exception:
-                pass
-
-        # Pass 2: Original RGB
-        try:
-            t1 = pytesseract.image_to_string(orig, lang='vie+eng')
-            if t1 and t1.strip():
-                yield t1
-        except Exception:
-            pass
-
-        # Pass 3: Grayscale
-        gray = orig.convert('L')
-        enhancer = ImageEnhance.Contrast(gray)
-        enhanced = enhancer.enhance(1.4)
-        try:
-            t3 = pytesseract.image_to_string(enhanced, lang='vie+eng')
-            if t3 and t3.strip():
-                yield t3
-        except Exception:
-            pass
-
-        # Pass 4 & 5: OpenCV CLAHE + Bilateral Denoising + Adaptive Thresholding (phục hồi ảnh mờ / low-contrast)
-        if HAS_OPENCV and cv2 is not None:
-            try:
-                cv_img = cv2.imread(image_path)
-                if cv_img is not None:
-                    gray_cv = cv2.cvtColor(cv_img, cv2.COLOR_BGR2GRAY)
-
-                    # CLAHE tăng tương phản cục bộ
-                    clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
-                    enhanced_cv = clahe.apply(gray_cv)
-
-                    # Bilateral filter khử nhiễu
-                    denoised_cv = cv2.bilateralFilter(enhanced_cv, d=7, sigmaColor=75, sigmaSpace=75)
-                    try:
-                        t4 = pytesseract.image_to_string(denoised_cv, lang='vie+eng')
-                        if t4 and t4.strip():
-                            yield t4
-                    except Exception:
-                        pass
-
-                    # Adaptive Gaussian Binarization
-                    thresh_cv = cv2.adaptiveThreshold(
-                        denoised_cv, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 17, 8
-                    )
-                    try:
-                        t5 = pytesseract.image_to_string(thresh_cv, lang='vie+eng')
-                        if t5 and t5.strip():
-                            yield t5
-                    except Exception:
-                        pass
-            except Exception as cv_err:
-                logger.debug(f"OpenCV pass exception: {cv_err}")
-
+        with _ocr_slot(deadline):
+            for image in _ocr_images(image_path):
+                text = read(image)
+                if text.strip():
+                    yield text
+                if time.monotonic() >= deadline:
+                    return
     except Exception as e:
         logger.error(f"Failed to prepare OCR passes: {e}")
 
 
+def _ocr_images(image_path: str) -> Iterator:
+    orig = _load_image(image_path)
+
+    # Pass 1: Upscaled LANCZOS (tới ~1000px cho ảnh nhỏ, x1.5 nếu < 1500px). Chạy trước vì
+    # ở cỡ gốc Tesseract dễ nhầm chữ số nhỏ (850.000 -> 580.000) mà vẫn đủ trường để dừng sớm.
+    w, h = orig.size
+    if w < 1500:
+        scale = max(2.0, min(4.0, 1000.0 / max(1, w))) if w < 800 else 1.5
+        scale = _fit_scale(w, h, scale)
+        if scale > 1:
+            yield orig.resize((int(w * scale), int(h * scale)), Image.Resampling.LANCZOS)
+
+    # Pass 2: Original RGB
+    yield orig
+
+    # Pass 3: Grayscale
+    gray = orig.convert('L')
+    yield ImageEnhance.Contrast(gray).enhance(1.4)
+
+    # Pass 4 & 5: OpenCV CLAHE + Bilateral Denoising + Adaptive Thresholding (phục hồi ảnh mờ / low-contrast)
+    if HAS_OPENCV:
+        # CLAHE tăng tương phản cục bộ
+        clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8, 8))
+        # Bilateral filter khử nhiễu
+        denoised_cv = cv2.bilateralFilter(clahe.apply(np.array(gray)), d=7, sigmaColor=75, sigmaSpace=75)
+        yield denoised_cv
+        # Adaptive Gaussian Binarization
+        yield cv2.adaptiveThreshold(
+            denoised_cv, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 17, 8
+        )
+
+
 class InvoiceProcessor(ABC):
-    def process_file(self, file_path, invoice_dict, institution=None, allow_cloud=False):
+    def process_file(self, file_path, invoice_dict, institution=None, allow_cloud=False, deadline=math.inf):
+        if time.monotonic() >= deadline:
+            raise InvoiceProcessingException()
         if is_image_file(file_path):
             # 1. Thử dùng Gemini Vision AI nếu có API Key
-            gemini_result = extract_with_gemini(file_path, institution=institution) if allow_cloud else None
+            gemini_result = extract_with_gemini(file_path, institution=institution, deadline=deadline) if allow_cloud else None
             if gemini_result and (gemini_result.get('value') or gemini_result.get('date')):
                 if gemini_result.get('value'):
                     invoice_dict['value'] = gemini_result.get('value')
@@ -302,7 +342,7 @@ class InvoiceProcessor(ABC):
                 best_candidate = None
                 best_score = -1
                 first_candidate = None
-                for ocr_text in get_ocr_passes(file_path):
+                for ocr_text in get_ocr_passes(file_path, deadline):
                     any_pass = True
                     candidate_dict = self.generate_dict(ocr_text, dict(invoice_dict))
                     if first_candidate is None:
@@ -334,6 +374,8 @@ class InvoiceProcessor(ABC):
                 file = PdfReader(file_path)
                 all_text = []
                 for page in file.pages:
+                    if time.monotonic() >= deadline:
+                        break
                     page_text = page.extract_text()
                     if page_text:
                         all_text.append(page_text)
@@ -500,7 +542,8 @@ class InvoiceImporter:
     Importer đa năng hỗ trợ cả tệp PDF hoá đơn và ảnh chụp màn hình biên lai chuyển khoản
     (VietQR, app ngân hàng, ví điện tử).
     """
-    def __init__(self, file_path, institution=None, allow_cloud=False):
+    def __init__(self, file_path, institution=None, allow_cloud=False, deadline=math.inf):
+        self.deadline = deadline
         self.allow_cloud = allow_cloud
         self.file_path = file_path
         self.institution = institution or 'Ngân hàng Việt Nam (Chung / VietQR)'
@@ -508,7 +551,8 @@ class InvoiceImporter:
         self.processor = VietnameseInvoiceProcessor
 
     def process_file(self):
-        result = self.processor().process_file(self.file_path, self.invoice_dict, institution=self.institution, allow_cloud=self.allow_cloud)
+        result = self.processor().process_file(self.file_path, self.invoice_dict, institution=self.institution, allow_cloud=self.allow_cloud,
+                                               deadline=self.deadline)
         # Nếu chưa trích xuất được tiêu đề cụ thể, đặt tiêu đề mặc định theo ngân hàng
         if not result.get('title'):
             if self.institution and self.institution != 'Ngân hàng Việt Nam (Chung / VietQR)':

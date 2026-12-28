@@ -96,7 +96,7 @@ function NewInvoiceForm() {
     const result = invoiceFilesSchema.safeParse(selectedFiles);
     if (!result.success) {
       const message = result.error.issues[0].message;
-      setFileError(t(message === "err_file_size" ? "err_file_size" : "err_file_type"));
+      setFileError(t(message === "err_file_count" || message === "err_file_size" ? message : "err_file_type"));
       return;
     }
     setFiles(selectedFiles);

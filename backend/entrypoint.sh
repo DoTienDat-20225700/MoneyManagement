@@ -15,5 +15,6 @@ fi
 
 PORT="${PORT:-8008}"
 echo "[MoneyManagement] Starting Gunicorn on port ${PORT}..."
-exec gunicorn hubSettings.wsgi:application --bind "0.0.0.0:${PORT}" --workers 2 --timeout 120
+# One worker: OCR_SLOT in importer.py limits image memory per process.
+exec gunicorn hubSettings.wsgi:application --bind "0.0.0.0:${PORT}" --workers 1 --threads 8 --timeout 120
 

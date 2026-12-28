@@ -392,7 +392,7 @@ class ProductReadinessTests(TestCase):
         from hubModels.importer import InvoiceImporter
         calls = []
 
-        def fake_passes(_path):
+        def fake_passes(_path, _deadline):
             calls.append('pass1')
             yield 'So tien: 250.000 VND Ngay: 04/12/2026'
             calls.append('pass2')
