@@ -35,7 +35,7 @@ from datetime import timedelta
 from hubModels.serializers import LabelSerializer
 from hubModels.importer import InvoiceImporter, InvoiceProcessingException, parse_date
 from django.conf import settings
-from django.db import transaction as db_transaction
+from django.db import IntegrityError, transaction as db_transaction
 
 logger = logging.getLogger(__name__)
 
@@ -615,8 +615,11 @@ def create_user(request):
         else:
             msg = str(e)
         return custom_user_error_response(msg, 400)
-    except Exception as e:
-        return custom_user_error_response("Email này đã được sử dụng hoặc thông tin không hợp lệ.", 400)
+    except IntegrityError:  # Another request took this email after the check above.
+        return custom_user_error_response("Email này đã được sử dụng.", 400)
+    except Exception:
+        logger.exception('User registration failed unexpectedly.')
+        return custom_server_error_response("Không thể tạo tài khoản lúc này. Vui lòng thử lại sau.")
 
 
 class SavingPlanAPIView(APIView):
@@ -632,7 +635,7 @@ class SavingPlanAPIView(APIView):
             except SavingPlan.DoesNotExist:
                 return custom_user_error_response("Không tìm thấy kế hoạch tiết kiệm.", 404)
 
-        plans = request_wallet(request).get_saving_plans()
+        plans = request_wallet(request).get_saving_plans().prefetch_related('contributions')
         status_filter = request.query_params.get('status')
         if status_filter:
             plans = [p for p in plans if p.get_status() == status_filter]
@@ -1061,8 +1064,8 @@ class BudgetCheckImpactAPIView(APIView):
         if date_raw:
             try:
                 target_date = Transaction._parse_date(date_raw)
-            except Exception:
-                target_date = timezone.localdate()
+            except ValidationError:
+                return custom_user_error_response("Ngày giao dịch không hợp lệ.", 400)
 
         year, month = cycle_month(target_date, user.monthly_cycle_start_day)
 
@@ -1177,6 +1180,7 @@ class BudgetRebalanceAPIView(APIView):
                 from_budget.save(update_fields=['amount', 'updated_at'])
                 to_budget.save(update_fields=['amount', 'updated_at'])
         except Exception:
+            logger.exception('Budget rebalance failed.')
             return custom_server_error_response(
                 "Đã có lỗi xảy ra trong quá trình xử lý tái cân bằng. Giao dịch đã được hoàn tác.", 500
             )
@@ -1364,26 +1368,17 @@ def get_transactions(request):
         return custom_user_error_response('limit and chart_type must be integers.', 400)
 
     if chart_type == 0:
-        transactions = transactions.order_by('-date', '-id')
+        transactions = transactions.select_related('label', 'recurrency').order_by('-date', '-id')
         if limit > 0:
             transactions = transactions[:limit]
         transactions_serialized = TransactionSerializer(transactions, many=True)
         return Response(transactions_serialized.data)
 
-    if chart_type == 1:
-        # CHART TYPE == 1: Bar chart grouping by dates
-        if not (start_date_str and end_date_str):
-            return custom_user_error_response('Date range is required for this chart.', 400)
-        grouped_transactions_list = transactions.expenses().group_by_dates().add_empty_dates(start_date, end_date)
-
-    elif chart_type == 2:
+    if chart_type == 2:
         # CHART TYPE == 2: Pie chart grouping by labels
-        grouped_transactions_list = transactions.expenses().group_by_labels()
+        return Response(transactions.expenses().group_by_labels())
 
-    else:
-        return custom_user_error_response('chart_type must be 0, 1, or 2.', 400)
-
-    return Response(grouped_transactions_list)
+    return custom_user_error_response('chart_type must be 0 or 2.', 400)
 
 
 class DebtAPIView(APIView):
@@ -1399,7 +1394,7 @@ class DebtAPIView(APIView):
             except DebtLoan.DoesNotExist:
                 return custom_user_error_response("Không tìm thấy hợp đồng nợ.", 404)
 
-        debts = request_wallet(request).get_debts()
+        debts = request_wallet(request).get_debts().prefetch_related('payments')
         type_filter = request.query_params.get('type')
         if type_filter:
             debts = debts.filter(type=type_filter)

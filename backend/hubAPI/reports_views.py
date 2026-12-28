@@ -3,6 +3,7 @@ from .utils import request_wallet
 from hubModels.cycles import cycle_bounds, cycle_month, current_cycle
 import csv
 import os
+from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO, StringIO
@@ -95,6 +96,8 @@ def _parse_report_filters(request, wallet: Wallet, user: HubUser, *, default_to_
             return None, custom_user_error_response("Dates must use YYYY-MM-DD format.", 400)
         if start_date > end_date:
             return None, custom_user_error_response("start_date must not be after end_date.", 400)
+        if start_date.year < 2000 or end_date.year > 2100:
+            return None, custom_user_error_response("Dates must be between 2000 and 2100.", 400)
 
     label_id = None
     if label_id_param:
@@ -264,13 +267,17 @@ class ReportSummaryAPIView(APIView):
 
         trend_txs = wallet.transactions.filter(is_transfer=False, date__gte=trend_start, date__lte=end_date)
         
+        month_totals = defaultdict(Decimal)
+        for row in trend_txs.order_by().values('date', 'type').annotate(total=Sum('value')):
+            month_totals[cycle_month(row['date'], user.monthly_cycle_start_day), row['type']] += row['total']
+
         # Build month by month sequence
         monthly_trends = []
         cur_year, cur_month = trend_start.year, trend_start.month
         end_cycle = cycle_month(end_date, user.monthly_cycle_start_day)
         while (cur_year, cur_month) <= end_cycle:
-            m_income = trend_txs.filter(date__range=cycle_bounds(cur_year, cur_month, user.monthly_cycle_start_day), type='EARNING').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
-            m_expense = trend_txs.filter(date__range=cycle_bounds(cur_year, cur_month, user.monthly_cycle_start_day), type='EXPENSE').aggregate(total=Sum('value'))['total'] or Decimal('0.00')
+            m_income = month_totals[(cur_year, cur_month), 'EARNING']
+            m_expense = month_totals[(cur_year, cur_month), 'EXPENSE']
             monthly_trends.append({
                 'month': cur_month,
                 'year': cur_year,

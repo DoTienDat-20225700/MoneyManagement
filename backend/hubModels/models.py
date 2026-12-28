@@ -52,6 +52,8 @@ class HubUser(AbstractBaseUser, PermissionsMixin):
             validate_email(email)
         except ValidationError:
             raise ValidationError({'email': 'Địa chỉ email không hợp lệ.'})
+        if len(email) > 254:
+            raise ValidationError({'email': 'Địa chỉ email không hợp lệ.'})
 
         if HubUser.objects.filter(email__iexact=email).exists():
             raise ValidationError({'email': 'Email này đã được sử dụng.'})
@@ -62,6 +64,8 @@ class HubUser(AbstractBaseUser, PermissionsMixin):
 
         first_name = str(data.get("firstName") or "").strip()
         last_name = str(data.get("lastName") or "").strip()
+        if len(first_name) > 30 or len(last_name) > 30:
+            raise ValidationError({'name': 'Họ và tên, mỗi phần không được vượt quá 30 ký tự.'})
 
         from django.contrib.auth.password_validation import validate_password
         if len(password) > 128:
@@ -597,11 +601,14 @@ class Transaction(WalletBasedModel):
                         transaction.label = CustomLabel.objects.get(pk=label_id, wallet=transaction.wallet)
                     except (CustomLabel.DoesNotExist, TypeError, ValueError):
                         raise ValidationError({'label': 'Label does not belong to this wallet.'})
+            elif transaction.wallet_id != original_wallet_id:
+                transaction.label = None  # Labels belong to one wallet.
 
             if 'recurrent' in data:
                 transaction.recurrent = cls._parse_boolean(data['recurrent'], 'recurrent')
 
-            if transaction.recurrent and ('amount' in data or 'duration' in data):
+            starts_schedule = 'recurrent' in data and not transaction.recurrency
+            if transaction.recurrent and (starts_schedule or 'amount' in data or 'duration' in data):
                 raw_amount = data.get('amount')
                 duration = data.get('duration')
                 if transaction.recurrency:
@@ -812,8 +819,8 @@ class SavingPlan(WalletBasedModel):
         return plan
 
     def get_amount_saved(self) -> Decimal:
-        total = self.contributions.aggregate(total=Sum('amount'))['total']
-        return total if total is not None else Decimal('0.00')
+        # Summed in Python so that lists can prefetch the contributions.
+        return sum((c.amount for c in self.contributions.all()), Decimal('0.00'))
 
     def get_remaining_amount(self) -> Decimal:
         saved = self.get_amount_saved()
@@ -856,7 +863,7 @@ class SavingPlan(WalletBasedModel):
                 'days_remaining': None,
             }
 
-        contribs = list(self.contributions.order_by('date', 'created_at'))
+        contribs = sorted(self.contributions.all(), key=lambda c: (c.date, c.created_at))
         if not contribs:
             return {
                 'status': 'active',
@@ -1261,8 +1268,8 @@ class DebtLoan(WalletBasedModel):
     def get_total_paid(self) -> Decimal:
         if not self.pk:
             return Decimal('0.00')
-        total = self.payments.aggregate(t=Sum('amount'))['t']
-        return total or Decimal('0.00')
+        # Summed in Python so that lists can prefetch the payments.
+        return sum((p.amount for p in self.payments.all()), Decimal('0.00'))
 
     def get_remaining_amount(self) -> Decimal:
         paid = self.get_total_paid()

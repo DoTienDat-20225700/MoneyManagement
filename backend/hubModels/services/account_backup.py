@@ -182,8 +182,6 @@ def restore_account(user, payload):
         if isinstance(instance, Transaction):
             if instance.label_id and instance.label.wallet_id != instance.wallet_id:
                 raise ValidationError('Danh mục giao dịch không cùng ví.')
-            if instance.base_transaction_id and instance.base_transaction.wallet_id != instance.wallet_id:
-                raise ValidationError('Giao dịch định kỳ không cùng ví.')
             if instance.recurrency_id and instance.recurrency.transaction_id != instance.pk:
                 raise ValidationError('Lịch định kỳ không khớp giao dịch gốc.')
     return {'wallets_restored': sum(model is Wallet for model, _ in restored),
