@@ -295,3 +295,16 @@ EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=False, cast=lambda value: parse_
 EMAIL_TIMEOUT = 10
 EMAIL_FILE_PATH = config('EMAIL_FILE_PATH', default='')
 DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='MoneyManager <noreply@localhost>')
+
+# Django prints nothing for a 500 when DEBUG is off. Send every logger to stderr, which Render keeps.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'default': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'}},
+    'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'default'}},
+    'root': {'handlers': ['console'], 'level': 'WARNING'},
+    'loggers': {
+        'django': {'handlers': []},  # Drop Django's own handlers so nothing is printed twice.
+        'django.request': {'level': 'ERROR'},  # Skip 4xx, such as each expired login.
+    },
+}

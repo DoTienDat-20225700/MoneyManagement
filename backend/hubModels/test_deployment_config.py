@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import runpy
 import subprocess
+import sys
 import tempfile
 from unittest import TestCase
 from unittest.mock import patch
@@ -40,6 +41,29 @@ class BooleanEnvironmentTestCase(TestCase):
         settings = self.load_settings()
         self.assertIs(settings['DEBUG'], False)
         self.assertIs(settings['SIMPLE_JWT']['AUTH_COOKIE_SECURE'], True)
+
+    def test_server_errors_are_logged_once_and_client_errors_are_not(self):
+        script = """
+import django
+django.setup()
+from django.test import Client
+from unittest.mock import patch
+client = Client(raise_request_exception=False, headers={'host': 'localhost'})
+assert client.get('/missing/').status_code == 404
+with patch('django.core.handlers.base.BaseHandler.resolve_request', side_effect=RuntimeError('boom')):
+    assert client.get('/api/').status_code == 500
+"""
+        for debug in ('true', 'false'):
+            with self.subTest(debug=debug):
+                result = subprocess.run(
+                    [sys.executable, '-c', script], cwd=Path(__file__).resolve().parents[1],
+                    env={**os.environ, 'SECRET_KEY': 'isolated-settings-test-key', 'DEBUG': debug,
+                         'ALLOWED_HOSTS': 'localhost', 'DJANGO_SETTINGS_MODULE': 'hubSettings.settings'},
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stderr.count('RuntimeError: boom'), 1, result.stderr)
+                self.assertIn('ERROR django.request: Internal Server Error: /api/', result.stderr)
+                self.assertNotIn('Not Found', result.stderr)
 
     def test_debug_and_secure_cookie_can_be_set_explicitly(self):
         settings = self.load_settings(DEBUG='yes')
