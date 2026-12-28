@@ -1938,7 +1938,7 @@ class BoundaryAndValidationTestCase(TestCase):
         self.assertEqual(res3.status_code, 400)
 
     def test_nonexistent_resource_endpoints_return_404(self):
-        self.assertEqual(self.client.get('/api/budget/999999').status_code, 404)
+        self.assertEqual(self.client.get('/api/budgets/999999').status_code, 404)
         self.assertEqual(self.client.delete('/api/transaction/999999').status_code, 404)
         self.assertEqual(self.client.get('/api/savingplan/999999').status_code, 404)
         self.assertEqual(self.client.delete('/api/labels/999999').status_code, 404)

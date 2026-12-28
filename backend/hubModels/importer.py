@@ -560,7 +560,3 @@ class InvoiceImporter:
             else:
                 result['title'] = "Giao dịch chuyển khoản"
         return result
-
-
-# Alias để giữ tương thích ngược
-PDFInvoiceImporter = InvoiceImporter

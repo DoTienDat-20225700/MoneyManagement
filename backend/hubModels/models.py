@@ -3,10 +3,9 @@ import re
 from django.core.exceptions import ValidationError
 from django.db import models, transaction as db_transaction
 from django.db.models import QuerySet, Sum
-from django.core.mail import send_mail
 from django.contrib.auth.models import PermissionsMixin
 from django.contrib.auth.base_user import AbstractBaseUser
-from .managers import HubUserManager, TransactionsManager, TransactionsQueryset
+from .managers import HubUserManager, TransactionsManager
 
 from datetime import date, datetime, timedelta
 import math
@@ -123,12 +122,6 @@ class HubUser(AbstractBaseUser, PermissionsMixin):
         """
         return self.first_name
 
-    def email_user(self, subject, message, from_email=None, **kwargs):
-        """
-        Sends an email to this User.
-        """
-        send_mail(subject, message, from_email, [self.email], **kwargs)
-
 
 class PasswordResetRateLimit(models.Model):
     # HMAC keys avoid storing email addresses or IPs in the throttle table.
@@ -198,18 +191,6 @@ class Wallet(models.Model):
     def get_current_amount(self):
         return self.current_amount
 
-    def get_transactions(self) -> TransactionsQueryset:
-        """
-        Return a QuerySet of all non-recurrent Transactions related to a Wallet
-        """
-        return self.transactions.filter(recurrent=False)
-
-    def get_expenses(self) -> TransactionsQueryset:
-        """
-        Return a QuerySet of all non-recurrent Transactions related to a Wallet
-        """
-        return self.get_transactions().expenses()
-
     def get_monthly_earnings(self):
         """
         Returns the monthly earnings value of a user's Wallet
@@ -231,14 +212,6 @@ class Wallet(models.Model):
 
     def get_labels(self) -> QuerySet['CustomLabel']:
         return self.labels.all()
-
-    def get_category_budgets(self, month=None, year=None):
-        qs = self.category_budgets.all()
-        if year is not None:
-            qs = qs.filter(year=year)
-        if month is not None:
-            qs = qs.filter(month=month)
-        return qs
 
     def get_debts(self):
         return self.debts.all()
@@ -690,9 +663,6 @@ class Transaction(WalletBasedModel):
 
         transaction.save(is_first_save=True)
         return transaction
-
-    def is_recurrent(self):
-        return self.recurrent
 
     def get_label(self):
         return self.label
