@@ -11,7 +11,8 @@ python3 manage.py migrate
 
 Migration 0021 thêm ngày bắt đầu chu kỳ cho tài khoản, mặc định ngày 1. Migration
 0022 thêm cờ nhận diện bút toán chuyển tiền và phí chuyển. Hai migration chỉ thêm
-trường, không xóa dữ liệu hoặc tự điều chỉnh số dư đang có.
+trường, không xóa dữ liệu hoặc tự điều chỉnh số dư đang có. Migration 0024 thêm mốc
+`generated_until` cho lịch định kỳ, để khoản phát sinh đã bị xóa không được tạo lại.
 
 ## Hành vi và hợp đồng API
 
@@ -111,6 +112,9 @@ có cửa sổ bảo trì; các lệnh trên không ghi đè database đang dùn
 
 ## OCR và dự báo
 
+- Mỗi lần nhập tối đa 5 tệp, mỗi tệp tối đa 10 MB, dùng chung 45 giây xử lý. Tệp chưa kịp
+  đọc trả về trường trống để người dùng tự điền. Máy chủ đọc từng ảnh một, nên Gunicorn
+  chỉ chạy một worker; tăng số worker sẽ tăng bộ nhớ cần dùng.
 - Form nhập hoá đơn có ô đồng ý gửi ảnh tới Google Gemini, mặc định tắt. Ảnh chỉ
   được gửi khi người dùng đánh dấu ô này và máy chủ đã cấu hình dịch vụ, với OCR
   nội bộ làm phương án dự phòng. Nếu không đánh dấu, ảnh chỉ được đọc bằng OCR nội bộ. Tệp PDF được

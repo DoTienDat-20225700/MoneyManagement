@@ -8,7 +8,7 @@
 >
 > **Đơn vị:** Đại học Bách Khoa Hà Nội (HUST)
 >
-> **Ngày cập nhật** 26/12/2026
+> **Ngày cập nhật** 29/12/2026
 >
 > **Phạm vi** Giao diện nền sáng của MoneyManager, kiểm thử cục bộ và ảnh minh họa từ dữ liệu kiểm thử.
 >
@@ -97,7 +97,7 @@ Trang Cài đặt hỗ trợ thông tin cá nhân, ngôn ngữ, danh mục và n
 
 ## 4. Kết quả nghiên cứu và giới hạn
 
-Hai bộ đánh giá được chạy lại ngày 26/12/2026 trên dữ liệu mô phỏng và biên lai sinh bằng mã.
+Bộ đánh giá dự báo được chạy ngày 26/12/2026 trên dữ liệu mô phỏng. Bộ đánh giá biên lai sinh bằng mã được chạy lại ngày 29/12/2026.
 
 ### 4.1. Dự báo dòng tiền
 
@@ -127,21 +127,21 @@ Bộ 24 mẫu được sinh bằng mã, mô phỏng sáu ngân hàng/ví với b
 | Đúng số tiền | 24/24 | 24/24 |
 | Đúng ngày | 24/24 | 24/24 |
 | Khớp cả số tiền và ngày | 24/24 | 24/24 |
-| Độ trễ trung bình | 465,1 ms/mẫu | 417,2 ms/mẫu |
+| Độ trễ trung bình | 530,4 ms/mẫu | 479,9 ms/mẫu |
 | Đúng ngày trên ảnh thu nhỏ | 6/6 | 6/6 |
 
-Phép đo dùng Python 3.12, với Tesseract 5.5.1 trên macOS và 5.5.0 trong container dựng từ Dockerfile của backend. Bước phóng to ảnh nhỏ được đưa lên trước sau khi phát hiện lỗi đọc 850.000 thành 580.000, nên kết quả này là kiểm tra hồi quy trên cùng kiểu ảnh sinh. Cần thêm ảnh chụp độc lập để đo độ chính xác ngoài bộ mẫu sinh. Giao diện cho phép sửa tiêu đề, số tiền, ngày và xác nhận trước khi lưu cả lô.
+Phép đo dùng Python 3.12, với Tesseract 5.5.1 trên macOS và 5.5.0 trong container dựng từ Dockerfile của backend. Độ trễ đo trên máy cá nhân đang chạy ứng dụng khác nên dao động giữa các lần đo. Mỗi yêu cầu nhận tối đa 5 tệp và có 45 giây xử lý; máy chủ đọc từng ảnh một để giới hạn bộ nhớ. Bước phóng to ảnh nhỏ được đưa lên trước sau khi phát hiện lỗi đọc 850.000 thành 580.000, nên kết quả này là kiểm tra hồi quy trên cùng kiểu ảnh sinh. Cần thêm ảnh chụp độc lập để đo độ chính xác ngoài bộ mẫu sinh. Giao diện cho phép sửa tiêu đề, số tiền, ngày và xác nhận trước khi lưu cả lô.
 
-## 5. Kiểm chứng cục bộ ngày 26/12/2026
+## 5. Kiểm chứng cục bộ ngày 29/12/2026
 
 | Kiểm tra | Kết quả |
 |---|---|
 | Migration check | Không có thay đổi model thiếu migration |
-| Backend SQLite | 321 ca được thu thập, 308 đạt và 13 bỏ qua |
-| Backend PostgreSQL 15 | 321 ca được thu thập, 320 đạt và 1 bỏ qua |
+| Backend SQLite | 368 ca được thu thập, 352 đạt và 16 bỏ qua |
+| Backend PostgreSQL 15 | 368 ca được thu thập, 367 đạt và 1 bỏ qua |
 | TypeScript E2E, ESLint và production build | Đạt |
 | Kiểm tra khả năng truy cập tự động | 19/19 ca Node.js, 61/61 cặp màu bắt buộc và 5/5 ca axe-core |
-| Playwright toàn bộ | 61/61 đạt, gồm 46 ca chức năng hoặc hợp đồng, 5 ca axe-core và 10 ca chụp ảnh |
+| Playwright toàn bộ | 62/62 đạt, gồm 47 ca chức năng hoặc hợp đồng, 5 ca axe-core và 10 ca chụp ảnh. Một ca dự báo lỗi ở lượt đầu do thời điểm vẽ lại biểu đồ; nhóm này đạt khi chạy lại sau khi sửa ca kiểm thử |
 | Playwright khôi phục mật khẩu | 4/4 đạt với hộp thư tệp tạm |
 | Tổng duyệt Docker Compose ngày 15/12/2026 | Database PostgreSQL mới, tạo được dữ liệu demo. Đăng nhập, ghi giao dịch, lưu biên lai đã sửa, xem dự báo 30 ngày và xuất Excel/PDF thành công. |
 

@@ -77,7 +77,7 @@
 > locked_wallets = Wallet.objects.select_for_update().filter(id__in=wallet_ids).order_by('id')
 > ```
 > *Cả hai luồng dù chuyển xuôi hay chuyển ngược đều xin khóa ví theo cùng một thứ tự cố định, nên điều kiện 'Giữ và Chờ tuần hoàn' (Circular Wait) được loại bỏ trong phạm vi thao tác ví.*
-> *Em đã kiểm chứng bằng suite `test_concurrency_postgres.py` (10 kịch bản đa luồng trên PostgreSQL 15, gồm `test_b3_concurrent_inter_wallet_transfers_no_deadlock_and_balance_conserved` chạy song song hai chiều chuyển tiền và xác nhận không phát sinh deadlock hay sai lệch số dư trong kịch bản kiểm thử)."*
+> *Em đã kiểm chứng bằng suite `test_concurrency_postgres.py` (13 kịch bản đa luồng trên PostgreSQL 15, gồm `test_b3_concurrent_inter_wallet_transfers_no_deadlock_and_balance_conserved` chạy song song hai chiều chuyển tiền và xác nhận không phát sinh deadlock hay sai lệch số dư trong kịch bản kiểm thử)."*
 
 ---
 
@@ -95,5 +95,6 @@
 **Câu trả lời gợi ý:**
 > *"Thưa thầy cô, Docker Compose có một container riêng tên `recurring-scheduler`. Container này gọi lệnh `process_recurring_transactions` mỗi 12 giờ, tách khỏi tiến trình web.*
 > 1. **Ghi vết:** Mỗi lần chạy được lưu vào bảng `ScheduledJobLog` gồm thời gian, thời lượng, số bản ghi và lỗi nếu có. Có thể xem qua API `/api/scheduled-jobs/`.
-> 2. **Vì sao không dùng Celery/Redis:** Với một tác vụ chạy hai lần mỗi ngày, một vòng lặp là đủ và ít thành phần phải vận hành hơn. Khi cần chạy nhiều tác vụ nền theo yêu cầu, em mới thêm hàng đợi.
-> 3. **Giới hạn:** Cấu hình Render chưa khai báo lịch định kỳ, nên khi đưa lên đó cần thêm một cron job gọi cùng lệnh."*
+> 2. **Khi có lỗi hoặc người dùng xóa bớt:** Mỗi lịch chạy trong một transaction riêng nên một lịch lỗi không làm dừng các lịch khác. Mỗi lịch lưu ngày đã xử lý gần nhất, nên khoản người dùng đã xóa không bị tạo lại.
+> 3. **Vì sao không dùng Celery/Redis:** Với một tác vụ chạy hai lần mỗi ngày, một vòng lặp là đủ và ít thành phần phải vận hành hơn. Khi cần chạy nhiều tác vụ nền theo yêu cầu, em mới thêm hàng đợi.
+> 4. **Giới hạn:** Cấu hình Render chưa khai báo lịch định kỳ, nên khi đưa lên đó cần thêm một cron job gọi cùng lệnh."*
