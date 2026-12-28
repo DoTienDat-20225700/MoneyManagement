@@ -50,10 +50,10 @@ test.describe('Dự báo dòng tiền - Kịch bản Rủi ro (Forecast Risk)', 
     const chart = riskPage.locator('.apexcharts-canvas').first();
     await expect(chart).toBeVisible();
     const plot = chart.locator('.apexcharts-inner').first();
-    await plot.scrollIntoViewIfNeeded();
     const tooltip = riskPage.locator('.apexcharts-tooltip');
     // Changing the buffer redraws the chart, which drops a tooltip opened too early: hover again until it stays.
     await expect(async () => {
+      await plot.scrollIntoViewIfNeeded({ timeout: 1000 });
       const box = await plot.boundingBox();
       expect(box).not.toBeNull();
       await riskPage.mouse.move(0, 0);
