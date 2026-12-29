@@ -55,3 +55,5 @@
 - **Vào `/reports` -> Tab "Dự báo":**
   - Mức cảnh báo: **SAFE (An toàn)**.
   - Toàn bộ đường dự báo nằm vững vàng trên ngưỡng an toàn, thể hiện năng lực đối chiếu đa kịch bản của giải pháp.
+- **Vào `/settings?tab=wallets`:** Ví tiết kiệm và thẻ tín dụng đang có dư nợ, thanh toán từ Ví chính.
+- **Vào `/transactions` -> Tab "Chuyển ví":** 3 giao dịch mẫu: chuyển thường, chuyển có phí, thanh toán thẻ.

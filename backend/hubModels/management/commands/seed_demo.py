@@ -204,6 +204,8 @@ class Command(BaseCommand):
         else:
             self.stdout.write("    1. Đăng nhập để đối chiếu trường hợp dòng tiền an toàn (SAFE), số dư dồi dào.")
             self.stdout.write("    2. Trang /reports -> Tab 'Dự báo': Biểu đồ luôn duy trì trên ngưỡng an toàn.")
+            self.stdout.write("    3. Trang /settings?tab=wallets: Xem ví tiết kiệm và thẻ tín dụng đang có dư nợ.")
+            self.stdout.write("    4. Trang /transactions -> Tab 'Chuyển ví': Xem chuyển thường, chuyển có phí và thanh toán thẻ.")
 
     def _write_demo_guide(self, path: str, user1: HubUser, user2: HubUser, today: date):
         pwd = get_demo_password()
@@ -294,6 +296,8 @@ class Command(BaseCommand):
 - **Vào `/reports` -> Tab "Dự báo":**
   - Mức cảnh báo: **SAFE (An toàn)**.
   - Toàn bộ đường dự báo nằm vững vàng trên ngưỡng an toàn, thể hiện năng lực đối chiếu đa kịch bản của giải pháp.
+- **Vào `/settings?tab=wallets`:** Ví tiết kiệm và thẻ tín dụng đang có dư nợ, thanh toán từ Ví chính.
+- **Vào `/transactions` -> Tab "Chuyển ví":** 3 giao dịch mẫu: chuyển thường, chuyển có phí, thanh toán thẻ.
 """
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)

@@ -21,6 +21,7 @@ from hubModels.demo_seed import (
 from hubModels.services import CashFlowForecastService
 from hubModels.models import (
     CategoryBudget,
+    CreditCardDetails,
     CustomLabel,
     DebtLoan,
     DebtPayment,
@@ -330,3 +331,27 @@ class SeedDemoCommandTestCase(TestCase):
                     [],
                     f"Ngày {d}: verify_demo_data tài khoản an toàn có lỗi vi phạm"
                 )
+
+    def test_13_safe_account_has_savings_card_debt_and_transfers(self):
+        # Statement dates (20th) and due dates (5th) fall differently through the month.
+        for sim_date in (date(2027, 1, d) for d in (1, 6, 21, 31)):
+            with self.subTest(sim_date=sim_date), \
+                    mock.patch('django.utils.timezone.localdate', return_value=sim_date):
+                user = DemoDataSeeder(as_of_date=sim_date)._seed_safe_user()
+                self.assertEqual(verify_demo_data(user, as_of_date=sim_date), [])
+                self.assertEqual(user.get_wallet().name, 'Ví chính')
+                self.assertEqual(
+                    dict(Wallet.objects.filter(user=user).exclude(wallet_type='REGULAR')
+                         .values_list('wallet_type', 'current_amount')),
+                    {'SAVINGS': Decimal('24989000.00'), 'CREDIT': Decimal('26900000.00')},
+                )
+                self.assertEqual(
+                    list(user.transfers.order_by('date').values_list('to_wallet__wallet_type', 'amount', 'fee')),
+                    [('SAVINGS', Decimal('30000000.00'), Decimal('0.00')),
+                     ('REGULAR', Decimal('5000000.00'), Decimal('11000.00')),
+                     ('CREDIT', Decimal('4200000.00'), Decimal('0.00'))],
+                )
+                summary = CreditCardDetails.objects.get(wallet__user=user).get_statement_summary(sim_date)
+                self.assertEqual(summary['total_outstanding_debt'], Decimal('3100000.00'))
+                if summary['billed_statement_balance']:
+                    self.assertGreaterEqual(summary['payment_due_date'], sim_date.isoformat())

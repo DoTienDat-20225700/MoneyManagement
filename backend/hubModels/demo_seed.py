@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from hubModels.models import (
     CategoryBudget,
+    CreditCardDetails,
     CustomLabel,
     DebtLoan,
     DebtPayment,
@@ -19,6 +20,7 @@ from hubModels.models import (
     SavingPlanContribution,
     Transaction,
     TransactionRecurrency,
+    TransferTransaction,
     Wallet,
 )
 from hubModels.recurring import process_due_recurring_transactions
@@ -91,7 +93,8 @@ def calculate_expected_wallet_balance(wallet: Wallet) -> Decimal:
           LOAN_GIVEN payment with update_wallet=True: +amount
           DEBT_BORROWED / INSTALLMENT payment with update_wallet=True: -amount
     """
-    expected = Decimal('0.00')
+    # A credit card starts with its whole limit available.
+    expected = wallet.credit_details.credit_limit if wallet.wallet_type == 'CREDIT' else Decimal('0.00')
 
     # 1. Transactions
     for tx in wallet.transactions.all():
@@ -136,12 +139,12 @@ def verify_demo_data(user: HubUser, as_of_date: Optional[date] = None) -> List[s
         return [f"User {user.email} does not have a wallet."]
 
     # 1. Wallet balance integrity
-    expected_balance = calculate_expected_wallet_balance(wallet)
-    wallet.refresh_from_db()
-    if wallet.current_amount != expected_balance:
-        violations.append(
-            f"Số dư ví ({wallet.current_amount}) không khớp với số dư tính lại từ giao dịch & nợ ({expected_balance})."
-        )
+    for w in Wallet.objects.filter(user=user):
+        expected_balance = calculate_expected_wallet_balance(w)
+        if w.current_amount != expected_balance:
+            violations.append(
+                f"Số dư {w.name} ({w.current_amount}) không khớp với số dư tính lại từ giao dịch & nợ ({expected_balance})."
+            )
 
     # 2. Recurring transactions consistency (no duplicate occurrences)
     recurring_txs = wallet.transactions.filter(base_transaction__isnull=False)
@@ -969,7 +972,45 @@ class DemoDataSeeder:
                 'note': f'Kỳ {k}/6',
             })
 
+        self._seed_savings_card_and_transfers(user, wallet)
         return user
+
+    def _seed_savings_card_and_transfers(self, user: HubUser, wallet: Wallet) -> None:
+        today = self.as_of_date
+        savings = Wallet.objects.create(
+            user=user, name="Ví tiết kiệm", wallet_type="SAVINGS", current_amount=Decimal("0.00"),
+        )
+        card_limit = Decimal("30000000.00")
+        card = Wallet.objects.create(
+            user=user, name="Thẻ tín dụng", wallet_type="CREDIT", current_amount=card_limit,
+        )
+        CreditCardDetails.objects.create(wallet=card, payment_wallet=wallet, credit_limit=card_limit)
+
+        # Labels belong to one wallet, so the card needs its own.
+        colors = dict(CATEGORIES_SETUP)
+        card_labels = {
+            name: CustomLabel.objects.create(wallet=card, name=name, color=colors[name])
+            for name in ("Ăn uống", "Mua sắm")
+        }
+        # The first purchase is paid off below; the other two stay as outstanding debt.
+        for days_ago, title, value, label in (
+            (40, "Mua tai nghe chống ồn", "4200000.00", "Mua sắm"),
+            (12, "Mua áo khoác mùa đông", "1850000.00", "Mua sắm"),
+            (3, "Ăn tối cùng gia đình", "1250000.00", "Ăn uống"),
+        ):
+            Transaction(
+                wallet=card, title=title, value=Decimal(value), type="EXPENSE",
+                date=today - timedelta(days=days_ago), label=card_labels[label], update_wallet=True,
+            ).save(is_first_save=True)
+
+        for source, target, amount, fee, days_ago, description in (
+            (wallet, savings, "30000000.00", "0.00", 60, "Gửi tiết kiệm"),
+            (savings, wallet, "5000000.00", "11000.00", 25, "Rút tiết kiệm"),
+            (wallet, card, "4200000.00", "0.00", 15, "Thanh toán thẻ"),
+        ):
+            TransferTransaction.execute_transfer(
+                user, source.pk, target.pk, amount, fee, today - timedelta(days=days_ago), description,
+            )
 
     def _partition_amount(self, total: Decimal, num_parts: int) -> List[Decimal]:
         """Split a total amount into num_parts slices rounding to thousands."""
