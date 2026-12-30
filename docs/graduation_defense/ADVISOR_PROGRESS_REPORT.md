@@ -86,7 +86,7 @@ Báo cáo lịch sử hỗ trợ thống kê, Excel và PDF. Tab dự báo hiể
 API dùng EWMA cố định với hệ số 0,2 và chặn ngoại lai ở ngưỡng trung bình cộng ba độ lệch chuẩn. Đây là nhánh D trong backtest. Adaptive Mean/EWMA là nhánh đối sánh E. Dải 95% gồm nhiễu chi tiêu hằng ngày và sai số của mức chi ước lượng. Độ phủ trên chuỗi mô phỏng được nêu ở mục 4.1. Độ phủ trên số dư của người dùng thực chưa được đo.
 
 ![Dự báo dòng tiền](screenshots/05_reports_and_forecast.png)
-*Hình 9. Dự báo 60 ngày của tài khoản demo rủi ro. Số dư hiện tại hơn 15 triệu đồng nhưng dự kiến âm từ ngày 17/01/2027, thiếu nhiều nhất 1.917.641 đồng.*
+*Hình 9. Dự báo 60 ngày của tài khoản demo rủi ro. Số dư hiện tại hơn 14,8 triệu đồng nhưng dự kiến âm từ ngày 21/01/2027, thiếu nhiều nhất 1.500.000 đồng.*
 
 ### 3.5. Cài đặt và dữ liệu tài khoản
 
