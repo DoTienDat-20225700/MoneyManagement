@@ -1,5 +1,6 @@
 import AddIcon from "@mui/icons-material/Add";
 import FileUploadIcon from "@mui/icons-material/FileUpload";
+import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import { Box, Button, Grid, Paper, Skeleton, Stack, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
@@ -83,7 +84,7 @@ function Home() {
             {t("import_invoice")}
           </Button>
           <Button variant="contained" startIcon={<AddIcon />} onClick={() => openDialog("transaction")}>
-            {t(showOpeningBalance ? "first_transaction" : "new_transaction")}
+            {t("new_transaction")}
           </Button>
         </Stack>
       </Box>
@@ -115,7 +116,13 @@ function Home() {
               {transactions && (transactions.length > 0 ? (
                 <LatestTransactions data={transactions} headOnly />
               ) : (
-                <Typography color="text.secondary">{t("transaction_empty")}</Typography>
+                <Stack alignItems="center" textAlign="center" spacing={1.5} py={3}>
+                  <ReceiptLongOutlinedIcon color="primary" sx={{ fontSize: 48 }} />
+                  <Typography color="text.secondary">{t("transaction_empty")}</Typography>
+                  <Button variant="contained" startIcon={<AddIcon />} onClick={() => openDialog("transaction")}>
+                    {t("first_transaction")}
+                  </Button>
+                </Stack>
               ))}
             </Paper>
           </Stack>

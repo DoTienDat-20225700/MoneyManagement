@@ -18,7 +18,9 @@ MoneyManager dùng giao diện sáng với nền kem, bề mặt trắng ngà v�
 | Thu nhập / cảnh báo / lỗi | `income` / `warning` / `error` | `#216342` / `#754811` / `#a03239` |
 | Viền ô nhập | `controlBorder` | `#798578` |
 
-Các token nằm trong `frontend/src/theme.tsx`. Số tiền thu có dấu cộng, số tiền chi có dấu trừ. Thông tin cảnh báo có nhãn chữ bên cạnh màu. Biểu đồ thu chi lũy kế dùng nét liền cho thu và nét đứt cho chi, kèm bộ chọn ngày để đọc giá trị bằng bàn phím. Khoảng mặc định lấy từ chu kỳ tháng trong hồ sơ.
+Các token nằm trong `frontend/src/theme.tsx`. Số tiền thu có dấu cộng, số tiền chi có dấu trừ. Thông tin cảnh báo có nhãn chữ bên cạnh màu. Biểu đồ thu chi lũy kế dùng nét liền cho thu và nét đứt cho chi, kèm bộ chọn ngày để đọc giá trị bằng bàn phím. Khoảng mặc định lấy từ chu kỳ tháng trong hồ sơ. Phân bổ chi tiêu dùng biểu đồ vòng, tổng chi nằm ở giữa, chú thích ghi số tiền và tỷ lệ từng danh mục.
+
+Xoá một giao dịch ẩn dòng ngay và hiện nút **Hoàn tác** trong 6 giây trước khi gửi lệnh xoá. Xoá nhiều giao dịch cần xác nhận trong hộp thoại.
 
 ## 2. Bố cục Trang (Page Layout Architecture)
 

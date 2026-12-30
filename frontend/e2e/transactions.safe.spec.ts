@@ -1,4 +1,4 @@
-import { test, expect, navigateTo } from './fixtures';
+import { test, expect, navigateTo, waitForTransactionDelete } from './fixtures';
 
 test.describe('Giao dịch - Kịch bản An toàn (Transactions Safe)', () => {
   const TEST_TX_TITLE = 'Chi tiêu E2E Test Safe';
@@ -65,9 +65,26 @@ test.describe('Giao dịch - Kịch bản An toàn (Transactions Safe)', () => {
     // 4. Dọn dẹp dữ liệu: Xoá giao dịch vừa tạo
     const deleteBtn = safePage.getByRole('menuitem', { name: `Xoá giao dịch: ${TEST_TX_TITLE}` });
     await expect(deleteBtn).toBeVisible();
+    const deleteRequests: string[] = [];
+    safePage.on('request', request => { if (request.method() === 'DELETE') deleteRequests.push(request.url()); });
     await deleteBtn.click();
+    await expect(safePage.getByText(TEST_TX_TITLE)).toBeHidden();
 
-    // Xác nhận giao dịch đã bị xoá khỏi danh sách
+    // Hoàn tác: giao dịch hiện lại và không có lệnh xoá nào được gửi
+    await safePage.getByRole('button', { name: 'Hoàn tác' }).click();
+    await expect(safePage.getByText(TEST_TX_TITLE)).toBeVisible();
+    await safePage.waitForTimeout(7000);
+    expect(deleteRequests).toHaveLength(0);
+
+    // Xoá thật: dòng vẫn ẩn khi đổi trang, lệnh xoá được gửi sau thời gian hoàn tác
+    const deleted = waitForTransactionDelete(safePage);
+    await deleteBtn.click();
+    await navigateTo(safePage, '/', 'Tổng quan');
+    await expect(safePage.getByRole('heading', { name: 'Giao dịch gần đây' })).toBeVisible();
+    await expect(safePage.getByText(TEST_TX_TITLE)).toBeHidden();
+    expect((await deleted).ok()).toBeTruthy();
+    await navigateTo(safePage, '/transactions', 'Lịch sử giao dịch');
+    await expect(safePage.locator('.MuiDataGrid-row').first()).toBeVisible();
     await expect(safePage.getByText(TEST_TX_TITLE)).toBeHidden();
   });
 
@@ -148,8 +165,10 @@ test.describe('Giao dịch - Kịch bản An toàn (Transactions Safe)', () => {
     await navigateTo(safePage, '/transactions', 'Lịch sử giao dịch');
     const deleteBtn = safePage.getByRole('menuitem', { name: `Xoá giao dịch: ${UPDATED_TITLE}` });
     await expect(deleteBtn).toBeVisible();
+    const deleted = waitForTransactionDelete(safePage);
     await deleteBtn.click();
     await expect(safePage.getByText(UPDATED_TITLE)).toBeHidden();
+    expect((await deleted).ok()).toBeTruthy();
   });
 });
 

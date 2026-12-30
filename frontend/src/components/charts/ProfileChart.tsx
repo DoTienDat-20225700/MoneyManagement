@@ -1,4 +1,4 @@
-import { focusableChartLegend } from "../../utils/utils";
+import { expenseDonutOptions, focusableChartLegend } from "../../utils/utils";
 import {
   Box,
   FormControl,
@@ -81,9 +81,11 @@ function ProfileChart() {
     series: ApexAxisChartSeries | ApexNonAxisChartSeries;
     options: ApexOptions;
   }>(() => {
+    const { plotOptions, legendFormatter } = expenseDonutOptions(processedData.amounts, t("total_spent"));
     return {
       series: processedData.amounts,
       options: {
+        plotOptions,
         labels: processedData.labels,
         colors: processedData.colors,
         chart: {
@@ -97,6 +99,7 @@ function ProfileChart() {
         },
         legend: {
           show: true,
+          formatter: legendFormatter,
           position: "bottom",
           horizontalAlign: "left",
           fontSize: "12px",
@@ -125,7 +128,7 @@ function ProfileChart() {
         },
       },
     };
-  }, [processedData, prefersReducedMotion, language]);
+  }, [processedData, prefersReducedMotion, t]);
 
   return (
     <Box
@@ -176,9 +179,9 @@ function ProfileChart() {
         <Chart
           options={state.options}
           series={state.series}
-          type="pie"
+          type="donut"
           width="100%"
-          height="300px"
+          height="420px"
         />
       ) : (
         <Typography

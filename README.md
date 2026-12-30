@@ -31,7 +31,7 @@ Chi tiết migration, API, giới hạn khôi phục, sao lưu database và kế
 ### 2. Thống Kê & Phân Tích Tài Chính (Financial Analytics) 📈
 
 - Biểu đồ tương tác trực quan hóa thu nhập và chi tiêu theo tuần/tháng/năm.
-- Phân tích cơ cấu chi tiêu theo từng danh mục dưới dạng biểu đồ tròn (Pie chart) và biểu đồ cột.
+- Phân tích cơ cấu chi tiêu theo từng danh mục dưới dạng biểu đồ vành khuyên (Donut chart) và biểu đồ cột.
 - Theo dõi xu hướng tài chính và đưa ra đánh giá thói quen chi tiêu.
 
 ### 3. Kế Hoạch Tiết Kiệm (Saving Plans) 🐖

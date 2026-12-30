@@ -1,5 +1,5 @@
 import path from 'path';
-import { test, expect, navigateTo } from './fixtures';
+import { test, expect, navigateTo, waitForTransactionDelete } from './fixtures';
 
 test.describe('Nạp hoá đơn tự động - Kịch bản An toàn (Invoice Upload Safe)', () => {
   test('Tải lên hoá đơn mẫu từ sample_invoices và trích xuất thông tin tự động', async ({
@@ -194,8 +194,10 @@ test.describe('Nạp hoá đơn tự động - Kịch bản An toàn (Invoice Up
     await expect(dialog).toBeHidden();
     await navigateTo(safePage, '/transactions', 'Lịch sử giao dịch');
     await safePage.getByRole('textbox', { name: 'Tìm kiếm giao dịch...' }).fill('Biên lai đã kiểm tra E2E');
+    const deleted = waitForTransactionDelete(safePage);
     await safePage.getByRole('menuitem', { name: 'Xoá giao dịch: Biên lai đã kiểm tra E2E' }).click();
     await expect(safePage.getByText('Không tìm thấy giao dịch phù hợp.')).toBeVisible();
+    expect((await deleted).ok()).toBeTruthy();
   });
 
 });

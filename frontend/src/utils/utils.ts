@@ -1,3 +1,5 @@
+import { ApexOptions } from "apexcharts";
+import { paletteTokens } from "../theme";
 import {
   PieChartRangeOptions,
   PieChartRangeType,
@@ -83,6 +85,36 @@ export function pieRangeOptionMask(
 }
 
 /** ApexCharts renders its scrolling legend without a keyboard focus target. */
+export function expenseDonutOptions(amounts: number[], totalLabel: string): Pick<ApexOptions, "plotOptions"> & {
+  legendFormatter: (name: string, opts: { seriesIndex: number }) => string;
+} {
+  const total = amounts.reduce((sum, amount) => sum + amount, 0);
+  const font = { fontFamily: "Inter" };
+  return {
+    plotOptions: {
+      pie: {
+        donut: {
+          size: "78%",
+          labels: {
+            show: true,
+            name: { ...font, show: true, fontSize: "12px", color: paletteTokens.textSecondary, offsetY: -4 },
+            value: {
+              ...font, show: true, fontSize: "14px", fontWeight: 700, color: paletteTokens.textPrimary, offsetY: 4,
+              formatter: (value) => formatValue(value),
+            },
+            total: {
+              ...font, show: true, label: totalLabel, fontSize: "12px", color: paletteTokens.textSecondary,
+              formatter: () => formatValue(total),
+            },
+          },
+        },
+      },
+    },
+    legendFormatter: (name, { seriesIndex }) =>
+      `${name}: ${formatValue(amounts[seriesIndex])} (${Math.round((amounts[seriesIndex] / total) * 100)}%)`,
+  };
+}
+
 export function focusableChartLegend({ el }: { el: HTMLElement }) {
   for (const legend of el.querySelectorAll<HTMLElement>(".apexcharts-legend")) {
     legend.tabIndex = 0;

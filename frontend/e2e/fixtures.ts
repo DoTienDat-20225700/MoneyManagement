@@ -63,4 +63,10 @@ export async function navigateTo(page: Page, path: string, linkName: string) {
   await page.waitForURL(`**${path}`);
 }
 
+/** Lệnh xoá chỉ được gửi sau thời gian hoàn tác, nên bước dọn dẹp phải chờ phản hồi. */
+export function waitForTransactionDelete(page: Page) {
+  return page.waitForResponse(response =>
+    response.request().method() === 'DELETE' && /\/transaction\/\d+$/.test(response.url()), { timeout: 15000 });
+}
+
 export { expect };

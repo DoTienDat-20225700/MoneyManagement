@@ -42,7 +42,7 @@ import {
   viVN,
   enUS,
 } from "@mui/x-data-grid";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSnackbar } from "notistack";
 import { useState } from "react";
 import { useTransactions } from "../hooks/api/useTransactions";
@@ -58,6 +58,8 @@ import { formatCurrency, formatValue, parseCurrencyInput } from "../utils/utils"
 import { useLanguage } from "../context/LanguageContext";
 
 const DASHBOARD_MAX_ROWS = 3;
+const UNDO_DELETE_MS = 6000;
+const DELETE_TRANSACTION_KEY = ["delete_transaction"];
 
 interface Props {
   data: Transaction[] | null;
@@ -80,7 +82,14 @@ function LatestTransactions(props: Props) {
     queryKey: ["labels"],
     queryFn: getLabels,
   });
-  const { enqueueSnackbar } = useSnackbar();
+  const { enqueueSnackbar, closeSnackbar } = useSnackbar();
+
+  // Read from the mutation cache so rows stay hidden after navigating or changing filters.
+  const pendingDeleteIds = useMutationState({
+    filters: { mutationKey: DELETE_TRANSACTION_KEY, status: "pending" },
+    select: (mutation) => (mutation.state.variables as { transactionId: number }).transactionId,
+  });
+  const rows = props.data?.filter(({ id }) => !pendingDeleteIds.includes(id)) ?? null;
 
   // State for edit transaction dialog
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -103,7 +112,7 @@ function LatestTransactions(props: Props) {
   const localeText = language === "vi"
     ? viVN.components.MuiDataGrid.defaultProps.localeText
     : enUS.components.MuiDataGrid.defaultProps.localeText;
-  const visibleRowIds = new Set(props.data?.map(({ id }) => id));
+  const visibleRowIds = new Set(rows?.map(({ id }) => id));
   const selectedIds = rowSelectionModel.filter((id) => visibleRowIds.has(Number(id)));
 
   const bulkDeleteLabel =
@@ -146,23 +155,40 @@ function LatestTransactions(props: Props) {
   };
 
   const deleteMutation = useMutation({
-    mutationFn: deleteTransaction,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["wallet"] });
-      void queryClient.invalidateQueries({ queryKey: ['wallets'] });
-      void queryClient.invalidateQueries({ queryKey: ['cashflow_forecast'] });
-      void queryClient.invalidateQueries({ queryKey: ['report_summary'] });
-      void queryClient.invalidateQueries({ queryKey: ['report_transactions'] });
-      queryClient.invalidateQueries({ queryKey: ["budgets"] });
-      queryClient.invalidateQueries({ queryKey: ["budget_summary"] });
-      queryClient.invalidateQueries({ queryKey: ["report_summary"] });
-      queryClient.invalidateQueries({ queryKey: ["report_transactions"] });
-      enqueueSnackbar(t("transaction_deleted"), {
-        variant: "success",
-        autoHideDuration: 3000,
-        anchorOrigin: { horizontal: "right", vertical: "bottom" },
+    mutationKey: DELETE_TRANSACTION_KEY,
+    networkMode: "always",
+    // The request waits for the snackbar to close, so undo never has to recreate the transaction.
+    // shortcut: closing the tab or signing out before that keeps the transaction, move the delay server-side if that matters
+    mutationFn: async ({ transactionId }: { transactionId: number }) => {
+      const undone = await new Promise<boolean>((resolve) => {
+        enqueueSnackbar(t("transaction_deleted"), {
+          autoHideDuration: UNDO_DELETE_MS,
+          disableWindowBlurListener: true,
+          anchorOrigin: { horizontal: "right", vertical: "bottom" },
+          action: (key) => (
+            <Button color="inherit" size="small" onClick={() => { resolve(true); closeSnackbar(key); }}>
+              {t("undo")}
+            </Button>
+          ),
+          onClose: () => resolve(false),
+        });
       });
+      if (!undone) await deleteTransaction({ transactionId });
+      return !undone;
+    },
+    onSuccess: (deleted) => {
+      if (!deleted) return;
+      void queryClient.invalidateQueries({ queryKey: ["wallet"] });
+      void queryClient.invalidateQueries({ queryKey: ["wallets"] });
+      void queryClient.invalidateQueries({ queryKey: ["cashflow_forecast"] });
+      void queryClient.invalidateQueries({ queryKey: ["budgets"] });
+      void queryClient.invalidateQueries({ queryKey: ["budget_summary"] });
+      void queryClient.invalidateQueries({ queryKey: ["report_summary"] });
+      // Stay pending until the lists are refetched, otherwise the deleted row flashes back.
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["transactions"] }),
+        queryClient.invalidateQueries({ queryKey: ["report_transactions"] }),
+      ]);
     },
     onError: () => {
       enqueueSnackbar(t("err_transaction_delete"), {
@@ -203,7 +229,7 @@ function LatestTransactions(props: Props) {
   });
 
   function handleOpenEdit(id: GridRowId) {
-    const item = props.data?.find((t) => t.id === Number(id));
+    const item = rows?.find((t) => t.id === Number(id));
     if (item) {
       const numVal =
         typeof item.value === "string"
@@ -353,7 +379,7 @@ function LatestTransactions(props: Props) {
             width: 100,
             cellClassName: "actions",
             getActions: ({ id, row }: { id: GridRowId; row?: any }) => {
-              const itemTitle = row?.title || props.data?.find((t) => t.id === Number(id))?.title || "";
+              const itemTitle = row?.title || rows?.find((t) => t.id === Number(id))?.title || "";
               const deleteLabel = itemTitle
                 ? `${t("delete_transaction")}: ${itemTitle}`
                 : t("delete_transaction");
@@ -433,7 +459,7 @@ function LatestTransactions(props: Props) {
       : [];
   }
 
-  const transactions = props.data ?? [];
+  const transactions = rows ?? [];
   const currentPage = Math.min(pageIndex, Math.max(0, Math.ceil(transactions.length / pageSize) - 1));
   const visibleTransactions = props.headOnly
     ? transactions.slice(0, props.limit ?? DASHBOARD_MAX_ROWS)
@@ -551,7 +577,7 @@ function LatestTransactions(props: Props) {
         )
       ) : (
         <DataGrid
-        rows={transformData(props.data)}
+        rows={transformData(rows)}
         columns={columns}
         checkboxSelection
         rowSelectionModel={rowSelectionModel}

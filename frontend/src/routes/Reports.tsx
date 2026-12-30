@@ -1,4 +1,4 @@
-import { focusableChartLegend } from "../utils/utils";
+import { expenseDonutOptions, focusableChartLegend } from "../utils/utils";
 import { useFinance } from '../context/FinanceContext';
 import { currentCycle } from '../utils/cycles';
 import { useContext, useMemo, useState, useEffect } from "react";
@@ -25,6 +25,8 @@ import {
   Tabs,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useSnackbar } from "notistack";
@@ -108,6 +110,7 @@ export default function Reports() {
   const { profile } = useFinance();
   const { language, dateFormat, t } = useLanguage();
   const prefersReducedMotion = usePrefersReducedMotion();
+  const isMobile = useMediaQuery(useTheme().breakpoints.down("sm"));
   const { enqueueSnackbar } = useSnackbar();
   const { getReportSummary, getReportTransactions, downloadReportExcel, downloadReportPDF } = useReports();
   const { getLabels } = useLabels();
@@ -327,7 +330,7 @@ export default function Reports() {
     };
   }, [reportSummary?.monthly_trends, language, prefersReducedMotion]);
 
-  // Chart 2: Category Breakdown (Pie chart with Palette v2 top 5 + "Khác")
+  // Chart 2: Category Breakdown (Donut chart with Palette v2 top 5 + "Khác")
   const categoryBreakdownChart = useMemo<{ series: number[]; options: ApexOptions }>(() => {
     const breakdown = reportSummary?.category_breakdown || [];
     const chartColors = paletteTokens.chart.colors;
@@ -365,15 +368,17 @@ export default function Reports() {
     const series = topItems.map((item) => item.total);
     const labelsList = topItems.map((item) => item.name);
     const colorsList = topItems.map((item) => item.color);
+    const { plotOptions, legendFormatter } = expenseDonutOptions(series, t("total_spent"));
 
     return {
       series,
       options: {
         labels: labelsList,
+        plotOptions,
         colors: colorsList,
         chart: {
           id: "category-breakdown-pie",
-          type: "pie",
+          type: "donut",
           toolbar: { show: false },
           animations: { enabled: !prefersReducedMotion },
           events: { mounted: focusableChartLegend, updated: focusableChartLegend },
@@ -383,7 +388,9 @@ export default function Reports() {
         },
         legend: {
           show: true,
-          position: "left",
+          formatter: legendFormatter,
+          position: "bottom",
+          horizontalAlign: "left",
           labels: {
             colors: paletteTokens.textSecondary,
           },
@@ -443,7 +450,7 @@ export default function Reports() {
               page-break-inside: avoid !important;
             }
             .print-chart-container {
-              height: 320px !important;
+              height: auto !important;
               border: 1px solid #e2e8f0 !important;
               background: #ffffff !important;
               box-shadow: none !important;
@@ -972,7 +979,7 @@ export default function Reports() {
           </Box>
         </Grid>
 
-        {/* Category Breakdown (Pie chart matching ProfileChart.tsx) */}
+        {/* Category Breakdown (Donut chart matching ProfileChart.tsx) */}
         <Grid item xs={12} lg={6}>
           <Box
             className="print-card print-chart-container print-avoid-break motion-slide-up stagger-5"
@@ -980,7 +987,7 @@ export default function Reports() {
             borderColor={paletteTokens.divider}
             borderRadius={2}
             padding={3}
-            height={380}
+            minHeight={380}
             sx={{ backgroundColor: paletteTokens.bgCard }}
           >
             <Box
@@ -1000,9 +1007,9 @@ export default function Reports() {
               <Chart
                 options={categoryBreakdownChart.options}
                 series={categoryBreakdownChart.series}
-                type="pie"
-                width="90%"
-                height="300px"
+                type="donut"
+                width="100%"
+                height={isMobile ? "420px" : "300px"}
               />
             ) : (
               <Typography
