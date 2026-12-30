@@ -145,6 +145,8 @@ Phép đo dùng Python 3.12, với Tesseract 5.5.1 trên macOS và 5.5.0 trong c
 | Playwright khôi phục mật khẩu | 4/4 đạt với hộp thư tệp tạm |
 | Tổng duyệt Docker Compose ngày 15/12/2026 | Database PostgreSQL mới, tạo được dữ liệu demo. Đăng nhập, ghi giao dịch, lưu biên lai đã sửa, xem dự báo 30 ngày và xuất Excel/PDF thành công. |
 
+Ngày 23/11/2026, bản sao lưu từ lệnh `backup_database` đã được phục hồi vào một database PostgreSQL 15 mới. Số bản ghi của cả 25 bảng khớp nguồn; toàn bộ hàng của bảng ví, giao dịch, thanh toán công nợ và đóng góp tiết kiệm khớp chính xác.
+
 Các ca kiểm tra khóa dòng chạy trên PostgreSQL. Bộ ảnh cục bộ dùng SQLite và dữ liệu thử. Hộp thư phục hồi mật khẩu lưu ra tệp tạm.
 
 ## 6. Kế hoạch demo và phần còn lại
