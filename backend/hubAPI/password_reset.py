@@ -1,5 +1,6 @@
 import logging
 import math
+import re
 from email.mime.image import MIMEImage
 from pathlib import Path
 from datetime import timedelta
@@ -165,9 +166,17 @@ class PasswordResetRequestView(RecoveryAPIView):
             message.attach(logo)
             try:
                 message.send()
-            except Exception:
+            except Exception as exc:
                 # Do not leak account existence, addresses or token-bearing email bodies.
-                logger.error('Password recovery email delivery failed; check SMTP configuration.')
+                # Only the error type and the SMTP reply are logged, with addresses masked.
+                reply = getattr(exc, 'smtp_error', b'')
+                if isinstance(reply, bytes):
+                    reply = reply.decode('utf-8', 'replace')
+                logger.error(
+                    'Password recovery email delivery failed; check SMTP configuration. (%s %s %s)',
+                    type(exc).__name__, getattr(exc, 'smtp_code', ''),
+                    re.sub(r'\S+@\S+', '[email]', str(reply))[:200],
+                )
         return Response({'code': 'password_reset_requested', 'expires_in': settings.PASSWORD_RESET_TIMEOUT}, status=202)
 
 
